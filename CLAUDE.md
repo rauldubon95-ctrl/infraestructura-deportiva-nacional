@@ -17,7 +17,7 @@ organización deportiva/social sin fines de lucro.
 | Frontend | Next.js 15 · App Router · TypeScript `strict` · Tailwind CSS v3 |
 | Deploy | Vercel (proyecto `prj_OkffioASh5es7J1dJozi4iSiKF0q`, team `team_81Sfz6htjfh0Chb0Bk4iMvbU`) |
 | URL producción | `https://infraestructura-deportiva-nacional.vercel.app` |
-| Backend / datos | Supabase proyecto `iaolmlfrzjaafmklkoju` (us-west-2, ACTIVE_HEALTHY) |
+| Backend / datos | Supabase proyecto `iaolmlfrzjaafmklkoju` (us-west-2; reactivado el 2026-12-22, en el plan gratuito se pausa por inactividad) |
 | Autenticación admin | Cookie httpOnly firmada con HMAC-SHA256 (ver §9) |
 
 **Repo también contiene:** `centro-monitoreo-deportes/` — ONID, inventario y análisis territorial de
@@ -65,7 +65,7 @@ Después de agregar o modificar variables → **Redeploy** desde Deployments par
 - Panel admin completo: cotizaciones, mensajes, servicios, respuesta por email (Resend)
 - `vercel.json` con framework config y vars `NEXT_PUBLIC_*`
 - `middleware.ts` con CSP, HSTS, X-Frame-Options, Permissions-Policy, COOP, CRP
-- 0 vulnerabilidades npm (`overrides.postcss ^8.5.10`)
+- `overrides.postcss ^8.5.10` (el 2026-05-31 dejó `npm audit` en 0; **ya no es así**, ver §6)
 - `centro-monitoreo-deportes/lib/supabase.ts`: clave hardcodeada eliminada → env vars
 
 ### 🔶 Pendiente (datos reales del cliente)
@@ -194,7 +194,7 @@ Ver §7 — Lista de TODO
 | 6.5 | Brute-force delay en login | ✅ | 400ms de espera en contraseña incorrecta |
 | 6.5 | Honeypot en formulario público | ✅ | Campo `website` oculto |
 | 6.6 | Sin `dangerouslySetInnerHTML` | ✅ | |
-| 6.7 | `npm audit` limpio | ✅ | 0 vulnerabilidades |
+| 6.7 | `npm audit` limpio | ❌ | 2026-12-22: 19 avisos en la raíz (2 críticos: `next` y `cross-spawn`) y 19 en `centro-monitoreo-deportes/` |
 
 ---
 

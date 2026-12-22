@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ONID · Inventario y análisis territorial de infraestructura deportiva
 
-## Getting Started
+Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. País piloto: El Salvador.
 
-First, run the development server:
+> **Estado (22 dic 2026): en construcción.** La base geográfica y el flujo con QGIS funcionan en local.
+> La página web todavía es la versión anterior: usa la tabla `academias`, no el esquema nuevo, y tiene fallas
+> conocidas de estilos y de ubicación. No está lista para recibir datos reales.
+
+| Documento | Para qué |
+|---|---|
+| [`PLAN.md`](./PLAN.md) | alcance, calendario, reglas, licencias, decisiones pendientes y bitácora |
+| [`METODOLOGIA.md`](./METODOLOGIA.md) | cómo se miden distancia, capacidad y presión, y sus límites |
+| [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
+
+## Carpetas
+- `app/`, `components/`, `lib/`: página web (Next.js).
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio. **No se han aplicado en producción.**
+- `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
+- `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
+- `analisis/`: descarga de datos abiertos y cálculos territoriales.
+
+## Comandos
+Página web, con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local`:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci && npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Pruebas de la base (requiere PostgreSQL y PostGIS locales; borra y recrea la base `onid_prueba`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+bash supabase/pruebas/probar.sh
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Análisis (requiere GDAL):
 
-## Learn More
+```bash
+pip install -r analisis/requirements.txt
+python analisis/obtener_datos.py --pais SV --salida analisis/datos
+python analisis/exploracion_inicial.py analisis/datos
+python analisis/contraste_limites.py analisis/datos
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Datos de mapas: © colaboradores de OpenStreetMap (ODbL) y Overture Maps Foundation.

@@ -32,7 +32,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 28 dic | Nota metodológica con resultados, límites y referencias | toda cifra se reproduce con un comando |
 | 29 dic | Flujo del colaborador: registro, perfil deportivo, formulario móvil, consentimiento | aporte de punta a punta en navegador |
 | 30 dic | Flujo institucional: solicitud, aprobación, visor por capas, medición de distancias, descargas | una institución de prueba ve solo lo suyo |
-| 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado |
+| 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
 | 1 ene | Integración y prueba completa; segundo país de demostración | mismo comando, otro país |
 | 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
 
@@ -47,7 +47,8 @@ Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta l
 
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
-- Los permisos viven en la base (RLS), no en la página. Cada regla tiene una prueba que falla si se afloja.
+- Los permisos viven en la base (RLS), no en la página. Las reglas principales tienen prueba; se comprobó aflojando cuatro
+  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Falta hacerlo con todas: 31 de diciembre.
 - Sin SQL armado con texto del usuario; las capas exportables son una lista cerrada.
 - Nadie se sube de rol solo; toda cuenta nace como colaborador.
 - Datos de contacto en tabla aparte, fuera de toda capa y descarga.
@@ -65,17 +66,22 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
 
 ## Decisiones pendientes del responsable
+Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el responsable; las sesiones no los tocan.
+
 1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo.
 2. Licencia del código, una vez decidido lo anterior.
-3. Reactivar Supabase y respaldar `academias` (pausado; hay plazo para restaurar).
+3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. Edad mínima para colaborar y texto de consentimiento.
 5. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
-  Extraídos 2,264 polígonos deportivos, 4,963 lugares poblados y población a 30 m. Los límites de Overture coinciden por nombre con 240 de 262 distritos;
-  los otros 22 son variantes de escritura que hay que emparejar a mano. La cuadrícula suma 6.49 millones contra 6.03 del censo: hay que calibrarla.
+  Extraídos 2,264 espacios deportivos (2,252 polígonos y 12 líneas), 4,963 lugares poblados y población a 30 m. Los límites de Overture coinciden por nombre con 240 de 262 distritos;
+  los otros 22 tienen otra escritura, vienen sin nombre o aparecen en otro departamento, y hay que emparejarlos a mano. La cuadrícula suma 6.49 millones contra 6.03 del censo: hay que calibrarla.
   QGIS se usa dentro del contenedor; no hay acceso a equipos de escritorio desde las sesiones en la nube.
 - **22 dic (tarde).** HDX aporta población 2024 de los 262 distritos por sexo y edad. Contraste de límites (`analisis/contraste_limites.py`): Overture y
   HDX/GADM difieren mucho y ninguno es confiable a escala de distrito. El análisis se hará sobre la cuadrícula y los lugares poblados, que no dependen de
   límites; el distrito queda solo para presentar resultados, marcado como provisional.
+- **22 dic (noche).** Supabase reactivado, sin cambiar nada más: no se aplicaron migraciones. `academias` tenía 1 registro; el respaldo se entregó al
+  responsable fuera del repositorio y se probó restaurándolo en local. La ubicación de ese registro no cae en el distrito que declara: revisarla antes de
+  migrarlo. En el plan gratuito el proyecto se vuelve a pausar si pasa cerca de una semana sin uso. Se corrigieron afirmaciones inexactas de la documentación.

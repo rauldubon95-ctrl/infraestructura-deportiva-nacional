@@ -59,8 +59,8 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 ## Límites que hay que decir siempre
 - **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
 - La cuadrícula de población es un modelo; suma 6.49 millones contra 6.03 del censo 2024 y se calibrará por departamento.
-- **Los límites distritales abiertos no son confiables.** Las dos fuentes disponibles discrepan en la mayoría de los distritos
-  (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
+- **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
+  coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
 - Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
 
