@@ -9,10 +9,11 @@ out/
 dist/
 build/
 
-# Proyecto hermano
-centro-monitoreo-deportes/.next/
-centro-monitoreo-deportes/node_modules/
-centro-monitoreo-deportes/dist/
+# ─── Análisis territorial y paquetes de campo: se regeneran, no se versionan ──
+/analisis/datos/
+/gis/paquete/
+/gis/oficina/
+__pycache__/
 
 # ─── Variables de entorno (NUNCA commitear valores reales) ───────────────────
 .env

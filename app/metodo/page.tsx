@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Método" };
+
+const ENLACE = "font-medium text-cancha underline underline-offset-2";
+
+const FUENTES = [
+  ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
+];
+
+export default function Metodo() {
+  return (
+    <main className="mx-auto max-w-3xl space-y-10 px-4 py-8 sm:py-12 [&_h2]:mb-3 [&_h2]:font-titulo [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:leading-relaxed [&_section]:space-y-3">
+      <section>
+        <h1 className="font-titulo text-4xl font-bold leading-tight sm:text-5xl">Cómo se calcula y qué no se puede concluir</h1>
+        <p>
+          No encontramos un inventario público con la ubicación de la infraestructura deportiva del país. Esta primera versión parte de datos abiertos
+          para mostrar qué se podría estudiar. Sus resultados orientan dónde mirar; no reemplazan un levantamiento en campo.
+        </p>
+      </section>
+      <section>
+        <h2>Distancia</h2>
+        <p>
+          Se mide en línea recta desde cada celda habitada de unos 30 metros hasta el espacio más cercano, y se agrupa en celdas de 500 metros. El camino real
+          siempre es igual o más largo. El siguiente paso es medir por la red de calles.
+        </p>
+        <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
+      </section>
+      <section>
+        <h2>Por qué no basta con metros por habitante</h2>
+        <p>
+          Garita Palmera, un caserío en la costa de Ahuachapán, sale mejor que el entorno del Estadio Mágico González en metros por habitante. Tiene pocas canchas,
+          pero también muy poca gente. El indicador no distingue una cancha de tierra de un estadio ni ve que el resto de la oferta queda lejos.
+        </p>
+        <p>
+          Por eso el modelo que sigue separa tres niveles: comunitario, municipal y nacional. A un caserío se le pregunta si tiene cancha propia y a qué distancia
+          quedan las demás, no por qué no tiene un estadio nacional.
+        </p>
+      </section>
+      <section>
+        <h2>Límites</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
+          <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
+          <li>La población es una estimación y suma 6.50 millones, contra 6.03 del censo de 2024. Falta calibrarla.</li>
+          <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>
+          <li>La distancia mide oportunidad de practicar. No mide cuánta gente practica.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Fuentes y licencias</h2>
+        <ul className="divide-y divide-linea rounded border border-linea bg-white">
+          {FUENTES.map(([que, quien, licencia, url]) => (
+            <li key={que} className="p-4">
+              <p className="font-semibold">{que}</p>
+              <p className="text-sm text-tenue">{quien}. Licencia {licencia}. <a className={ENLACE} href={url} rel="noopener noreferrer" target="_blank">Ver la fuente</a></p>
+            </li>
+          ))}
+        </ul>
+        <p>
+          Las capas que se descargan de este mapa derivan de OpenStreetMap y se comparten con la misma licencia,{" "}
+          <a className={ENLACE} href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener noreferrer" target="_blank">ODbL 1.0</a>: puede usarlas si cita la fuente y comparte igual lo que derive de ellas.
+        </p>
+      </section>
+    </main>
+  );
+}

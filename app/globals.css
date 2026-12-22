@@ -1,56 +1,51 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Scroll suave a nivel de sistema — respetar prefers-reduced-motion */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+@theme inline {
+  --font-sans: var(--fuente-texto);
+  --font-titulo: var(--fuente-titulo);
 }
 
-/* Base accesible */
-:root {
-  --font-inter: "Inter", system-ui, sans-serif;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-/* Foco visible universal — no remover sin reemplazar */
-:focus-visible {
-  outline: 2px solid #ea580c;
-  outline-offset: 2px;
+@theme {
+  --color-tinta: #14201b;
+  --color-tenue: #56645d;
+  --color-linea: #d9dfda;
+  --color-fondo: #f5f7f4;
+  --color-cancha: #0b5d43;
+  --color-cancha-claro: #e3efe9;
+  --color-aviso: #7a4a00;
+  --color-aviso-fondo: #fdf3dc;
 }
 
 body {
-  @apply font-sans antialiased text-gray-900 bg-white;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  background: var(--color-fondo);
+  color: var(--color-tinta);
 }
 
-/* Skip to main content para lectores de pantalla */
-.skip-link {
-  @apply absolute -top-full left-4 z-[100] px-4 py-2 bg-brand-600 text-white font-semibold rounded-b-lg;
-  transition: top 0.2s;
-}
-.skip-link:focus {
-  @apply top-0;
+:focus-visible {
+  outline: 3px solid #257de0;
+  outline-offset: 2px;
 }
 
-/* Imagen hero con overlay — optimización de paint */
-.hero-bg {
-  will-change: transform;
-  transform: translateZ(0);
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #e9edea;
+  font-family: inherit;
 }
 
-/* Campo de formulario reutilizable */
-.input-field {
-  @apply w-full px-3.5 py-2.5 rounded-lg border border-gray-200 text-gray-900 text-sm
-         placeholder:text-gray-400
-         focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent
-         transition-shadow;
+/* El mapa base queda en segundo plano para que manden los datos */
+.mapa-base {
+  filter: grayscale(0.85) opacity(0.75);
+}
+
+.midiendo .leaflet-interactive,
+.midiendo .leaflet-container {
+  cursor: crosshair;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

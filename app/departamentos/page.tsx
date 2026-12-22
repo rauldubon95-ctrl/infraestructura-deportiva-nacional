@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import { DEPORTES, distancia, entero } from "@/lib/datos";
+import resumen from "@/public/datos/sv/resumen.json";
+
+export const metadata: Metadata = { title: "Departamentos" };
+
+const filas = Object.entries(resumen.departamentos).sort((a, b) => b[1].pct_mas_2km - a[1].pct_mas_2km);
+const deportes = Object.entries(resumen.total.por_deporte).sort((a, b) => b[1] - a[1]);
+const maximo = deportes[0][1];
+
+export default function Departamentos() {
+  const t = resumen.total;
+  return (
+    <main className="mx-auto max-w-5xl space-y-12 px-4 py-8 sm:py-12">
+      <section className="space-y-4">
+        <h1 className="max-w-3xl font-titulo text-4xl font-bold leading-tight sm:text-5xl">
+          En {filas.filter(([, d]) => d.pct_mas_2km > 50).length} de {filas.length} departamentos, más de la mitad de la gente vive a más de 2 km de un espacio deportivo mapeado
+        </h1>
+        <p className="max-w-2xl text-tenue">
+          En todo el país es el {t.pct_mas_2km} %. La mitad de la población tiene un espacio a menos de {distancia(t.distancia_mediana_m)} en línea recta,
+          y una de cada diez personas lo tiene a más de {distancia(t.distancia_p90_m)}.
+        </p>
+        <p className="max-w-2xl rounded bg-aviso-fondo px-4 py-3 text-aviso">
+          Lea estas cifras como una hipótesis. Dependen de lo que está dibujado en OpenStreetMap, y lo rural suele estar menos mapeado.
+          Una parte de la brecha puede ser falta de mapa y no falta de canchas.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="mb-4 font-titulo text-2xl font-semibold">Población a más de 2 km de un espacio mapeado</h2>
+        <ul className="space-y-2">
+          {filas.map(([nombre, d]) => (
+            <li key={nombre} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm" title={`${nombre}: ${d.pct_mas_2km} % de ${entero(d.habitantes)} habitantes`}>
+              <span className="text-right">{nombre}</span>
+              <span className="flex items-center gap-2">
+                <span className="h-5 rounded-r" style={{ width: `${d.pct_mas_2km * 1.25}%`, background: "#6f51bf" }} />
+                <span className="whitespace-nowrap font-semibold tabular-nums">{d.pct_mas_2km.toFixed(1)} %</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="mb-4 font-titulo text-2xl font-semibold">Cifras por departamento</h2>
+        <div className="overflow-x-auto rounded border border-linea bg-white">
+          <table className="w-full min-w-[42rem] text-sm">
+            <thead>
+              <tr className="border-b border-linea text-left">
+                <th className="p-3 font-semibold">Departamento</th>
+                {["Habitantes", "Espacios", "Habitantes por espacio", "Distancia mediana", "A más de 2 km"].map((c) => <th key={c} className="p-3 text-right font-semibold">{c}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map(([nombre, d]) => (
+                <tr key={nombre} className="border-b border-linea last:border-0">
+                  <th scope="row" className="p-3 text-left font-medium">{nombre}</th>
+                  {[entero(d.habitantes), entero(d.espacios), entero(d.habitantes / d.espacios), distancia(d.distancia_mediana_m), `${d.pct_mas_2km.toFixed(1)} %`].map((v, i) => <td key={i} className="p-3 text-right tabular-nums">{v}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-sm text-tenue">Población estimada con HRSL, sin calibrar: suma {entero(t.habitantes)}, y el censo de 2024 reportó 6,029,976. Límites departamentales provisionales.</p>
+      </section>
+
+      <section>
+        <h2 className="mb-1 font-titulo text-2xl font-semibold">Espacios por deporte</h2>
+        <p className="mb-4 max-w-2xl text-sm text-tenue">Un espacio con varios deportes cuenta en cada uno, por eso la suma supera los {entero(t.espacios)} espacios.</p>
+        <ul className="space-y-2">
+          {deportes.map(([k, n]) => (
+            <li key={k} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm" title={`${DEPORTES[k] ?? k}: ${n}`}>
+              <span className="text-right">{DEPORTES[k] ?? k}</span>
+              <span className="flex items-center gap-2">
+                <span className="h-5 min-w-0.5 rounded-r" style={{ width: `${(n / maximo) * 80}%`, background: k === "sin_dato" ? "#7b8680" : "#257de0" }} />
+                <span className="whitespace-nowrap font-semibold tabular-nums">{entero(n)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

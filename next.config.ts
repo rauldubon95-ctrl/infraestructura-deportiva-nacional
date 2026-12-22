@@ -1,20 +1,39 @@
 import type { NextConfig } from "next";
 
+const desarrollo = process.env.NODE_ENV === "development";
+
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  "font-src 'self'",
+  `connect-src 'self'${desarrollo ? " ws:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
-  // No exponer el stack tecnológico en cabeceras
   poweredByHeader: false,
-
-  images: {
-    // Allowlist explícita de dominios externos para next/image.
-    // Añadir aquí cuando se configuren CDN o Supabase Storage.
-    remotePatterns: [
-      // TODO: añadir dominio de Supabase Storage cuando se configure
-      // { protocol: "https", hostname: "<proyecto>.supabase.co", pathname: "/storage/v1/object/public/**" },
-    ],
+  turbopack: { root: __dirname },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // OpenStreetMap exige recibir el origen para servir su mapa base
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=(), payment=()" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        ],
+      },
+    ];
   },
-
-  // Las cabeceras de seguridad (CSP, HSTS, etc.) se gestionan en middleware.ts
-  // para poder inyectar el nonce dinámico por request.
 };
 
 export default nextConfig;
