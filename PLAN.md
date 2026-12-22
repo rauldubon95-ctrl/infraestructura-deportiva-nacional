@@ -95,3 +95,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Página nueva sobre datos abiertos, sin cuentas ni base de datos. Se retiró el formulario anterior: guardaba una ubicación fija si la persona no marcaba ninguna.
   Dependencias actualizadas: de 19 avisos a 0. Pruebas de base y QField repetidas tras la mudanza, en verde.
   Hallazgo: 94 de 2,161 polígonos (4.3 %) están dibujados dentro de otro, como la cancha dentro del estadio; eso infla los metros cuadrados un 5.1 %. Se corrige el 24.
+- **22 dic (publicación), con autorización del responsable.** ONID publicada en https://infraestructura-deportiva-nacional.vercel.app: `main` avanzó de `c4e6042` a `7d4102a`,
+  sin reescribir historia. Prueba de navegador completa contra el sitio en vivo, en verde; las rutas del sitio anterior (`/admin`, `/api/contact`) responden 404.
+  La autorización fue para esta publicación: lo que se trabaje después queda en la rama hasta que se autorice de nuevo.
+  Para volver atrás: en Vercel, promover el despliegue anterior de producción, o revertir en `main`.
