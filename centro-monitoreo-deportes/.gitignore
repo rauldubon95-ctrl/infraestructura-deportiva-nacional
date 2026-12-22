@@ -47,3 +47,7 @@ next-env.d.ts
 npm-debug.log*
 node_modules/
 .next/
+# Análisis territorial y paquetes de campo: se regeneran, no se versionan
+/analisis/datos/
+/gis/paquete/
+/gis/oficina/

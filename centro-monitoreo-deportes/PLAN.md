@@ -1,0 +1,76 @@
+# ONID · Plan de trabajo al 2 de enero de 2027
+
+Inventario y análisis territorial de infraestructura deportiva. País piloto: El Salvador.
+**Este archivo manda.** Cada sesión empieza leyéndolo y termina actualizando la bitácora.
+El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
+
+## Qué debe poder hacer
+1. **Recibir** aportes de personas que practican deporte: dónde está la cancha, cómo está, para qué se usa.
+2. **Procesar** esos aportes: el equipo revisa, mide en campo con QGIS/QField y valida.
+3. **Analizar**: distancias, presión de población, capacidad y vacíos por deporte y por territorio.
+4. **Entregar** mapas y datos (GeoJSON, KML, CSV) a instituciones con suscripción aprobada.
+5. **Cambiar de país** sin reescribir el sistema.
+
+## Quién entra y qué ve
+| Perfil | Entra | Hace | No puede |
+|---|---|---|---|
+| Público | sin cuenta | ve conteos por departamento | ver fichas ni mapas detallados |
+| Colaborador (practica deporte) | registro propio | aporta y sigue sus aportes | ver el inventario ni aportes ajenos |
+| Institución | solicita, el equipo aprueba | consulta su territorio y, si su plan lo incluye, descarga | ver datos personales, editar |
+| Analista | lo nombra un admin | procesa, mide, valida | borrar, administrar cuentas |
+| Admin | — | cuentas, organizaciones, suscripciones | — |
+
+## Calendario
+| Día | Entregable | Se da por hecho cuando |
+|---|---|---|
+| 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
+| 23 dic | Web: separarla del sitio raíz, estilos, GPS, celular, dependencias | se ve y funciona a 390 px; no guarda ubicaciones por defecto |
+| 24 dic | Territorio genérico multi-país; límites provisionales de los 262 distritos; población calibrada al censo | 262 de 262 con límite y diferencias documentadas |
+| 25 dic | Capa de oferta: espacios de OSM clasificados por deporte y nivel; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
+| 26 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
+| 27 dic | Modelo de presión jerárquico y escenarios hipotéticos | sensibilidad calculada; se reporta qué conclusión resiste |
+| 28 dic | Nota metodológica con resultados, límites y referencias | toda cifra se reproduce con un comando |
+| 29 dic | Flujo del colaborador: registro, perfil deportivo, formulario móvil, consentimiento | aporte de punta a punta en navegador |
+| 30 dic | Flujo institucional: solicitud, aprobación, visor por capas, medición de distancias, descargas | una institución de prueba ve solo lo suyo |
+| 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado |
+| 1 ene | Integración y prueba completa; segundo país de demostración | mismo comando, otro país |
+| 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
+
+Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta la verificación.
+
+## Reglas de trabajo
+- Rama `claude/beautiful-lamport-2sd8ka`. No fusionar a `main` ni abrir PR sin que se pida.
+- **No tocar producción**: ni Supabase, ni Vercel, ni crear cuentas o gastos. Todo se prueba en local.
+- El repositorio es **público**: aquí no van precios, estrategia comercial, datos personales ni claves.
+- Nada inventado: los supuestos se rotulan como supuestos y los datos de prueba llevan «FICTICIO» o «PRUEBA».
+- Los datos descargados no se versionan; se regeneran con `analisis/obtener_datos.py`.
+
+## Seguridad: qué se promete y qué no
+Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
+- Los permisos viven en la base (RLS), no en la página. Cada regla tiene una prueba que falla si se afloja.
+- Sin SQL armado con texto del usuario; las capas exportables son una lista cerrada.
+- Nadie se sube de rol solo; toda cuenta nace como colaborador.
+- Datos de contacto en tabla aparte, fuera de toda capa y descarga.
+- Descargas registradas: quién, qué y cuándo.
+- Pendiente: segundo factor para equipo, límite de peticiones persistente, respaldo automático, alertas.
+
+## Datos y licencias
+| Fuente | Uso | Condición |
+|---|---|---|
+| Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
+| Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
+| HRSL (Meta/CIESIN) | población en cuadrícula | confirmar atribución exacta antes de publicar |
+| Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
+
+## Decisiones pendientes del responsable
+1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo.
+2. Licencia del código, una vez decidido lo anterior.
+3. Reactivar Supabase y respaldar `academias` (pausado; hay plazo para restaurar).
+4. Edad mínima para colaborar y texto de consentimiento.
+5. Pedir al CNR o al BCR los límites oficiales de los 262 distritos.
+
+## Bitácora
+- **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
+  Extraídos 2,264 polígonos deportivos, 4,963 lugares poblados y población a 30 m. Los límites de Overture coinciden por nombre con 240 de 262 distritos;
+  los otros 22 son variantes de escritura que hay que emparejar a mano. La cuadrícula suma 6.49 millones contra 6.03 del censo: hay que calibrarla.
+  QGIS se usa dentro del contenedor; no hay acceso a equipos de escritorio desde las sesiones en la nube.

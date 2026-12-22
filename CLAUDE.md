@@ -1,6 +1,6 @@
 # CLAUDE.md — Registro Vivo del Proyecto
 **Asociación Deportes Sin Fronteras** · Sitio Institucional  
-Última actualización: 2026-05-31 (sesión auth rewrite)
+Última actualización: 2026-12-22 (ONID: base geográfica y plan)
 
 ---
 
@@ -20,8 +20,11 @@ organización deportiva/social sin fines de lucro.
 | Backend / datos | Supabase proyecto `iaolmlfrzjaafmklkoju` (us-west-2, ACTIVE_HEALTHY) |
 | Autenticación admin | Cookie httpOnly firmada con HMAC-SHA256 (ver §9) |
 
-**Repo también contiene:** `centro-monitoreo-deportes/` — proyecto existente de monitoreo
-deportivo con mapa interactivo. No modificar.
+**Repo también contiene:** `centro-monitoreo-deportes/` — ONID, inventario y análisis territorial de
+infraestructura deportiva. **Desde el 2026-12-22 es el foco de trabajo** (reestructuración pedida por el responsable; ya no
+aplica el antiguo «no modificar»). Antes de tocarlo, leer `centro-monitoreo-deportes/PLAN.md` y `METODOLOGIA.md`.
+
+⚠️ El repositorio es **público**: no escribir aquí precios, estrategia comercial, datos personales ni claves.
 
 ---
 
@@ -147,7 +150,7 @@ Ver §7 — Lista de TODO
 ├── supabase/migrations/
 │   └── 001_initial_schema.sql
 │
-└── centro-monitoreo-deportes/  ← no modificar
+└── centro-monitoreo-deportes/  ← ONID: ver su PLAN.md
 ```
 
 ---

@@ -1,0 +1,7 @@
+pyarrow
+geopandas
+shapely
+rasterio
+numpy
+scipy
+pandas
