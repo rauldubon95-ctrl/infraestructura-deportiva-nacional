@@ -85,3 +85,6 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 - **22 dic (noche).** Supabase reactivado, sin cambiar nada más: no se aplicaron migraciones. `academias` tenía 1 registro; el respaldo se entregó al
   responsable fuera del repositorio y se probó restaurándolo en local. La ubicación de ese registro no cae en el distrito que declara: revisarla antes de
   migrarlo. En el plan gratuito el proyecto se vuelve a pausar si pasa cerca de una semana sin uso. Se corrigieron afirmaciones inexactas de la documentación.
+- **22 dic (noche), con autorización del responsable.** Único cambio en producción: `005_allowed_users_solo_propio` (en `supabase/migrations/` de la raíz).
+  Cada cuenta ve solo su propio correo en la lista de autorizados. Ensayado en local y verificado en Supabase con una cuenta autorizada y una ajena simuladas.
+  Pendiente: recuperar en el repo la migración `004_reply_columns` y corregir la 003, que usa una sintaxis que PostgreSQL no acepta y no coincide con lo aplicado.

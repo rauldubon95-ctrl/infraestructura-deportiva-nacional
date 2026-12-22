@@ -147,8 +147,8 @@ Ver §7 — Lista de TODO
 │   ├── sections/ (Hero, About, Programs, etc.)
 │   └── ui/ (Button, Card, StatCard, etc.)
 │
-├── supabase/migrations/
-│   └── 001_initial_schema.sql
+├── supabase/migrations/        ← sitio raíz: 001, 002, 003 y 005. La 004 (reply_columns) está aplicada
+│                                 en Supabase pero su archivo no está en el repo
 │
 └── centro-monitoreo-deportes/  ← ONID: ver su PLAN.md
 ```
