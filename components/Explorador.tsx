@@ -277,7 +277,7 @@ function Comparacion({ lugares, quitar, ver }: { lugares: Analisis[]; quitar: (i
             <span className="size-3 shrink-0 rounded-full" style={{ background: GRUPOS[grupoDe(espacio)].color }} />
             <span className="flex-1">{titulo(espacio)}{!espacio.nombre && espacio.deportes[0] ? `, ${DEPORTES[espacio.deportes[0]].toLowerCase()}` : ""}</span>
             <span className="tabular-nums text-tenue">{distancia(metros)}</span></button></li>))}</ul>
-        <p className="mt-2 text-xs text-tenue">Distancias en línea recta. Población estimada con HRSL, sin calibrar al censo.</p>
+        <p className="mt-2 text-xs text-tenue">Distancias en línea recta. Población estimada con HRSL, sin calibrar al censo. El estadio más cercano puede estar más cerca de lo que dice: OpenStreetMap registra varios estadios como simples canchas.</p>
       </div>
     </section>
   );

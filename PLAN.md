@@ -26,7 +26,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
 | 23 dic | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
-| 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
+| 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
 | 26 dic | Modelo de presión jerárquico y escenarios hipotéticos | sensibilidad calculada; se reporta qué conclusión resiste |
 | 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |

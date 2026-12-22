@@ -42,6 +42,7 @@ export default function Metodo() {
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
           <li>La población es una estimación y suma 6.50 millones, contra 6.03 del censo de 2024. Falta calibrarla.</li>

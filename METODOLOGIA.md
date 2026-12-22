@@ -64,6 +64,7 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
   coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
 - El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). Hoy se cuentan ambos: los metros cuadrados salen inflados un 5.1 %.
+- La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
 - Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
 
