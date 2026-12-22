@@ -25,7 +25,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 23 dic | Web: separarla del sitio raíz, estilos, GPS, celular, dependencias | se ve y funciona a 390 px; no guarda ubicaciones por defecto |
-| 24 dic | Territorio genérico multi-país; límites provisionales de los 262 distritos; población calibrada al censo | 262 de 262 con límite y diferencias documentadas |
+| 24 dic | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
 | 25 dic | Capa de oferta: espacios de OSM clasificados por deporte y nivel; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 26 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
 | 27 dic | Modelo de presión jerárquico y escenarios hipotéticos | sensibilidad calculada; se reporta qué conclusión resiste |
@@ -59,7 +59,9 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 |---|---|---|
 | Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
 | Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
-| HRSL (Meta/CIESIN) | población en cuadrícula | confirmar atribución exacta antes de publicar |
+| HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
+| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
+| HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
 
 ## Decisiones pendientes del responsable
@@ -67,10 +69,13 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 2. Licencia del código, una vez decidido lo anterior.
 3. Reactivar Supabase y respaldar `academias` (pausado; hay plazo para restaurar).
 4. Edad mínima para colaborar y texto de consentimiento.
-5. Pedir al CNR o al BCR los límites oficiales de los 262 distritos.
+5. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
   Extraídos 2,264 polígonos deportivos, 4,963 lugares poblados y población a 30 m. Los límites de Overture coinciden por nombre con 240 de 262 distritos;
   los otros 22 son variantes de escritura que hay que emparejar a mano. La cuadrícula suma 6.49 millones contra 6.03 del censo: hay que calibrarla.
   QGIS se usa dentro del contenedor; no hay acceso a equipos de escritorio desde las sesiones en la nube.
+- **22 dic (tarde).** HDX aporta población 2024 de los 262 distritos por sexo y edad. Contraste de límites (`analisis/contraste_limites.py`): Overture y
+  HDX/GADM difieren mucho y ninguno es confiable a escala de distrito. El análisis se hará sobre la cuadrícula y los lugares poblados, que no dependen de
+  límites; el distrito queda solo para presentar resultados, marcado como provisional.
