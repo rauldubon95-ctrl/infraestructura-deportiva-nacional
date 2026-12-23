@@ -177,3 +177,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Nuevo: 37 instalaciones de la lista del INDES de 2019 (35 ubicadas, 3 como probables; `datos/indes/`), con mapa, minutos en carro y rutas. En promedio, 22 minutos en carro sin tráfico; en Morazán, 57, porque la lista no trae ninguna ahí.
   Nuevo: enlace que abre los mismos lugares, imagen al compartir la dirección, página de error en español, `robots.txt` y `sitemap.xml`, y enlace a Google Earth para verificar a ojo.
   Google Earth queda igual que Google Maps: solo enlaces para mirar, no se copia nada. **Sin comprobar:** que ese enlace abra bien en Google Earth, porque desde el entorno de trabajo no se llega a ese sitio.
+- **23 dic (publicación de la regla única de conteo y las instalaciones del INDES), con autorización del responsable.** `main` avanzó de `639a578` a `dc7a0ca`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; las rutas al INDES
+  responden 401 sin sesión; un enlace compartido abre los mismos lugares; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña
+  del responsable (en local sí se probó), que Google Earth abra desde el enlace, y cómo se ve la imagen al compartir en WhatsApp o redes.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `639a578`, o revertir en `main`.
