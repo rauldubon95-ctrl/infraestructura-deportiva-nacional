@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Entidad, distancia, titulo } from "@/lib/datos";
+import { type Entidad, distancia, entero, titulo } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
 import { DEPORTES_MODELO, type Deporte, aprox } from "@/lib/presion";
-import { BUS, type ModoRuta, type RespuestaRuta, type Ruta, type Zona, duracion, minutosEnBus } from "@/lib/traslado";
+import { type Alcance, BUS, COLORES_ALCANCE, type ModoRuta, type RespuestaRuta, type Ruta, type Zona, duracion, minutosEnBus } from "@/lib/traslado";
+import { Verificar } from "./Patrones";
 import { Encabezado, Opciones } from "./comunes";
 
 export type Medio = "pie" | "bus" | "carro";
@@ -14,33 +15,49 @@ const MEDIOS = [["pie", "A pie"], ["bus", "En bus"], ["carro", "En carro"]] as c
 type Props = {
   punto: Punto; zona: Zona | null; deporte: Deporte; radio: number; donde: string; espacios: Map<string, Entidad>;
   cercania: { gente: number; sin: number } | null; bus: Escenario; alBus: (b: Escenario) => void;
-  pedir: <T>(url: string) => Promise<T>; alTrazar: (linea: [number, number][] | null) => void; cerrar: () => void;
+  pedir: <T>(url: string) => Promise<T>; alTrazar: (linea: [number, number][] | null) => void; alAlcanzar: (a: Alcance | null) => void; cerrar: () => void;
 };
 
 /** Cómo llegar desde un punto a los espacios más cercanos por calle, y qué cambiaría con una cancha ahí. */
-export default function PanelPunto({ punto, zona, deporte, radio, donde, espacios, cercania, bus, alBus, pedir, alTrazar, cerrar }: Props) {
+export default function PanelPunto({ punto, zona, deporte, radio, donde, espacios, cercania, bus, alBus, pedir, alTrazar, alAlcanzar, cerrar }: Props) {
+  const [ver, setVer] = useState<"llegar" | "alcance">("llegar");
   const [medio, setMedio] = useState<Medio>("pie");
   const [destino, setDestino] = useState<"espacio" | "estadio">("espacio");
   const [r, setR] = useState<{ de: string; dato?: RespuestaRuta; error?: string } | null>(null);
   const [elegida, setElegida] = useState(0);
+  const [al, setAl] = useState<{ de: string; dato?: Alcance; error?: string } | null>(null);
   const m = DEPORTES_MODELO[deporte];
   const modo: ModoRuta = medio === "pie" ? "pie" : "carro"; // el bus va por donde va un carro
   const consulta = new URLSearchParams({ lat: punto.lat.toFixed(5), lng: punto.lng.toFixed(5), modo, destino: destino === "estadio" ? "estadio" : deporte }).toString();
 
+  const donde_ = new URLSearchParams({ lat: punto.lat.toFixed(5), lng: punto.lng.toFixed(5), modo: "pie", destino: deporte, que: "alcance" }).toString();
   useEffect(() => {
+    if (ver !== "alcance") return;
+    let vigente = true;
+    alTrazar(null);
+    pedir<Alcance>(`/api/analisis/ruta?${donde_}`)
+      .then((dato) => { if (vigente) { setAl({ de: donde_, dato }); alAlcanzar(dato); } })
+      .catch((e: Error) => vigente && setAl({ de: donde_, error: e.message }));
+    return () => { vigente = false; alAlcanzar(null); };
+  }, [ver, donde_, pedir, alTrazar, alAlcanzar]);
+
+  useEffect(() => {
+    if (ver !== "llegar") return;
     let vigente = true;
     alTrazar(null);
     pedir<RespuestaRuta>(`/api/analisis/ruta?${consulta}`)
       .then((dato) => { if (vigente) { setR({ de: consulta, dato }); setElegida(0); alTrazar(dato.rutas[0]?.linea ?? null); } })
       .catch((e: Error) => vigente && setR({ de: consulta, error: e.message }));
     return () => { vigente = false; };
-  }, [consulta, pedir, alTrazar]);
+  }, [ver, consulta, pedir, alTrazar]);
 
   const listo = r?.de === consulta ? r : null;
   const tiempo = (x: Ruta) => duracion(medio === "bus" ? minutosEnBus(x.metros, bus.kmh, bus.espera) : x.minutos);
   return (
     <section className="space-y-3 border-b border-linea bg-cancha-claro p-4" aria-label="Desde este punto">
-      <Encabezado titulo={zona ? `Desde la zona en ${zona.municipio}` : "Cómo llegar desde aquí"} cerrar={cerrar} />
+      <Encabezado titulo={zona ? `Desde la zona en ${zona.municipio}` : "Desde este punto"} cerrar={cerrar} />
+      <Opciones nombre="Qué ver" valor={ver} opciones={[["llegar", "Cómo llegar"], ["alcance", "Hasta dónde se llega a pie"]]} alCambiar={setVer} />
+      {ver === "alcance" ? <Alcanza r={al?.de === donde_ ? al : null} nombre={deporte === "todos" ? "espacios" : `espacios de ${m.nombre.toLowerCase()}`} /> : <>
       <Opciones nombre="Medio" valor={medio} opciones={MEDIOS} alCambiar={setMedio} />
       <Opciones nombre="Destino" valor={destino} opciones={[["espacio", deporte === "todos" ? "Cualquier espacio" : m.nombre], ["estadio", "Estadio"]]} alCambiar={setDestino} />
       {medio === "bus" && <EscenarioBus bus={bus} alBus={alBus} />}
@@ -63,11 +80,27 @@ export default function PanelPunto({ punto, zona, deporte, radio, donde, espacio
         {medio === "pie" ? "Por calles y veredas mapeadas, a 4.5 km por hora. No dice si es seguro: puede ir por la orilla de una carretera." : medio === "carro" ? "Sin tráfico, con velocidades supuestas por tipo de vía." : "Solo ida, y sin contar lo que se camina hasta la parada."}
         {(listo?.dato?.acceso_m ?? 0) > 300 && ` La calle mapeada más cercana está a ${distancia(listo!.dato!.acceso_m)} del punto.`}
       </p>
+      </>}
       {cercania && <div className="border-t border-linea pt-3">
         <h3 className="font-semibold">Si aquí hubiera {m.un}</h3>
         <p className="mt-1 text-sm">Hasta <strong>{aprox(cercania.sin)}</strong> personas que hoy no tienen {m.ninguno} vivirían a menos de {radio} km de {m.uno === "una" ? "ella" : "él"}, en línea recta; por calle serían menos. En total viven ahí {aprox(cercania.gente)} personas{donde && ` de ${donde}`}. No considera si el terreno está disponible.</p>
       </div>}
+      <Verificar punto={punto} />
     </section>
+  );
+}
+
+function Alcanza({ r, nombre }: { r: { dato?: Alcance; error?: string } | null; nombre: string }) {
+  if (!r) return <p className="py-2 text-sm">Calculando…</p>;
+  if (!r.dato) return <p className="py-2 text-sm">{r.error}</p>;
+  return (
+    <div className="space-y-2 text-sm">
+      <table className="w-full">
+        <thead><tr className="text-right text-tenue"><th scope="col" className="py-1 text-left font-normal">Caminando</th><th scope="col" className="font-normal">Viven ahí</th><th scope="col" className="font-normal">{nombre[0].toUpperCase() + nombre.slice(1)}</th></tr></thead>
+        <tbody>{r.dato.pasos.map((p, i) => <tr key={p.minutos} className="border-t border-linea text-right tabular-nums"><th scope="row" className="py-1.5 text-left font-medium"><span aria-hidden className="mr-2 inline-block h-1 w-5 rounded align-middle" style={{ background: COLORES_ALCANCE[i] }} />{p.minutos} min</th><td>{aprox(p.personas)}</td><td>{entero(p.espacios)}</td></tr>)}</tbody>
+      </table>
+      <p className="text-xs text-tenue">Cada fila incluye a la anterior. Solo por calles y veredas mapeadas, a 4.5 km por hora y sin contar cuestas. La gente es una estimación a partir del censo.</p>
+    </div>
   );
 }
 

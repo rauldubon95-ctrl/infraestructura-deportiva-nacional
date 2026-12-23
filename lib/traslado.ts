@@ -2,6 +2,10 @@ import type { Deporte } from "./presion";
 
 export type ModoRuta = "pie" | "carro";
 export type Ruta = { id: string; metros: number; minutos: number; linea: [number, number][] };
+/** Lo que se alcanza a pie desde un punto. `tramos`: lat, lng, lat, lng… en 1e-5 grados desde `origen`; personas y espacios son acumulados */
+export type Alcance = { origen: [number, number]; pasos: { minutos: number; personas: number; espacios: number; tramos: number[] }[] };
+export const MINUTOS_ALCANCE = [15, 30, 45] as const;
+export const COLORES_ALCANCE = ["#8a1c50", "#d6336c", "#f2a3bd"];
 export type RespuestaRuta = { acceso_m: number; rutas: Ruta[] };
 
 export type Tramo = { media: number; mediana: number; p90: number; sin_ruta: number };
@@ -9,7 +13,13 @@ export type TramoPie = Tramo & { recta_media: number; pct_mas_1km: number; pct_m
 export type MedidaTraslado = Record<`pie-${Deporte}`, TramoPie> & Record<"estadio-m" | "estadio-min", Tramo> & {
   habitantes: number; pct_hogares_sin_vehiculo: number; pct_rural: number; camina_con_mucha_dificultad: number; edad_5_24: number; ocupados: number; pct_trabaja_en_otro_distrito: number;
 };
-export type Zona = { lat: number; lng: number; gana: number; pct: number; municipio: string; departamento: string; privados_cerca: number };
+export type Zona = { lat: number; lng: number; gana: number; pct: number; municipio: string; departamento: string; privados_cerca: number;
+  /** Lugares que otra fuente conoce y nadie ha dibujado, dentro del radio */
+  por_verificar_cerca: number;
+  /** La estimación pone ahí más del triple de personas por edificio que el promedio del país */
+  gente_dudosa: boolean;
+  /** De las 9 formas de calcular (3 radios × 3 grupos de gente), en cuántas sale una zona a 2 km o menos de esta */
+  coinciden: number };
 export type Flujo = { origen: string; destino: string; dep_origen: string; dep_destino: string; personas: number; km: number; de: [number, number]; a: [number, number] };
 export type ResumenTraslado = {
   estadios: number; vias_km: number; total: MedidaTraslado; departamentos: Record<string, MedidaTraslado>;

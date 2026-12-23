@@ -66,14 +66,16 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | Fuente | Uso | Condición |
 |---|---|---|
 | Overture `base`, `divisions` y `transportation` (derivan de OpenStreetMap) | canchas, límites, lugares, calles y paradas de bus | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
-| Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
+| Overture `places` | universidades, gimnasios y lugares deportivos por verificar | según su documentación no contiene OSM |
+| Overture `buildings` (OpenStreetMap, Google y Microsoft) | cuántos edificios hay en cada celda, para ubicar mejor a la población | ODbL: atribuir. Solo se guarda el conteo, en local |
+| EOxCloudless 2016 (Sentinel-2), de EOX | imagen satelital de fondo | CC BY 4.0: atribuir. La de 2017 no cubre Centroamérica y las siguientes no permiten uso comercial |
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
 | Censo 2024 (BCR) | población por distrito, hogares con vehículo, lugar de trabajo | bases públicas; los archivos no indican licencia: se atribuye y conviene confirmarla con el BCR |
 | HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
 | VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades y unidades por ruta después de 2019 |
 | OPAMSS, geoportal | calles a 20 km/h en hora pico y ejes con rutas de bus, solo área metropolitana | no indica licencia ni fecha: los trazos **no se copian**; la página los muestra desde su servidor. Conviene pedir permiso escrito |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
-| Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
+| Google Maps | solo un enlace para mirar un lugar, sin clave | sus términos restringen guardar y reutilizar su contenido, y no permiten calcar sus imágenes. Para añadir canchas se usa el editor de OpenStreetMap |
 
 ## Decisiones pendientes del responsable
 Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el responsable; las sesiones no los tocan.
@@ -87,6 +89,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 7. **Pedir al VMT**, por acceso a la información pública: unidades por ruta hoy, con el mismo formato que entregó en 2019 (respuesta 207-2019), para saber qué rutas bajaron; y
    datos del GPS que está instalando en las unidades, cuando existan. En 2019 respondió que no tiene recorridos ni paradas en mapa.
 8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
+9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -144,3 +147,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin
   sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
   Para volver atrás: en Vercel, promover el despliegue de producción de `607ad58`, o revertir en `main`.
+- **23 dic (análisis geográfico y satélite).** A pedido del responsable, revisión del análisis territorial. En la rama; no se tocó Supabase ni `main`.
+  **Error hallado y corregido:** la cuadrícula de población ponía a unas 23,800 personas donde casi no hay casas, en Chalatenango Sur, y eso producía una zona recomendada que no era real. Ahora se combina
+  con el conteo de edificios y se examina contra el censo en 63 distritos (`contraste_poblacion.py`): el error mediano baja de 14.7 % a 9.2 %. La cifra nacional cambia poco: a 2 km por calle, de 39.3 % a 38.8 %.
+  De las 15 zonas propuestas cambian 4. Las cifras públicas por departamento se mueven 2 puntos o menos.
+  Nuevo: qué tan firme es la falta (`patrones.py`), en cuántas de 9 formas de calcular sale cada zona, hasta dónde se llega a pie desde un punto, 57 lugares por verificar y capa satelital sin clave.
+  Conclusión que se corrigió a tiempo: parecía que las canchas estaban peor repartidas que al azar en todo el país; depende de cómo se cuenten las que están juntas, así que no se afirma. Por municipio sí hay diferencias.
+  Probado y descartado: edificios dibujados a mano como señal de mapa completo, bloques de 5 km, índice con pesos y la imagen de Esri (sus términos no dejan claro el uso comercial sin suscripción).
+  `todo.py` repetido completo: archivos idénticos.

@@ -1,11 +1,11 @@
 import { type Deporte, DEPORTES_MODELO } from "@/lib/presion";
 import { responder } from "@/lib/peticion";
-import { buscarRutas, cargarRed } from "@/lib/red";
+import { buscarAlcance, buscarRutas, cargarGente, cargarRed } from "@/lib/red";
 import { haySesion } from "@/lib/sesion";
 import { leerCapa } from "@/lib/capasServidor";
 import type { EspacioPresion } from "@/lib/presion";
 
-/** Recorridos desde un punto a los espacios más cercanos por calle. El punto no se guarda ni sale de este servidor. */
+/** Recorridos desde un punto a los espacios más cercanos por calle, o con `que=alcance`, hasta dónde se llega caminando. El punto no se guarda ni sale de este servidor. */
 export async function GET(r: Request) {
   if (!(await haySesion())) return responder({ error: "Sesión vencida." }, 401);
   const q = new URL(r.url).searchParams;
@@ -17,6 +17,10 @@ export async function GET(r: Request) {
 
   const [[red, accesos], espacios] = await Promise.all([cargarRed(), leerCapa<Record<string, EspacioPresion>>("espacios")]);
   const ids = destino === "estadio" ? Object.keys(accesos).filter((k) => accesos[k][2]) : Object.keys(espacios).filter((k) => espacios[k].jugadores[destino as Deporte]);
+  if (q.get("que") === "alcance") {
+    const alcance = buscarAlcance(red, accesos, await cargarGente(), { lat, lng }, new Set(ids));
+    return alcance ? responder(alcance) : responder({ error: "No hay ninguna calle mapeada cerca de ese punto." }, 404);
+  }
   const rutas = buscarRutas(red, accesos, { lat, lng }, new Set(ids), modo, 4);
   return rutas ? responder(rutas) : responder({ error: "No hay ninguna calle mapeada cerca de ese punto." }, 404);
 }

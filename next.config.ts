@@ -6,7 +6,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org https://geovisor.opamss.org.sv",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://geovisor.opamss.org.sv https://tiles.maps.eox.at",
   "font-src 'self'",
   `connect-src 'self'${desarrollo ? " ws:" : ""}`,
   "object-src 'none'",

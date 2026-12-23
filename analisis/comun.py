@@ -17,6 +17,7 @@ GRUPOS = {"todos": None, "futbol": {"futbol", "futsal", "futbol_playa"}, "balonc
 # Jugadores a la vez, según reglamento. Los marcados (*) son supuestos: no hay un número reglamentario.
 JUGADORES = {"futsal": 10, "futbol_playa": 10, "baloncesto": 10, "voleibol": 12, "tenis": 4, "beisbol": 18,
              "atletismo": 20, "patinaje": 15, "otros": 10, "sin_dato": 10}  # (*) atletismo, patinaje, otros, sin_dato
+PESO_EDIFICIOS, BLOQUE_M = 0.5, 1000  # cuánto se le cree al conteo de edificios frente a la cuadrícula, por bloque de 1 km (contraste_poblacion.py)
 CERRADOS = {"private", "customers", "no"}
 
 
@@ -79,11 +80,13 @@ def distritos(datos: Path, pais: str, dep, censo):
     return d
 
 
-def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="habitantes"):
+def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="habitantes", peso=PESO_EDIFICIOS):
     """Celdas de 100 m con su centro de población (x, y, hab, muni, dep), ajustadas al censo por municipio.
 
     `capa` es la cuadrícula HRSL y `dato` la columna del censo con que se ajusta: así se obtiene también la población joven.
 
+    La cuadrícula HRSL a veces pone a miles de personas donde casi no hay casas. Por eso cada bloque de 1 km se corrige con los edificios que se
+    ven desde satélite: con peso 0.5 queda a medio camino (media geométrica) entre lo que dicen la cuadrícula y los edificios.
     Se ajusta por municipio y no por distrito porque los límites distritales abiertos no son confiables a esa escala.
     """
     with rasterio.open(datos / f"{pais}_poblacion_{capa}.tif") as r:
@@ -107,8 +110,16 @@ def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="hab
         p.loc[g.index, "muni"] = cerca[~cerca.index.duplicated()]["muni"]
     oficial = censo.groupby("muni")[dato].sum()
     antes = p.groupby("muni")["hab"].sum()
+    casas = pd.read_parquet(datos / f"{pais}_edificios.parquet")
+    casas = casas.groupby([casas.cx * 100 // BLOQUE_M, casas.cy * 100 // BLOQUE_M])["edificios"].sum()
+    bloque = pd.MultiIndex.from_arrays([(p.geometry.x // BLOQUE_M).astype(int), (p.geometry.y // BLOQUE_M).astype(int)])
+    gente = p["hab"].groupby(bloque).sum()
+    hay = casas.reindex(gente.index).fillna(0)
+    corregido = gente * (hay * gente.sum() / hay.sum() / gente) ** peso
+    p["hab"] *= (corregido / gente).reindex(bloque).to_numpy()
+    p = p[p["hab"] > 0]
     assert set(antes.index) == set(oficial.index), "hay municipios del censo sin población en el mapa"
-    p["hab"] *= p["muni"].map(oficial / antes)
+    p["hab"] *= p["muni"].map(oficial / p.groupby("muni")["hab"].sum())
     nombre_dep = {v: k for k, v in codigo_dep.items()}
     t = pd.DataFrame({"x": p.geometry.x, "y": p.geometry.y, "hab": p["hab"], "muni": p["muni"], "dep": p["muni"].str[:2].map(nombre_dep)})
     # Mismo resultado con diez veces menos puntos
@@ -116,7 +127,7 @@ def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="hab
     c = t.groupby(["cx", "cy", "muni", "dep"], as_index=False)[["mx", "my", "hab"]].sum()
     c["x"], c["y"] = c.pop("mx") / c.hab, c.pop("my") / c.hab
     assert np.isclose(c.hab.sum(), oficial.sum())
-    # El factor compara reparto, no tamaño: la cuadrícula completa suma más que el censo
+    # El factor compara la cuadrícula original con el censo: reparto, no tamaño: la cuadrícula completa suma más que el censo
     factor = (oficial / antes) / (oficial.sum() / antes.sum())
     return c, {"factor_min": round(float(factor.min()), 2), "factor_max": round(float(factor.max()), 2),
                "personas_sin_distrito_en_el_mapa": int(p.loc[sueltas, "hab"].sum())}

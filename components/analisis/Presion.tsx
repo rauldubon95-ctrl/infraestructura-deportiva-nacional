@@ -1,11 +1,12 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { type Aporte, BARRERAS, DEPORTES_APORTE, INFRAESTRUCTURA } from "@/lib/aportes";
 import { entero, titulo } from "@/lib/datos";
 import { csv, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
+import type { Comparado, Patrones } from "@/lib/patrones";
 import { DEPORTES_MODELO, type Deporte, type Ficha, type MedidaBase, type ResumenPresion, SESION, alcanza, aprox, asistencias, turnos } from "@/lib/presion";
 import { Encabezado, Opciones, boton } from "./comunes";
 
@@ -14,12 +15,12 @@ const pct = (n: number) => (n > 0 && n < 1 ? "menos de 1" : n.toFixed(0));
 const lugar = (a: Aporte) => a.nombre_lugar ?? `${INFRAESTRUCTURA[a.infraestructura]} sin nombre`;
 
 type Props = {
-  resumen: ResumenPresion; depto: string; deporte: Deporte; radio: number; horas: number; fichas: Ficha[];
+  firmeza: ReactNode; patrones: Patrones; resumen: ResumenPresion; depto: string; deporte: Deporte; radio: number; horas: number; fichas: Ficha[];
   aportes: Aporte[]; conectada: boolean; fallo?: boolean;
   alElegir: (id: string, p: Punto) => void; alElegirAporte: (id: string, p: Punto) => void;
 };
 
-export default function PanelPresion({ resumen, depto, deporte, radio, horas, fichas, aportes, conectada, fallo, alElegir, alElegirAporte }: Props) {
+export default function PanelPresion({ firmeza, patrones, resumen, depto, deporte, radio, horas, fichas, aportes, conectada, fallo, alElegir, alElegirAporte }: Props) {
   const m = DEPORTES_MODELO[deporte], actual = resumen.total[deporte][radio];
   const presionados = useMemo(() => fichas.filter((f) => f.dependen >= 500).sort((a, b) => alcanza(a.jugadores, a.dependen, horas) - alcanza(b.jugadores, b.dependen, horas)).slice(0, 8), [fichas, horas]);
   const concurridos = useMemo(() => [...aportes].sort((a, b) => asistencias(b) - asistencias(a)).slice(0, 8), [aportes]);
@@ -36,7 +37,8 @@ export default function PanelPresion({ resumen, depto, deporte, radio, horas, fi
         <p className="text-tenue">En promedio, de cada espacio dependen {aprox(actual.dependen_por_espacio ?? 0)} personas, y cabrían {((100 * turnos(actual.jugadores, horas)) / actual.habitantes).toFixed(1)} turnos semanales por cada 100 habitantes.</p>
       </section>
 
-      <Territorios resumen={resumen} depto={depto} deporte={deporte} radio={radio} />
+      {firmeza}
+      <Territorios patrones={patrones} resumen={resumen} depto={depto} deporte={deporte} radio={radio} />
 
       <section className="space-y-3 border-b border-linea p-4">
         <h2 className="font-titulo text-xl font-semibold">Donde menos alcanza</h2>
@@ -68,23 +70,26 @@ export default function PanelPresion({ resumen, depto, deporte, radio, horas, fi
           <li>Los espacios y las calles vienen de OpenStreetMap. Donde nadie ha mapeado, la presión sale más alta de lo real.</li>
           <li>Horas de uso, {SESION.toString()} horas por sesión y jugadores por cancha son supuestos. Mueva las horas y vea cuánto cambia.</li>
           <li>Se quitaron {resumen.descartados_por_acceso_cerrado} espacios privados y {resumen.descartados_por_doble_dibujo} dibujados dos veces. De {entero(resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
-          <li>La población es la del Censo 2024 por municipio, repartida dentro de cada uno con la cuadrícula HRSL. Suma 5,922,921: quedan fuera 107,055 personas que el censo publica sin departamento.</li>
+          <li>La población es la del Censo 2024 por municipio, repartida dentro de cada uno con la cuadrícula HRSL y los edificios que se ven desde satélite. Suma 5,922,921: quedan fuera 107,055 personas que el censo publica sin departamento.</li>
         </ul>
       </section>
     </>
   );
 }
 
-function Territorios({ resumen, depto, deporte, radio }: { resumen: ResumenPresion; depto: string; deporte: Deporte; radio: number }) {
+type Fila = [string, string, Record<string, MedidaBase>, Record<string, Comparado>];
+const VEREDICTO = { 1: "más de lo esperable", 0: "no se distingue con claridad", [-1]: "menos de lo esperable" } as const;
+
+function Territorios({ patrones, resumen, depto, deporte, radio }: { patrones: Patrones; resumen: ResumenPresion; depto: string; deporte: Deporte; radio: number }) {
   const [nivel, setNivel] = useState<"departamentos" | "municipios">("departamentos");
   const m = DEPORTES_MODELO[deporte], ver = depto ? "municipios" : nivel;
   const filas = (ver === "municipios"
-    ? Object.values(resumen.municipios).map((x): [string, string, Record<string, MedidaBase>] => [x.nombre, x.departamento, x[deporte]])
-    : Object.entries(resumen.departamentos).map(([n, x]): [string, string, Record<string, MedidaBase>] => [n, n, x[deporte]]))
+    ? Object.entries(resumen.municipios).map(([k, x]): Fila => [x.nombre, x.departamento, x[deporte], patrones.municipios[k][deporte]])
+    : Object.entries(resumen.departamentos).map(([n, x]): Fila => [n, n, x[deporte], patrones.departamentos[n][deporte]]))
     .sort((a, b) => b[2][radio].pct_sin_espacio - a[2][radio].pct_sin_espacio);
   const bajar = () => descargar(`sin-espacio-${ver}-${deporte}${depto ? `-${depto}` : ""}.csv`, csv([
-    ["territorio", "departamento", "habitantes_censo_2024", ...RADIOS.flatMap((k) => [`sin_espacio_a_${k}km_por_calle`, `pct_a_${k}km_por_calle`, `pct_a_${k}km_en_linea_recta`])],
-    ...filas.map(([n, d, v]) => [n, d, v[1].habitantes, ...RADIOS.flatMap((k) => [v[k].sin_espacio, v[k].pct_sin_espacio, v[k].pct_sin_espacio_recta])]),
+    ["territorio", "departamento", "habitantes_censo_2024", ...RADIOS.flatMap((k) => [`sin_espacio_a_${k}km_por_calle`, `pct_a_${k}km_por_calle`, `pct_a_${k}km_en_linea_recta`, `pct_a_${k}km_si_fuera_al_azar`, `falta_a_${k}km`])],
+    ...filas.map(([n, d, v, z]) => [n, d, v[1].habitantes, ...RADIOS.flatMap((k) => [v[k].sin_espacio, v[k].pct_sin_espacio, v[k].pct_sin_espacio_recta, z[k][1], VEREDICTO[z[k][2]]])]),
   ]), "text/csv;charset=utf-8");
   return (
     <section className="space-y-3 border-b border-linea p-4">
@@ -92,9 +97,9 @@ function Territorios({ resumen, depto, deporte, radio }: { resumen: ResumenPresi
       {!depto && <Opciones nombre="Nivel" valor={nivel} opciones={[["departamentos", "Departamentos"], ["municipios", "Municipios"]]} alCambiar={setNivel} />}
       <table className="w-full text-sm">
         <thead><tr className="text-right text-tenue"><th scope="col" className="py-1 text-left font-normal">Territorio</th>{RADIOS.map((n) => <th key={n} scope="col" className={`py-1 ${n === radio ? "font-semibold text-tinta" : "font-normal"}`}>{n} km</th>)}</tr></thead>
-        <tbody>{filas.map(([n, d, v]) => <tr key={n} className="border-t border-linea"><th scope="row" className="py-1.5 text-left font-medium">{n}{ver === "municipios" && !depto && !n.startsWith(d) && <span className="block text-xs font-normal text-tenue">{d}</span>}</th>{RADIOS.map((k) => <td key={k} className={`py-1.5 text-right tabular-nums ${k === radio ? "font-semibold" : "text-tenue"}`}>{v[k].pct_sin_espacio.toFixed(1)} %</td>)}</tr>)}</tbody>
+        <tbody>{filas.map(([n, d, v, z]) => <tr key={n} className="border-t border-linea"><th scope="row" className="py-1.5 text-left font-medium">{n}{ver === "municipios" && !depto && !n.startsWith(d) && <span className="block text-xs font-normal text-tenue">{d}</span>}{z[radio][2] !== 0 && <span className={`block text-xs font-normal ${z[radio][2] === 1 ? "text-[#a8431a]" : "text-[#1f6f67]"}`}>{z[radio][2] === 1 ? "Falta más" : "Falta menos"} de lo esperable</span>}</th>{RADIOS.map((k) => <td key={k} className={`py-1.5 text-right tabular-nums ${k === radio ? "font-semibold" : "text-tenue"}`}>{v[k].pct_sin_espacio.toFixed(1)} %</td>)}</tr>)}</tbody>
       </table>
-      <p className="text-xs text-tenue">Lea las tres columnas juntas. Una conclusión que cambia con la distancia no es firme. Un porcentaje alto también puede venir de canchas que nadie ha mapeado.</p>
+      <p className="text-xs text-tenue">«De lo esperable» compara con repartir al azar las canchas del país según dónde vive la gente, a {radio} km. Lea las tres columnas juntas. Una conclusión que cambia con la distancia no es firme. Un porcentaje alto también puede venir de canchas que nadie ha mapeado.</p>
       <button className={boton} onClick={bajar}><Download size={16} aria-hidden />Descargar la tabla en CSV</button>
     </section>
   );

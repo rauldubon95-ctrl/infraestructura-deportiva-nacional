@@ -61,12 +61,12 @@ Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimi
 
 | Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
-| Cualquier deporte | 58.1 % (45.5) | 39.3 % (27.9) | 28.7 % (17.4) |
-| Fútbol y futsal | 63.1 % (48.6) | 42.0 % (29.4) | 30.4 % (18.4) |
-| Baloncesto | 80.3 % (70.9) | 65.7 % (57.1) | 56.6 % (48.8) |
+| Cualquier deporte | 57.6 % (45.0) | 38.8 % (27.6) | 28.3 % (17.4) |
+| Fútbol y futsal | 62.8 % (48.3) | 41.4 % (29.1) | 29.9 % (18.3) |
+| Baloncesto | 80.1 % (70.6) | 65.4 % (57.1) | 56.6 % (49.1) |
 
-El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.85 a 0.97
-entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
+El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.86 a 0.98
+entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo: vea «Qué tan firme es la falta».
 
 ## Población: Censo 2024
 `analisis/censo.py` resume las bases públicas del Banco Central de Reserva a conteos por distrito (`datos/censo/`). Los 262 distritos coinciden con el tabulado oficial en
@@ -76,6 +76,10 @@ menos de 10 personas se juntan en «otros».
 - **Dónde vive la gente dentro del municipio** sale de la cuadrícula HRSL, ajustada para que cada uno de los 44 municipios sume lo que dice el censo. Se ajusta por municipio y
   no por distrito porque los límites distritales abiertos no son confiables: 57 de 241 distritos comparables habrían pedido un factor fuera de 0.67 a 1.5. Por municipio el
   factor va de 0.73 a 1.57. Donde se aleja de 1, la cuadrícula o el límite describen mal el lugar.
+- **Corrección con edificios.** La cuadrícula ponía a unas 23,800 personas en una zona rural de Chalatenango Sur con 575 edificios: 41 por edificio, cuando el promedio del país es
+  2.3. Ahora cada bloque de 1 km queda a medio camino (media geométrica) entre la cuadrícula y los edificios vistos desde satélite (Overture: 2,644,577), y después se ajusta al censo.
+  Examen con 63 distritos cuyo límite coincide en dos fuentes y que no se usan en el cálculo (`analisis/contraste_poblacion.py`): el error mediano baja de 14.7 % a 9.2 %. Eligiendo el
+  peso con la mitad de los distritos y midiendo en la otra, de 13.8 % a 9.8 %. Mejora 38 de 63, no todos. En esa zona quedan unas 5,200 personas, que todavía parecen muchas.
 - **Las 107,055 personas de diferencia, resueltas.** Los departamentos suman 5,922,921 y el total nacional es 6,029,976. La diferencia es el grupo «No especificado» del
   censo, que no tiene departamento. En la base de viviendas esas personas aparecen en 14 viviendas codificadas como «Centro penal o readaptación de menores»; 94,112 son
   hombres. No se reparten: quedan fuera del análisis.
@@ -105,20 +109,20 @@ En 90 puntos de prueba, el servidor y Python coinciden con diferencias de hasta 
 | En carro | de 12 a 75 km por hora según el tipo de vía, **sin tráfico** |
 | Entrada al espacio | desde cualquier calle a 30 m de su orilla; si no hay ninguna, el punto más cercano de la red. No se sabe dónde está el portón |
 
-El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana y aceptar calles a 100 m, la población sin espacio a 2 km va de 40.1 % a 38.5 %.
+El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana y aceptar calles a 100 m, la población sin espacio a 2 km va de 39.5 % a 38.0 %.
 
 | Recorrido por calle | Promedio | Mediana | 1 de cada 10 recorre más de |
 |---|---:|---:|---:|
-| A pie, a cualquier espacio | 2.5 km | 1.3 km | 6.6 km |
-| A pie, a fútbol | 2.7 km | 1.5 km | 6.8 km |
+| A pie, a cualquier espacio | 2.5 km | 1.3 km | 6.5 km |
+| A pie, a fútbol | 2.7 km | 1.5 km | 6.7 km |
 | A pie, a baloncesto | 7.4 km | 4.2 km | 18.8 km |
 | En carro, a un estadio | 9.6 km · 16 min | 7.5 km · 13 min | 20.0 km · 33 min |
 
-En línea recta el primer promedio sería 1.6 km. 6,495 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. Los 111 estadios son los
+En línea recta el primer promedio sería 1.6 km. 6,317 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. Los 111 estadios son los
 que OpenStreetMap marca así o cuyo nombre empieza con «Estadio». El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
 
 Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve. Las 897 paradas mapeadas en OpenStreetMap son una referencia incompleta.
-El censo aporta la demanda: 790,944 personas trabajan en otro distrito; de las 752,608 que se pudieron ubicar, el recorrido promedio es 23.2 km y la mediana 15.4 km entre
+El censo aporta la demanda: 790,944 personas trabajan en otro distrito; de las 751,225 que se pudieron ubicar, el recorrido promedio es 23.0 km y la mediana 15.6 km entre
 centros de población.
 
 ## Tráfico y buses
@@ -130,14 +134,14 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 
 | En carro y solo donde llega el mapa | Sin tráfico | Hora pico | A quién cubre |
 |---|---:|---:|---|
-| Al estadio más cercano, promedio | 7.3 min | 10.1 min | 58.6 % de la gente de los 14 distritos |
-| Al trabajo en otro distrito metropolitano, promedio | 11.1 min | 19.5 min | 148,457 de 288,691 personas |
+| Al estadio más cercano, promedio | 7.3 min | 10.2 min | 61.3 % de la gente de los 14 distritos |
+| Al trabajo en otro distrito metropolitano, promedio | 10.8 min | 19.2 min | 148,457 de 288,691 personas |
 
 - Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. Con 10 m la demora media al estadio es 2.4 min; con 30 m, 3.0.
 - Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
   gente cubierta no lleva cifra.
 - Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
-- Al menos el 43.1 % de la gente y 351 de 637 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
+- Al menos el 43.2 % de la gente y 351 de 637 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
   Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
 
 **Rutas del área metropolitana.** Dos respuestas del VMT a solicitudes de información, transcritas en `datos/vmt/`:
@@ -159,11 +163,37 @@ respondieron que no los tienen; el GPS de las unidades está en instalación); u
 
 ## Dónde rendiría más una cancha
 Cobertura máxima paso a paso: se elige el punto que daría un espacio, dentro del radio y por calle, a más personas que hoy no lo tienen; se apartan y se repite. A 2 km y para
-cualquier deporte, 15 zonas alcanzarían a 153,237 personas. No garantiza la mejor combinación posible, no considera terreno, dueño ni costo, y no dice si la cancha alcanzaría para
+cualquier deporte, 15 zonas alcanzarían a 138,820 personas. No garantiza la mejor combinación posible, no considera terreno, dueño ni costo, y no dice si la cancha alcanzaría para
 todos. Cada zona avisa si hay espacios privados cerca, porque abrirlos puede ser más rápido que construir.
+
+**Qué tan firme es cada zona.** Se vuelve a calcular de 9 formas: tres radios (1, 2 y 3 km) y tres grupos de gente (toda la población, jóvenes de 15 a 24 años y personas de hogares sin
+carro ni moto). La página dice en cuántas sale una zona a 2 km o menos de la propuesta. No se hizo un índice que sume criterios con pesos: los pesos serían inventados. La página
+también pide confirmar la población si una zona tiene más del triple de personas por edificio que el promedio del país. Hoy pasa en dos lugares, con radios de 1 y 3 km: uno en
+Chalatenango Sur, donde la estimación no es confiable, y otro en San Salvador Centro, donde puede ser densidad real.
 
 La relación entre cercanía y práctica no es uniforme: en adolescentes alemanas, vivir más lejos del gimnasio se asoció con menos
 deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no se asoció con la práctica [6]. **La distancia mide oportunidad, no práctica.**
+
+## Hasta dónde se llega a pie
+Desde cualquier punto, el servidor recorre las calles y dibuja las que se alcanzan en 15, 30 y 45 minutos, con cuánta gente vive ahí y cuántos espacios hay (`lib/red.ts`). No usa círculos ni
+envolventes, que saltan ríos y barrancos. Misma velocidad que el resto: 4.5 km por hora, sin contar cuestas. En 6 puntos de prueba, un cálculo aparte en Python dio los mismos espacios y una
+cantidad de personas con diferencias de hasta 3 %, porque el servidor junta por cruce a quienes viven cerca.
+
+## Qué tan firme es la falta (`analisis/patrones.py`)
+**¿Cuánto le falta al mapa?** Se compara con Overture Places, que según su documentación no toma datos de OpenStreetMap. De 168 canchas, estadios y polideportivos con nombre de instalación, el
+66.1 % tiene un espacio dibujado a 150 m o menos (intervalo de 95 %: 58.6 a 72.8; por casualidad sería 9.8 %). En Ahuachapán son 2 de 14, claramente menos que en el resto; ahí la falta puede ser del
+mapa. En los demás no se ve diferencia, pero hay pocos casos: de 0 a 44 por departamento.
+- Los 57 que no coinciden son **lugares por verificar**. Pueden estar cerrados, mal ubicados o no ser canchas. No cuentan en ninguna cifra; si todos existieran, el 38.8 % a 2 km bajaría a 37.7 %.
+- Si al mapa le faltara un tercio de los sitios en todo el país y estuvieran donde vive más gente, el 38.8 % bajaría a cerca de 30 %. **Es un supuesto**, no una medición.
+- Se probó antes si la proporción de edificios dibujados a mano servía para saber dónde falta mapear. No sirve: no predice si las canchas están dibujadas.
+
+**¿Es un patrón o es azar?** Los mismos sitios se reparten 1,998 veces al azar, en proporción a la gente, y se mide lo mismo. Se corrige por hacer muchas comparaciones a la vez (Benjamini-Hochberg, 5 %).
+- **En el país, pesa más cuántas canchas hay que dónde están.** Al azar quedaría sin espacio a 2 km entre 32.1 % y 38.7 % de la gente; hoy es el 38.8 %. El rango es amplio porque depende de si las canchas a
+  50, 100 o 250 m se cuentan como un solo sitio. Con 100 m la diferencia parecía clara; con 250 m desaparece. Por eso solo se señala lo que sale igual en los tres casos. La página toma como igual una diferencia nacional menor de 1 punto.
+- **Por municipio sí hay diferencias.** A 2 km falta más de lo esperable en 4 (Ahuachapán Centro, Santa Ana Centro, San Salvador Centro y Cuscatlán Norte) y menos en 6 (los tres de Sonsonate con centro, este y
+  oeste, San Miguel Norte y los dos de Morazán). «Más de lo esperable» no es «peor»: en San Salvador Centro falta al 8.8 % y al azar sería 1.6 %.
+- Se probó por bloques de 5 km y ninguno se distinguió: son 867 comparaciones con muy pocos sitios en cada una.
+- No se usa el índice de Moran sobre las distancias: dos vecinos comparten la cancha más cercana, así que siempre saldría agrupado.
 
 ## Escenarios
 - **A. Mínimo comunitario:** ¿a quién le falta un nivel 1 dentro del radio?
@@ -174,7 +204,7 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 
 ## Límites que hay que decir siempre
 - **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
-- La población de cada municipio es la del censo; dónde vive dentro del municipio es una estimación.
+- La población de cada municipio es la del censo; dónde vive dentro del municipio es una estimación, con un error mediano cercano al 10 % por distrito.
 - Las cifras públicas por departamento siguen en línea recta. Son un piso: el camino real es igual o más largo.
 - Las calles y veredas sin mapear alargan el recorrido calculado, sobre todo en lo rural.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes

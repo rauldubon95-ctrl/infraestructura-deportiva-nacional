@@ -45,7 +45,7 @@ function Leyenda({ tema, encima, aportes }: Props) {
   const t = TEMAS[tema];
   if (tema === "nada" && !encima.size && !aportes) return null;
   return (
-    <details open className="absolute bottom-6 left-3 z-[1000] max-w-72 rounded bg-white/95 p-3 text-xs shadow-sm max-lg:hidden">
+    <details open className={`absolute ${encima.has("satelite") ? "bottom-12" : "bottom-6"} left-3 z-[1000] max-w-72 rounded bg-white/95 p-3 text-xs shadow-sm max-lg:hidden`}>
       <summary className="cursor-pointer text-sm font-semibold">{tema === "nada" ? "Símbolos" : t.nombre}</summary>
       <Clave tema={tema} encima={encima} aportes={aportes} />
     </details>
@@ -62,11 +62,12 @@ export function Clave({ tema, encima, aportes }: Pick<Props, "tema" | "encima" |
         <ul className="space-y-0.5">{t.tramos.map((x) => <Muestra key={x.texto} color={x.color} texto={x.texto} />)}</ul>
       )}
       {tema !== "nada" && <>
-        {tema !== "presion" && tema !== "vehiculo" && <Muestra color={SIN_DATO} texto={tema === "demora" ? "Sin dato: el mapa oficial no llega" : "Sin ruta mapeada"} />}
+        {!["presion", "patron", "vehiculo"].includes(tema) && <Muestra color={SIN_DATO} texto={tema === "demora" ? "Sin dato: el mapa oficial no llega" : "Sin ruta mapeada"} />}
         <p className="text-tenue">{t.nota} Hexágono pequeño: vive poca gente.</p>
         <p className="text-tenue">Fuente: {t.fuente}.</p>
       </>}
       {encima.has("espacios") && <Muestra redondo color="#f2a600" texto="Espacio deportivo: más grande, más gente depende" />}
+      {encima.has("candidatos") && <Muestra redondo color="#ffffff" borde="#b3245f" texto="Lugar por verificar: quizá ya hay una cancha" />}
       {encima.has("zonas") && <Muestra redondo color="#14201b" texto="Zona donde rendiría más una cancha" />}
       {encima.has("trabajo") && <Muestra color="#b5460f" texto="Viajes al trabajo entre distritos" />}
       {encima.has("pico") && <Muestra color="#e60000" texto="Calle a 20 km/h en hora pico (OPAMSS, sin fecha)" />}
@@ -81,8 +82,8 @@ export function Clave({ tema, encima, aportes }: Pick<Props, "tema" | "encima" |
   );
 }
 
-const Muestra = ({ color, texto, redondo }: { color: string; texto: string; redondo?: boolean }) => (
-  <li className="flex list-none items-center gap-2"><span className={`size-3.5 shrink-0 border border-black/25 ${redondo ? "rounded-full" : ""}`} style={{ background: color }} />{texto}</li>
+const Muestra = ({ color, texto, redondo, borde }: { color: string; texto: string; redondo?: boolean; borde?: string }) => (
+  <li className="flex list-none items-center gap-2"><span className={`size-3.5 shrink-0 border border-black/25 ${redondo ? "rounded-full" : ""}`} style={borde ? { background: color, border: `3px dashed ${borde}` } : { background: color }} />{texto}</li>
 );
 
 function LeyendaCruce() {

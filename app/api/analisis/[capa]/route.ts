@@ -1,5 +1,6 @@
 import { leerCapa } from "@/lib/capasServidor";
 import { responder } from "@/lib/peticion";
+import type { Candidato, Patrones } from "@/lib/patrones";
 import type { EspacioPresion, ResumenPresion } from "@/lib/presion";
 import { haySesion } from "@/lib/sesion";
 import type { Movilidad, Parada, ResumenTraslado } from "@/lib/traslado";
@@ -37,12 +38,17 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
       amss: propio ? { ...m.amss, total: propio, departamentos: { [depto]: propio }, municipios: suyos(m.amss.municipios), trabajo: m.amss.trabajo.filter((f) => f.dep_origen === depto || f.dep_destino === depto) } : null,
     });
   }
+  if (capa === "patrones") {
+    const p = await leerCapa<Patrones>("patrones");
+    return responder(depto ? { ...p, departamentos: { [depto]: p.departamentos[depto] }, municipios: suyos(p.municipios), mapeo: { ...p.mapeo, departamentos: { [depto]: p.mapeo.departamentos[depto] } } } : p);
+  }
+  if (capa === "candidatos") return responder((await leerCapa<Candidato[]>("candidatos")).filter((c) => !depto || c.departamento === depto));
   if (capa === "espacios") return responder(suyos(await leerCapa<Record<string, EspacioPresion>>("espacios")));
   if (capa === "paradas") return responder(await leerCapa<Parada[]>("paradas"));
   if (capa === "celdas") {
-    // Una columna o dos (para el mapa cruzado), de la capa de presión, de la de traslado o de la de hora pico
+    // Una columna o dos (para el mapa cruzado), de la capa de presión, de la de traslado, de la de hora pico o de la de azar
     const pedidas = (q.get("columnas") ?? "").split(",");
-    const capas = await Promise.all([leerCapa<Celdas>("celdas"), leerCapa<Celdas>("traslado"), leerCapa<Celdas>("pico")]);
+    const capas = await Promise.all([leerCapa<Celdas>("celdas"), leerCapa<Celdas>("traslado"), leerCapa<Celdas>("pico"), leerCapa<Celdas>("patron")]);
     const fuente = capas.find((c) => pedidas.every((p) => c.columnas.indexOf(p) >= 4));
     if (!fuente || pedidas.length > 2) return responder({ error: "Capa no válida." }, 400);
     const col = pedidas.map((p) => fuente.columnas.indexOf(p)), d = depto ? fuente.departamentos.indexOf(depto) : -1;

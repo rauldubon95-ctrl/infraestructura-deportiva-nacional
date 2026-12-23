@@ -5,16 +5,17 @@ import { useEffect, useRef } from "react";
 import type { Aporte } from "@/lib/aportes";
 import { type Encima, type Tema, TEMAS, leerHexagono } from "@/lib/capas";
 import { type Lugar, entero } from "@/lib/datos";
-import { type Punto, capaHexagonos, capaOpamss, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
+import type { Candidato } from "@/lib/patrones";
+import { type Punto, capaHexagonos, capaOpamss, capaSatelital, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 import { type CeldaValor, type Ficha, aprox } from "@/lib/presion";
-import type { Flujo, Parada, Zona } from "@/lib/traslado";
+import { type Alcance, COLORES_ALCANCE, type Flujo, type Parada, type Zona } from "@/lib/traslado";
 
 type Props = {
   departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; territorio: string;
   tema: Tema; celdas: CeldaValor[]; horas: number; opacidad: number; encima: ReadonlySet<Encima>;
-  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Flujo[]; paradas: Parada[]; radio: number;
-  centro: Punto | null; ruta: [number, number][] | null; enfoque: (Punto & { zoom?: number }) | null;
-  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void;
+  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Flujo[]; paradas: Parada[]; candidatos: Candidato[]; radio: number;
+  centro: Punto | null; ruta: [number, number][] | null; alcance: Alcance | null; enfoque: (Punto & { zoom?: number }) | null;
+  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
 };
 
 const ZOOM_ESPACIOS = 11;
@@ -29,7 +30,7 @@ function curva([a, b]: [number, number], [c, d]: [number, number]): L.LatLngTupl
 export default function MapaCapas(props: Props) {
   const caja = useRef<HTMLDivElement>(null), mapa = useRef<L.Map | null>(null), hexagonos = useRef<ReturnType<typeof capaHexagonos> | null>(null);
   const actual = useRef(props);
-  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, radio, centro, ruta, enfoque } = props;
+  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, candidatos, radio, centro, ruta, alcance, enfoque } = props;
   useEffect(() => { actual.current = props; });
 
   useEffect(() => {
@@ -65,7 +66,21 @@ export default function MapaCapas(props: Props) {
   }, [tema, celdas, horas]);
   useEffect(() => { hexagonos.current?.capa.setOpacity(opacidad); }, [opacidad, tema, celdas, horas]);
 
-  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico");
+  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico"), verSatelite = encima.has("satelite"), verCandidatos = encima.has("candidatos");
+
+  useEffect(() => {
+    if (!verSatelite) return;
+    const c = capaSatelital().on("tileerror", () => actual.current.alFallarSatelite()).addTo(mapa.current!);
+    return () => { c.remove(); };
+  }, [verSatelite]);
+
+  useEffect(() => {
+    if (!verCandidatos) return;
+    const g = L.layerGroup().addTo(mapa.current!);
+    for (const c of candidatos) L.circleMarker([c.lat, c.lng], { radius: 7, color: "#b3245f", weight: 3, dashArray: "4 3", fillColor: "#ffffff", fillOpacity: 1 })
+      .bindTooltip(`${c.nombre}. Por verificar`, { className: "lectura", opacity: 1 }).on("click", (ev) => { L.DomEvent.stop(ev); actual.current.alElegirCandidato(c); }).addTo(g);
+    return () => { g.remove(); };
+  }, [verCandidatos, candidatos]);
 
   useEffect(() => {
     if (!verTrabajo) return;
@@ -121,10 +136,23 @@ export default function MapaCapas(props: Props) {
 
   useEffect(() => {
     const g = L.layerGroup().addTo(mapa.current!);
-    if (centro && !ruta) L.circle([centro.lat, centro.lng], { radius: radio * 1000, color: TINTA, weight: 2, dashArray: "5 6", fill: false, interactive: false }).addTo(g);
+    if (centro && !ruta && !alcance) L.circle([centro.lat, centro.lng], { radius: radio * 1000, color: TINTA, weight: 2, dashArray: "5 6", fill: false, interactive: false }).addTo(g);
     if (centro) L.circleMarker([centro.lat, centro.lng], { radius: 9, color: "#ffffff", weight: 3, fillColor: TINTA, fillOpacity: 1, interactive: false }).addTo(g);
     return () => { g.remove(); };
-  }, [centro, ruta, radio]);
+  }, [centro, ruta, alcance, radio]);
+
+  useEffect(() => {
+    if (!alcance) return;
+    const m = mapa.current!, g = L.layerGroup().addTo(m), [la, lo] = alcance.origen, todo = L.latLngBounds([]);
+    // Lo más lejano primero, para que lo cercano quede encima
+    [...alcance.pasos].reverse().forEach((p, i) => {
+      const lineas: L.LatLngTuple[][] = [];
+      for (let k = 0; k < p.tramos.length; k += 4) lineas.push([[(la + p.tramos[k]) / 1e5, (lo + p.tramos[k + 1]) / 1e5], [(la + p.tramos[k + 2]) / 1e5, (lo + p.tramos[k + 3]) / 1e5]]);
+      if (lineas.length) todo.extend(L.polyline(lineas, { color: COLORES_ALCANCE[COLORES_ALCANCE.length - 1 - i], weight: 4, opacity: 0.95, interactive: false }).addTo(g).getBounds());
+    });
+    if (todo.isValid()) m.fitBounds(todo, { padding: [30, 30], maxZoom: 15, animate: false });
+    return () => { g.remove(); };
+  }, [alcance]);
 
   useEffect(() => {
     if (!ruta || ruta.length < 2) return;

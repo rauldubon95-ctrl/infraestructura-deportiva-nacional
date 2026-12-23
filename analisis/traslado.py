@@ -6,12 +6,14 @@ Escribe en datos/analisis/<pais>/:
   traslado.json          por celda: metros a pie por calle al espacio más cercano, metros y minutos en carro al estadio,
                          y porcentaje de hogares sin carro ni moto del municipio (censo)
   accesos.json           por dónde se entra a cada espacio desde la red, para que el servidor trace rutas
+  gente.json             personas que entran a la red por cada nodo, para contar a quién alcanza un punto
   paradas.json           paradas de bus que alguien mapeó en OpenStreetMap (incompleto; no dice qué rutas pasan)
   traslado_resumen.json  promedios, mediana y percentil 90 por departamento y municipio; zonas propuestas; flujos de trabajo
 
 SUPUESTOS: velocidades por tipo de vía y sin tráfico (red.py). El tráfico y los buses van aparte, en movilidad.py.
 """
 import argparse
+import json
 from pathlib import Path
 
 import geopandas as gpd
@@ -25,6 +27,8 @@ from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, depa
 from red import A_PIE_KMH, cargar
 
 ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP, FLUJOS = 15, 8, 500, 20, 200
+GENTE_DUDOSA = 3  # con más del triple de personas por edificio que el promedio del país, la página pide confirmar cuánta gente vive en una zona
+MISMA_ZONA_M = 2000  # dos formas de calcular coinciden si sus zonas quedan a esta distancia o menos
 
 
 def elegir_zonas(alcance, sin, n):
@@ -97,6 +101,10 @@ def main():
         for p, n, m in zip(*red.entradas(list(todos.values()), modo)):
             lista[p] += [int(n), round(m)]
         return lista
+    # A cuántas personas les toca cada nodo de la red y a cuántos metros viven de él, en promedio
+    nodo = pd.DataFrame({"n": casa[0], "h": hab, "m": casa[1] * hab}).groupby("n").sum()
+    nodo = nodo[nodo.h >= 0.05]
+    escribir(destino / "gente.json", {"nodos": np.diff(nodo.index.to_numpy(), prepend=0).tolist(), "decimas": np.round(nodo.h * 10).astype(int).tolist(), "metros": np.round(nodo.m / nodo.h).astype(int).tolist()})
     son_estadio = set(est["id"])
     escribir(destino / "accesos.json", {k: [p, q, int(k in son_estadio)] for k, p, q in zip(todos, accesos("pie"), accesos("carro"))})
     par = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="paradas_bus")
@@ -149,20 +157,46 @@ def main():
     g_ll = gpd.GeoSeries(gpd.points_from_xy(grados.x, grados.y), crs=utm).to_crs(4326)
     cercana = arbol.query(cxy[todas])[1]
     ce = cerrados(a.capas, pais, utm)
+    # ¿Salen las mismas zonas si se cuenta a otra gente? Total, jóvenes de 15 a 24 y personas en hogares sin carro ni moto
+    joven, _ = poblacion(a.datos, pais, dep, utm, censo, "youth_15_24", "edad_15_24")
+    jovenes = c[["cx", "cy", "muni", "dep"]].merge(joven[["cx", "cy", "muni", "dep", "hab"]], how="left", on=["cx", "cy", "muni", "dep"])["hab"].fillna(0).to_numpy()
+    assert jovenes.sum() > 0.99 * censo["edad_15_24"].sum(), "se perdieron jóvenes al cruzar las cuadrículas"
+    publicos = {"todos": hab, "jovenes": jovenes, "sin_vehiculo": hab * c.muni.map(sin_veh).to_numpy() / 100}
+    alcances = {r: csr_matrix((np.ones((m <= r * 1000).sum()), (j[m <= r * 1000], i[m <= r * 1000])), shape=(len(todas), len(hab))) for r in RADIOS}
+    por_verificar = json.loads((destino / "candidatos.json").read_text(encoding="utf-8"))
+    pv = gpd.GeoSeries(gpd.points_from_xy([x["lng"] for x in por_verificar], [x["lat"] for x in por_verificar]), crs=4326).to_crs(utm)
+    pv = cKDTree(np.c_[pv.x, pv.y])
+    casas = pd.read_parquet(a.datos / f"{pais}_edificios.parquet")
+    arbol_casas, arbol_gente = cKDTree(np.c_[casas.cx, casas.cy] * 100 + 50), cKDTree(xy)
+
+    def por_casa(q):
+        return hab[arbol_gente.query_ball_point(cxy[todas[q]], 1000)].sum() / max(casas["edificios"].to_numpy()[arbol_casas.query_ball_point(cxy[todas[q]], 1000)].sum(), 1)
+    normal = hab.sum() / casas["edificios"].sum()
+    versiones = {}  # (deporte, territorio) → para cada forma de calcular, dónde caen sus zonas
+
+    def formas(g, terr):
+        if (g, terr) not in versiones:
+            versiones[g, terr] = []
+            for r in RADIOS:
+                sin, cand = propuesta[g, r]
+                propias = np.array([lugar[k] for k in cand if terr is None or dep_c[k] == terr], int)
+                versiones[g, terr] += [cxy[todas[propias[[k for k, _ in elegir_zonas(alcances[r][propias], np.where(sin > 0, h, 0), ZONAS if terr is None else ZONAS_DEP)]]]] for h in publicos.values()] if len(propias) else []
+        return versiones[g, terr]
     salida["zonas"] = {}
     for (g, r), (sin, cand) in propuesta.items():
-        s = m <= r * 1000
-        alcance = csr_matrix((np.ones(s.sum()), (j[s], i[s])), shape=(len(todas), len(hab)))
+        alcance = alcances[r]
         c_ = ce.representative_point()[np.array([capacidad(f, GRUPOS[g]) > 0 for _, f in ce.iterrows()])]
         privados = cKDTree(np.c_[c_.x, c_.y])
 
-        def lista(propias, n):
+        def lista(propias, n, terr=None):
+            elegidas = elegir_zonas(alcance[propias], sin, n)
             return [{"lat": round(g_ll[q].y, 4), "lng": round(g_ll[q].x, 4), "gana": int(round(x)), "pct": round(100 * x / sin.sum(), 2),
                      "municipio": ficha.loc[m_[cercana[q]], "nombre"], "departamento": d_[cercana[q]],
-                     "privados_cerca": len(privados.query_ball_point(cxy[todas[q]], r * 1000))}
-                    for k, x in elegir_zonas(alcance[propias], sin, n) for q in [propias[k]]]
+                     "privados_cerca": len(privados.query_ball_point(cxy[todas[q]], r * 1000)), "por_verificar_cerca": len(pv.query_ball_point(cxy[todas[q]], r * 1000)),
+                     "gente_dudosa": bool(por_casa(q) > GENTE_DUDOSA * normal), "coinciden": sum(bool(len(v) and np.hypot(*(v - cxy[todas[q]]).T).min() <= MISMA_ZONA_M) for v in formas(g, terr))}
+                    for k, x in elegidas for q in [propias[k]]]
         indices = np.array([lugar[k] for k in cand])
-        salida["zonas"].setdefault(g, {})[str(r)] = {"pais": lista(indices, ZONAS), **{n: lista(indices[dep_c[cand] == n], ZONAS_DEP) for n in nombres if (dep_c[cand] == n).any()}}
+        salida["zonas"].setdefault(g, {})[str(r)] = {"pais": lista(indices, ZONAS), **{n: lista(indices[dep_c[cand] == n], ZONAS_DEP, n) for n in nombres if (dep_c[cand] == n).any()}}
 
     # ── Viajes al trabajo entre distritos, sobre la red ─────────────────────
     f = pd.read_csv(a.censo / f"{pais}_trabajo.csv", dtype={"origen": str, "destino": str})
@@ -195,7 +229,9 @@ def main():
         print(k, t[k])
     print("sin vehículo", t["pct_hogares_sin_vehiculo"], "· estadios", len(est), "· trabajo", {k: x for k, x in salida["trabajo"].items() if k != "flujos"})
     print("municipios, metros a pie (media):", sorted(((x["pie-todos"]["media"], x["nombre"]) for x in salida["municipios"].values()))[::6])
-    print("zonas todos 2 km:", [(z["municipio"], z["gana"], z["privados_cerca"]) for z in salida["zonas"]["todos"]["2"]["pais"][:6]])
+    dudosas = {(z["municipio"], z["lat"], z["lng"]) for x in salida["zonas"].values() for y in x.values() for l in y.values() for z in l if z["gente_dudosa"]}
+    print("zonas con muchas personas por edificio:", sorted(dudosas))
+    print("zonas todos 2 km:", [(z["municipio"], z["gana"], z["privados_cerca"], z["por_verificar_cerca"], f"{z['coinciden']} de 9") for z in salida["zonas"]["todos"]["2"]["pais"]])
     print("flujos:", [(x["origen"], x["destino"], x["personas"], x["km"]) for x in salida["trabajo"]["flujos"][:5]])
     print("KB:", {x.name: x.stat().st_size // 1024 for x in sorted(destino.iterdir())})
 

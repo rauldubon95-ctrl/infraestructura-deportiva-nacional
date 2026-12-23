@@ -29,7 +29,7 @@ export default function Metodo() {
         <h2>Población</h2>
         <p>
           Es la del Censo 2024 en cada uno de los 44 municipios. Como el censo no dice en qué punto vive la gente, dentro de cada municipio se reparte con una cuadrícula
-          estimada con imágenes de satélite. El total es 5,922,921 y no 6,029,976 porque el censo publica 107,055 personas en el grupo «No especificado», sin departamento.
+          y con los edificios que se ven en imágenes de satélite. Comparado con el censo en 63 distritos, el error típico de ese reparto es de 9 %. El total es 5,922,921 y no 6,029,976 porque el censo publica 107,055 personas en el grupo «No especificado», sin departamento.
         </p>
       </section>
       <section>
@@ -98,7 +98,7 @@ export default function Metodo() {
       <section>
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
-          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. De 168 canchas y estadios que conoce otra fuente, el 66 % está dibujado. Un vacío en el mapa no prueba que falte una cancha.</li>
           <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>

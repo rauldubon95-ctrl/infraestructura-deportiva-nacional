@@ -3,9 +3,9 @@ import { TRAMOS, distancia } from "./datos";
 import { duracion, minutosAPie } from "./traslado";
 
 /** Lo que se puede pintar sobre el territorio. Uno a la vez: dos colores encimados no se leen. */
-export type Tema = "presion" | "pie" | "estadio" | "demora" | "vehiculo" | "cruce" | "nada";
+export type Tema = "presion" | "patron" | "pie" | "estadio" | "demora" | "vehiculo" | "cruce" | "nada";
 /** Lo que se puede encimar sobre el tema */
-export type Encima = "espacios" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
+export type Encima = "satelite" | "espacios" | "candidatos" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
 /** Lo que solo existe para el área metropolitana de San Salvador, y dónde mirarlo */
 export const SOLO_AMSS: ReadonlySet<Tema | Encima> = new Set(["demora", "ejes", "pico"]);
 export const AMSS = { lat: 13.7, lng: -89.24, zoom: 11.5 };
@@ -38,6 +38,11 @@ const TRAMOS_DEMORA: Escalon[] = [
 /** Colores y clases del Mapa 11 de la OPAMSS, tal como los dibuja su servicio */
 export const CLASES_EJES = [["#8959fc", "0 a 10 rutas"], ["#a7a7a7", "10 a 20 rutas"], ["#73c14c", "20 a 30 rutas"], ["#fce05d", "30 a 40 rutas"], ["#fe6a5d", "40 a 50 rutas"]] as const;
 
+/** Tres clases, con el centro neutro: lo que no se distingue del azar no lleva color */
+const TRAMOS_PATRON: Escalon[] = [
+  { hasta: -1 / 3, texto: "Falta menos de lo esperable", color: "#2a8c82" }, { hasta: 1 / 3, texto: "Sin diferencia clara", color: "#d9d6cc" }, { hasta: Infinity, texto: "Falta más de lo esperable", color: "#a8431a" },
+];
+
 /** Cruce: columnas = distancia a pie; filas = hogares sin carro ni moto en el municipio */
 export const CRUCE = {
   cortesDistancia: [1000, 3000], cortesVehiculo: [55, 65],
@@ -56,6 +61,12 @@ export const TEMAS: Record<Tema, Definicion> = {
     columnas: (d, km) => [`${d}-${km}`], tramos: TRAMOS_PRESION,
     color: ([v], horas) => (v == null ? SIN_DATO : colorPresion(v, horas)),
     leer: ([v], horas) => (!v ? "Ningún espacio a su alcance" : `${alcanza(v, 10000, horas) < 1 ? "Menos de 1" : alcanza(v, 10000, horas).toFixed(0)} de cada 100 podrían practicar una vez por semana`),
+  },
+  patron: {
+    nombre: "Dónde falta más de lo esperable", pregunta: "Gente sin espacio cerca, comparada con repartir las mismas canchas al azar según dónde vive la población",
+    nota: "Se compara por municipio, con límites provisionales. Donde el mapa está poco dibujado, la falta puede ser de dibujo y no de canchas.", fuente: "Censo 2024, OpenStreetMap; simulación propia",
+    columnas: (d, km) => [`patron-${d}-${km}`], tramos: TRAMOS_PATRON, color: ([v]) => enTramo(TRAMOS_PATRON, v),
+    leer: ([v]) => (v == null ? "Sin dato" : TRAMOS_PATRON.find((x) => v < x.hasta)!.texto),
   },
   pie: {
     nombre: "Distancia a pie", pregunta: "Recorrido por calle hasta el espacio más cercano",
@@ -88,7 +99,9 @@ export const TEMAS: Record<Tema, Definicion> = {
 };
 
 export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
+  satelite: { nombre: "Imagen satelital", nota: "De 2016, con 10 metros por punto: muestra ciudad, cultivo y bosque, no canchas." },
   espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
+  candidatos: { nombre: "Lugares por verificar", nota: "Los conoce otra fuente y nadie los ha dibujado. No cuentan en las cifras." },
   zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },
   trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente viaja. En todo el país se ven los 80 mayores." },
   ejes: { nombre: "Ejes con rutas de bus", nota: "Solo área metropolitana y calles principales. Lo dibuja el geoportal de la OPAMSS." },

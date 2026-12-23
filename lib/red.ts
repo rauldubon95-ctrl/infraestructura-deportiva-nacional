@@ -2,7 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
-import type { ModoRuta, Ruta } from "./traslado";
+import { type Alcance, MINUTOS_ALCANCE, type ModoRuta, type Ruta } from "./traslado";
 
 /** Red vial que escribe analisis/red.py. Las velocidades y permisos deben coincidir con los de ese programa. */
 const KMH = [75, 60, 50, 45, 35, 25, 20, 12, 15, 12, 20, 0, 0, 0, 0, 0, 0];
@@ -83,6 +83,83 @@ function enganchar(g: Grafo, lat: number, lng: number, permiso: number) {
   return mejor < 0 ? null : { nodo: mejor, metros: Math.sqrt(d2) * M_GRADO };
 }
 
+/** Montículo binario de pares (costo, nodo), el menor primero */
+function monticulo() {
+  const mc: number[] = [], mn: number[] = [];
+  return {
+    hay: () => mc.length > 0,
+    meter(c: number, x: number) {
+      let i = mc.length; mc.push(c); mn.push(x);
+      while (i > 0) { const p = (i - 1) >> 1; if (mc[p] <= c) break; mc[i] = mc[p]; mn[i] = mn[p]; i = p; }
+      mc[i] = c; mn[i] = x;
+    },
+    sacar(): [number, number] {
+      const r: [number, number] = [mc[0], mn[0]], c = mc.pop()!, x = mn.pop()!, l = mc.length;
+      if (l) {
+        let i = 0;
+        for (;;) { let h = 2 * i + 1; if (h >= l) break; if (h + 1 < l && mc[h + 1] < mc[h]) h++; if (mc[h] >= c) break; mc[i] = mc[h]; mn[i] = mn[h]; i = h; }
+        mc[i] = c; mn[i] = x;
+      }
+      return r;
+    },
+  };
+}
+
+/** Personas que entran a la red por cada nodo y a cuántos metros viven de él. Lo escribe analisis/traslado.py */
+type Gente = { nodos: number[]; decimas: number[]; metros: number[] };
+let gente: Promise<Map<number, [number, number]>> | null = null;
+export function cargarGente() {
+  gente ??= readFile(join(carpeta, "gente.json"), "utf8").then((t) => {
+    const x = JSON.parse(t) as Gente, m = new Map<number, [number, number]>();
+    let n = 0;
+    x.nodos.forEach((d, i) => { n += d; m.set(n, [x.decimas[i] / 10, x.metros[i]]); });
+    return m;
+  }).catch((e) => { gente = null; throw e; });
+  return gente;
+}
+
+/** Hasta dónde se llega caminando por calle: tramos recorridos, gente que vive ahí y espacios, por cada límite de minutos. */
+export function buscarAlcance(g: Grafo, accesos: Accesos, personas: Map<number, [number, number]>, desde: { lat: number; lng: number }, destinos: Set<string>): Alcance | null {
+  const e = enganchar(g, desde.lat, desde.lng, PIE), topes = MINUTOS_ALCANCE.map((m) => m * A_PIE), tope = topes[topes.length - 1];
+  if (!e) return null;
+  const costo = new Map([[e.nodo, e.metros]]), cola = monticulo(), firmes = new Set<number>();
+  cola.meter(e.metros, e.nodo);
+  while (cola.hay()) {
+    const [c, x] = cola.sacar();
+    if (c > tope) break;
+    if (firmes.has(x)) continue;
+    firmes.add(x);
+    for (let q = g.inicio[x]; q < g.inicio[x + 1]; q++) {
+      if (!(g.permiso[q] & PIE)) continue;
+      const y = g.hacia[q], nuevo = c + g.metros[q];
+      if (nuevo < (costo.get(y) ?? Infinity)) { costo.set(y, nuevo); cola.meter(nuevo, y); }
+    }
+  }
+  const banda = (m: number) => topes.findIndex((t) => m <= t);
+  const pasos = MINUTOS_ALCANCE.map((minutos) => ({ minutos, personas: 0, espacios: 0, tramos: [] as number[] }));
+  // Cada tramo entre dos nodos alcanzados, una sola vez y en la banda de su extremo más lejano. Enteros de 1e-5 grados desde el punto: ocupan la mitad
+  const la = Math.round(desde.lat * 1e5), lo = Math.round(desde.lng * 1e5), corto = (n: number): [number, number] => [Math.round(g.lat[n] * 1e5) - la, Math.round(g.lng[n] * 1e5) - lo];
+  for (const x of firmes) {
+    const cx = costo.get(x)!, p = personas.get(x);
+    if (p) { const b = banda(cx + p[1]); if (b >= 0) pasos[b].personas += p[0]; }
+    for (let q = g.inicio[x]; q < g.inicio[x + 1]; q++) {
+      const y = g.hacia[q];
+      if (y <= x || !(g.permiso[q] & PIE) || !firmes.has(y)) continue;
+      pasos[banda(Math.max(cx, costo.get(y)!))].tramos.push(...corto(x), ...corto(y));
+    }
+  }
+  for (const id of destinos) {
+    const puertas = accesos[id]?.[0] ?? [];
+    let m = Infinity;
+    for (let k = 0; k < puertas.length; k += 2) m = Math.min(m, (firmes.has(puertas[k]) ? costo.get(puertas[k])! : Infinity) + puertas[k + 1]);
+    const b = banda(m);
+    if (b >= 0) pasos[b].espacios++;
+  }
+  // Lo de 30 minutos incluye lo de 15
+  let n = 0, s = 0;
+  return { origen: [la, lo], pasos: pasos.map((p) => ({ ...p, personas: Math.round(n += p.personas), espacios: (s += p.espacios) })) };
+}
+
 /** Los `cuantos` destinos más cercanos por la red, con su recorrido. A pie manda la distancia; en carro, el tiempo sin tráfico. */
 export function buscarRutas(g: Grafo, accesos: Accesos, desde: { lat: number; lng: number }, destinos: Set<string>, modo: ModoRuta, cuantos: number): { acceso_m: number; rutas: Ruta[] } | null {
   const carro = modo === "carro", permiso = carro ? IDA : PIE, peso = carro ? g.minutos : g.metros;
@@ -101,26 +178,11 @@ export function buscarRutas(g: Grafo, accesos: Accesos, desde: { lat: number; ln
   const costoAPie = (m: number) => (carro ? m / A_PIE : m);
 
   const n = g.lat.length, costo = new Float64Array(n).fill(Infinity), previo = new Int32Array(n).fill(-1), arco = new Int32Array(n).fill(-1);
-  // Montículo binario: pares (costo, nodo); los repetidos viejos se saltan al salir
-  const mc: number[] = [], mn: number[] = [];
-  const meter = (c: number, x: number) => {
-    let i = mc.length; mc.push(c); mn.push(x);
-    while (i > 0) { const p = (i - 1) >> 1; if (mc[p] <= c) break; mc[i] = mc[p]; mn[i] = mn[p]; i = p; }
-    mc[i] = c; mn[i] = x;
-  };
-  const sacar = (): [number, number] => {
-    const r: [number, number] = [mc[0], mn[0]], c = mc.pop()!, x = mn.pop()!, l = mc.length;
-    if (l) {
-      let i = 0;
-      for (;;) { let h = 2 * i + 1; if (h >= l) break; if (h + 1 < l && mc[h + 1] < mc[h]) h++; if (mc[h] >= c) break; mc[i] = mc[h]; mn[i] = mn[h]; i = h; }
-      mc[i] = c; mn[i] = x;
-    }
-    return r;
-  };
+  const { hay, meter, sacar } = monticulo(); // los repetidos viejos se saltan al salir
   costo[e.nodo] = costoAPie(e.metros);
   meter(costo[e.nodo], e.nodo);
   let hallados: { id: string; costo: number; nodo: number; entrada: number }[] = [];
-  while (mc.length) {
+  while (hay()) {
     const [c, x] = sacar();
     if (c > costo[x]) continue;
     // Ningún nodo pendiente puede mejorar a los ya hallados

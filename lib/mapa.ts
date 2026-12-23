@@ -12,8 +12,8 @@ L.Canvas.include({ _redraw(this: { _ctx?: unknown }) { if (this._ctx) _redraw.ca
 /** Mapa base común. Devuelve también cómo desmontarlo. */
 export function crearMapa(caja: HTMLElement, atribucion: string) {
   const m = L.map(caja, { zoomControl: false, preferCanvas: true, minZoom: 7, zoomSnap: 0.25, maxBounds: [[11.5, -92], [16, -86]] });
-  // De abajo hacia arriba: base, dato pintado, vecinos apagados y límites, símbolos, nombres
-  for (const [nombre, z] of [["celdas", 250], ["limites", 300], ["oficial", 350], ["rotulos", 610]] as const) {
+  // De abajo hacia arriba: base, imagen satelital, dato pintado, vecinos apagados y límites, símbolos, nombres
+  for (const [nombre, z] of [["satelite", 210], ["celdas", 250], ["limites", 300], ["oficial", 350], ["rotulos", 610]] as const) {
     const p = m.createPane(nombre);
     p.style.zIndex = String(z);
     p.style.pointerEvents = "none";
@@ -37,6 +37,12 @@ export function crearMapa(caja: HTMLElement, atribucion: string) {
   ajuste.observe(caja);
   return { mapa: m, desmontar: () => { ajuste.disconnect(); m.remove(); } };
 }
+
+/** Sentinel-2 de 2016 sin nubes, de EOX, con licencia CC BY 4.0. La de 2017 es abierta pero no cubre Centroamérica; las siguientes no permiten uso comercial. */
+export const capaSatelital = () => L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", {
+  maxNativeZoom: 14, maxZoom: 19, pane: "satelite", bounds: [[12.9, -90.3], [14.6, -87.5]],
+  attribution: '<a href="https://cloudless.eox.at">EOxCloudless</a> de EOX IT Services GmbH (contiene datos Copernicus Sentinel 2016 modificados), <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>',
+});
 
 /** Dibujo del geoportal de la OPAMSS, servido por ellos: no indican una licencia que permita copiar sus trazos aquí. */
 export function capaOpamss(numero: number, alFallar: () => void) {
