@@ -3,11 +3,16 @@ import type { Espacio } from "./datos";
 
 /** lat, lng, habitantes y jugadores simultáneos disponibles por cada 10,000 habitantes */
 export type CeldaPresion = [number, number, number, number];
+/** lat, lng, habitantes y uno o dos valores; nulo es «sin dato» */
+export type CeldaValor = [number, number, number, ...(number | null)[]];
 export type EspacioPresion = { departamento: string | null; jugadores: Record<string, number>; dependen: Record<string, number[]> };
-export type Medida = { habitantes: number; sin_espacio: number; pct_sin_espacio: number; espacios: number; jugadores: number; dependen_por_espacio: number | null };
-type PorDeporte = Record<Deporte, Record<string, Medida>>;
+/** Por calle; `_recta` es la misma cuenta en línea recta, que sirve de piso */
+export type MedidaBase = { habitantes: number; sin_espacio: number; pct_sin_espacio: number; pct_sin_espacio_recta: number };
+export type Medida = MedidaBase & { espacios: number; jugadores: number; dependen_por_espacio: number | null };
+type Por<M> = Record<Deporte, Record<string, M>>;
+type PorDeporte = Por<Medida>;
 export type ResumenPresion = {
-  total: PorDeporte; departamentos: Record<string, PorDeporte>; poblacion: number; espacios_mapeados: number; espacios_usados: number;
+  total: PorDeporte; departamentos: Record<string, PorDeporte>; municipios: Record<string, Por<MedidaBase> & { nombre: string; departamento: string }>; poblacion: number; espacios_mapeados: number; espacios_usados: number;
   descartados_por_doble_dibujo: number; descartados_por_acceso_cerrado: number; sin_dato_de_acceso: number;
 };
 export type Deporte = "todos" | "futbol" | "baloncesto";

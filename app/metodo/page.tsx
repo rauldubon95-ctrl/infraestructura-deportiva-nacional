@@ -6,8 +6,10 @@ const ENLACE = "font-medium text-cancha underline underline-offset-2";
 
 const FUENTES = [
   ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Red de calles y paradas de bus", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Población, hogares con vehículo y lugar de trabajo", "Censo de Población y Vivienda 2024, Banco Central de Reserva", null, "https://censo2024.bcr.gob.sv/"],
   ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
-];
+] as const;
 
 export default function Metodo() {
   return (
@@ -20,10 +22,25 @@ export default function Metodo() {
         </p>
       </section>
       <section>
+        <h2>Población</h2>
+        <p>
+          Es la del Censo 2024 en cada uno de los 44 municipios. Como el censo no dice en qué punto vive la gente, dentro de cada municipio se reparte con una cuadrícula
+          estimada con imágenes de satélite. El total es 5,922,921 y no 6,029,976 porque el censo publica 107,055 personas en el grupo «No especificado», sin departamento.
+        </p>
+      </section>
+      <section>
         <h2>Distancia</h2>
         <p>
-          Se mide en línea recta desde cada celda habitada de unos 30 metros hasta el espacio más cercano, y se agrupa en celdas de 500 metros. El camino real
-          siempre es igual o más largo. El siguiente paso es medir por la red de calles.
+          En el mapa público y en las cifras por departamento se mide en línea recta, desde cada celda habitada hasta el espacio más cercano, y se agrupa en celdas de 500 metros.
+          El camino real siempre es igual o más largo: por calle, el promedio nacional pasa de 1.6 a 2.5 kilómetros.
+        </p>
+        <p>
+          El análisis para instituciones ya mide por la red de calles y traza el camino. A pie supone 4.5 kilómetros por hora y que se puede entrar al espacio desde cualquier calle
+          pegada a él. En carro usa velocidades supuestas por tipo de vía, sin tráfico. No dice si el camino es seguro.
+        </p>
+        <p>
+          No hay análisis de buses. No encontramos una fuente pública con recorridos, frecuencias ni demoras, y OpenStreetMap tiene mapeados solo 6 recorridos en todo el país.
+          Los minutos en bus que muestra la vista institucional son un escenario que la persona ajusta, no una medición.
         </p>
         <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
       </section>
@@ -31,7 +48,7 @@ export default function Metodo() {
         <h2>Presión sobre los espacios</h2>
         <p>
           La carta de la UNESCO sobre educación física, actividad física y deporte (2015) reconoce la práctica como un derecho fundamental para todos. Para ejercerlo
-          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros.
+          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros por calle.
         </p>
         <p>
           La población de cada celda se reparte entre los espacios que tiene cerca: más para los cercanos y para los que admiten más jugadores. Así se estima cuántas personas
@@ -39,7 +56,13 @@ export default function Metodo() {
         </p>
         <p>
           Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Se dejaron fuera los espacios marcados como privados y los dibujados dos veces.
-          Aquí la población sí se ajusta al censo de 2024, departamento por departamento. Esos totales suman 5,922,921 y el total nacional publicado es 6,029,976; no encontramos la explicación de la diferencia.
+        </p>
+      </section>
+      <section>
+        <h2>Zonas donde rendiría más una cancha</h2>
+        <p>
+          El programa busca el punto que daría un espacio cerca a más personas que hoy no lo tienen, lo aparta y repite con las que quedan. Es dónde ir a mirar primero.
+          No sabe si hay terreno, de quién es ni cuánto cuesta.
         </p>
       </section>
       <section>
@@ -67,7 +90,8 @@ export default function Metodo() {
           <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
-          <li>En el mapa y en las cifras por departamento, la población es una estimación sin ajustar: suma 6.50 millones, contra 6.03 del censo de 2024.</li>
+          <li>Dentro de cada municipio, dónde vive la gente es una estimación. El total del municipio sí es el del censo.</li>
+          <li>Las calles y veredas sin mapear alargan el camino calculado, sobre todo en lo rural.</li>
           <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>
           <li>La distancia mide oportunidad de practicar. No mide cuánta gente practica.</li>
         </ul>
@@ -78,7 +102,7 @@ export default function Metodo() {
           {FUENTES.map(([que, quien, licencia, url]) => (
             <li key={que} className="p-4">
               <p className="font-semibold">{que}</p>
-              <p className="text-sm text-tenue">{quien}. Licencia {licencia}. <a className={ENLACE} href={url} rel="noopener noreferrer" target="_blank">Ver la fuente</a></p>
+              <p className="text-sm text-tenue">{quien}. {licencia ? `Licencia ${licencia}.` : "Los archivos no indican licencia."} <a className={ENLACE} href={url} rel="noopener noreferrer" target="_blank">Ver la fuente</a></p>
             </li>
           ))}
         </ul>

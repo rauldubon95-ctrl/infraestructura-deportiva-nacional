@@ -3,7 +3,7 @@
   python obtener_datos.py --pais SV --salida datos/
 
 Fuentes (ambas públicas, sin cuenta):
-  Overture Maps  límites, lugares poblados, espacios deportivos y centros educativos.
+  Overture Maps  límites, lugares poblados, espacios deportivos, centros educativos, red vial y paradas.
                  Lo tomado de OpenStreetMap conserva licencia ODbL: exige atribución y, si se
                  publica una base derivada, compartirla igual. Por eso NO se mezcla con el
                  inventario propio: vive en sus propios archivos.
@@ -89,11 +89,21 @@ def main():
     edu = edu[edu.within(pais)]
     edu.to_file(destino, layer="lugares_interes", driver="GPKG")
 
+    vias = leer(sistema, "theme=transportation/type=segment", caja, ["class", "subclass", "connectors", "access_restrictions"], pc.field("subtype") == "road")
+    vias = vias[vias.intersects(pais)]
+    vias.to_parquet(a.salida / f"{a.pais.lower()}_vias.parquet")
+
+    # Las paradas que alguien ha mapeado; no hay recorridos ni horarios
+    paradas = leer(sistema, "theme=base/type=infrastructure", caja, ["names", "class"], pc.field("class").isin(["bus_stop", "bus_station"]))
+    paradas["nombre"] = paradas.pop("names").map(nombre)
+    paradas = paradas[paradas.representative_point().within(pais)]
+    paradas.to_file(destino, layer="paradas_bus", driver="GPKG")
+
     for grupo in ("general", "women", "men", "youth_15_24"):
         subprocess.run(["gdal_translate", "-q", "-projwin", str(caja[0]), str(caja[3]), str(caja[2]), str(caja[1]), "-co", "COMPRESS=DEFLATE",
                         f"/vsicurl/{HRSL}/hrsl_{grupo}/hrsl_{grupo}-latest.vrt", str(a.salida / f"{a.pais.lower()}_poblacion_{grupo}.tif")], check=True)
     (a.salida / "FUENTES.json").write_text(json.dumps({"overture": VERSION_OVERTURE, "hrsl": "latest", "pais": a.pais}, indent=2))
-    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("lugares de interés", edu)):
+    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("lugares de interés", edu), ("vías", vias), ("paradas de bus", paradas)):
         print(f"{n}: {len(d)}")
 
 

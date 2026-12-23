@@ -3,7 +3,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, grupoDe } from "@/lib/datos";
-import { type Punto, capaCeldas, crearMapa } from "@/lib/mapa";
+import { type Punto, capaHexagonos, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
@@ -27,17 +27,19 @@ export default function Mapa(props: Props) {
   useEffect(() => { actual.current = props; });
 
   useEffect(() => {
-    const { mapa: m, desmontar } = crearMapa(caja.current!, " · población HRSL (Meta/CIESIN)");
+    const { mapa: m, desmontar } = crearMapa(caja.current!, " · Censo 2024 (BCR) · población HRSL (Meta/CIESIN)");
     mapa.current = m;
-    L.geoJSON(actual.current.datos.departamentos, { interactive: false, style: { color: "#56645d", weight: 1, fill: false } }).addTo(m);
+    const { departamentos, lugares } = actual.current.datos;
+    dibujarLimites(m, departamentos);
+    dibujarNombres(m, departamentos, lugares);
     m.on("click", (e) => actual.current.alTocar({ lat: e.latlng.lat, lng: e.latlng.lng }));
     return () => { desmontar(); mapa.current = null; };
   }, []);
 
   useEffect(() => {
     if (props.destino == null) return;
-    const destino = props.destino;
-    const capa = capaCeldas(props.datos.celdas, (c) => TRAMOS.find((t) => c[destino] < t.hasta)!.color).addTo(mapa.current!);
+    const { capa } = capaHexagonos(props.datos.celdas, ([m]) => TRAMOS.find((t) => m! < t.hasta)!.color, [props.destino], 0.8);
+    capa.addTo(mapa.current!);
     return () => { capa.remove(); };
   }, [props.datos, props.destino]);
 

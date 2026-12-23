@@ -18,8 +18,9 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 |---|---|
 | `app/`, `components/`, `lib/` | página web: Next.js, TypeScript estricto, Tailwind v4, Leaflet directo (sin `react-leaflet`) |
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
-| `analisis/` | descarga de datos abiertos y cálculos (Python) |
-| `datos/analisis/sv/` | resultado de `analisis/presion.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/` |
+| `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden; lo común está en `comun.py` |
+| `datos/analisis/sv/` | resultado de `presion.py`, `traslado.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
+| `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
 | `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
@@ -27,6 +28,8 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 
 El mapa, las cifras y el método son estáticos. `/aportar`, `/solicitar`, `/revision`, `/solicitudes` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
 finge que guardó. La sesión es una contraseña única que **simula** la vista de una institución: no es el sistema de cuentas, que va en las migraciones `0001` a `0004`.
+La vista `/analisis` se arma en `components/Analisis.tsx` con las piezas de `components/analisis/`; las capas del mapa se definen en `lib/capas.ts`.
+Velocidades y permisos de las calles están en `analisis/red.py` y en `lib/red.ts`: si cambia uno, cambia el otro.
 Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005` y `0006`.
 `solicitudes_acceso` guarda nombres y correos: no llevarla a mapas, descargas, registros ni capturas.
 
@@ -41,7 +44,9 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 
 ## Convenciones
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
-- Toda cifra lleva unidad y sus límites a la vista: línea recta, población estimada, OpenStreetMap incompleto.
+- Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
+- Buses: no hay dato del VMT. Lo que se muestre es un escenario y se rotula así.
+- Toda cifra lleva unidad y sus límites a la vista: línea recta o por calle, dónde vive la gente es estimado, OpenStreetMap incompleto.
 - La atribución a OpenStreetMap y Overture no se quita del mapa ni de las descargas: la licencia ODbL la exige.
 - Textos de la página en español, con «usted».
 

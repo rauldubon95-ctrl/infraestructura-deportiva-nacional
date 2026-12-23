@@ -9,13 +9,14 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 | Documento | Para qué |
 |---|---|
 | [`PLAN.md`](./PLAN.md) | alcance, calendario, reglas, licencias, decisiones pendientes y bitácora |
-| [`METODOLOGIA.md`](./METODOLOGIA.md) | cómo se miden distancia, capacidad y presión, y sus límites |
+| [`METODOLOGIA.md`](./METODOLOGIA.md) | cómo se miden población, distancia, traslado, capacidad y presión, y sus límites |
 | [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
 
 ## Carpetas
 - `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, método, formulario de aportes, solicitud de acceso, revisión y análisis para instituciones.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
-- `datos/analisis/`: resultados del modelo de presión. Los entrega el servidor solo con sesión.
+- `datos/analisis/`: resultados de presión, traslado y zonas, y la red de calles con que el servidor traza rutas. Se entregan solo con sesión.
+- `datos/censo/`: conteos por distrito del Censo 2024. Las bases originales no se guardan aquí.
 - `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y las tablas de aportes sin cuenta y de solicitudes de acceso (`0005` y `0006`, aplicadas).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
@@ -38,12 +39,11 @@ Análisis (requiere GDAL):
 
 ```bash
 pip install -r analisis/requirements.txt
-python analisis/obtener_datos.py --pais SV --salida analisis/datos
-python analisis/exploracion_inicial.py analisis/datos
-python analisis/contraste_limites.py analisis/datos
-python analisis/publicar_capas.py analisis/datos --salida public/datos
-python analisis/presion.py analisis/datos
+python analisis/todo.py --descargar
 ```
 
+`todo.py` ejecuta en orden la descarga, las capas públicas, la red de calles, la presión y el traslado. Sin `--descargar` usa lo ya descargado.
+Aparte quedan `exploracion_inicial.py`, `contraste_limites.py` y `censo.py`, que solo se repite si el BCR publica una versión nueva de las bases.
+
 Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` y `datos/analisis/` que derivan de OpenStreetMap se comparten bajo
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: HRSL, de Meta y CIESIN (CC BY).
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: Censo 2024, del Banco Central de Reserva, y HRSL, de Meta y CIESIN (CC BY).

@@ -25,9 +25,10 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
-| 23 dic | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
+| 23 dic | Territorio genérico multi-país; límites provisionales. ✅ Población: Censo 2024 por distrito, usada como base | ✅ 262 de 262 coinciden con el tabulado oficial; cada límite marcado como provisional |
 | 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
-| 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
+| 23 dic ✅ | Adelantado: red vial, distancias por calle, trazado de rutas, vista multicapa y zonas donde actuar | servidor y Python coinciden en 90 de 90 rutas; calle contra línea recta en todo el país |
+| 25 dic | Distancias a los niveles municipal y nacional (hoy: comunitario y estadio) | depende de la clasificación del 24 |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
 | 26 dic | Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
@@ -42,13 +43,14 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta la verificación.
 
 ## Reglas de trabajo
-- Rama `claude/beautiful-lamport-2sd8ka`. No fusionar a `main` ni abrir PR sin que se pida.
+- Rama de la sesión en curso (desde el 23 de diciembre, `claude/pensive-davinci-s4wja0`). No fusionar a `main` ni abrir PR sin que se pida.
 - **No tocar producción** sin autorización para esa acción: ni Supabase, ni Vercel, ni crear cuentas o gastos. Todo se prueba en local.
 - El repositorio es **público**: aquí no van precios, estrategia comercial, datos personales ni claves.
 - Nada inventado: los supuestos se rotulan como supuestos y los datos de prueba llevan «FICTICIO» o «PRUEBA».
 - Los datos descargados no se versionan; se regeneran con `analisis/obtener_datos.py`. La excepción es `public/datos/`, que la página necesita y que
   se genera con `analisis/publicar_capas.py`. Ahí solo va lo derivado de datos abiertos, nunca el inventario propio.
-  Lo mismo vale para `datos/analisis/`, que genera `analisis/presion.py` y solo entrega el servidor a quien tiene sesión.
+  Lo mismo vale para `datos/analisis/`, que genera `analisis/todo.py` y solo entrega el servidor a quien tiene sesión.
+- Las bases del censo traen un registro por persona: no se copian al repositorio. En `datos/censo/` solo hay conteos por distrito.
 
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
@@ -63,10 +65,12 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 ## Datos y licencias
 | Fuente | Uso | Condición |
 |---|---|---|
-| Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
+| Overture `base`, `divisions` y `transportation` (derivan de OpenStreetMap) | canchas, límites, lugares, calles y paradas de bus | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
 | Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
-| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
+| Censo 2024 (BCR) | población por distrito, hogares con vehículo, lugar de trabajo | bases públicas; los archivos no indican licencia: se atribuye y conviene confirmarla con el BCR |
+| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
+| VMT | **sin dato**: no se encontraron recorridos, frecuencias, demoras ni unidades por ruta | pedirlo; ver decisiones pendientes |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
 
@@ -79,6 +83,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
 5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
+7. **Pedir al VMT**, por acceso a la información pública: recorrido y paradas de cada ruta, unidades autorizadas por ruta y por año, y horario, frecuencia o GPS de las unidades.
+   Sin eso no se puede medir demora ni ver dónde bajaron las rutas.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -117,3 +123,12 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 - **23 dic (solicitudes), con autorización del responsable.** `/solicitar` recibe solicitudes de instituciones y `/solicitudes` las muestra al equipo. Aplicada en Supabase la
   migración `0006_solicitudes_acceso`, sola. Guarda nombre y correo: exige aceptar el aviso, no se lee sin sesión y se puede borrar. Aprobar todavía no crea cuenta ni avisa por
   correo; el responsable escribe a la persona. Las pantallas de aportes y solicitudes comparten `lib/bandeja.ts` y `components/Bandeja.tsx`.
+- **23 dic (censo, calles y mapas).** El responsable entregó las bases del Censo 2024. Resumidas a conteos por distrito, coinciden 262 de 262 con el tabulado oficial, y
+  ahora son la base de toda la población de la página, ajustada por municipio. **Resuelta la diferencia de 107,055 personas**: es el grupo «No especificado», sin departamento.
+  Corregido un error de sesiones anteriores: la tabla de HDX que se anotó como «población 2024» es una proyección desde el censo de 2007.
+  Red de calles completa y distancias reales: a 2 km por calle el 39.3 % no tiene ningún espacio mapeado, contra 27.9 % en línea recta. El orden entre departamentos casi no cambia.
+  Error propio hallado y corregido en la misma sesión: cada cancha tenía una sola entrada, lo que obligaba a rodeos falsos; ahora se entra desde cualquier calle pegada a ella.
+  Vista institucional rehecha con tres pestañas (presión, traslado y dónde actuar), capas que se combinan, rutas trazadas desde cualquier punto y descargas en CSV.
+  Mapas nuevos: hexágonos que cambian con el acercamiento, de tamaño según cuánta gente vive ahí, y países vecinos apagados.
+  **Buses y tráfico siguen sin dato**: el responsable tampoco lo encontró en el sitio del VMT. OpenStreetMap tiene 6 recorridos, muy pocos para analizar.
+  `analisis/todo.py` repite todos los cálculos. No se tocó Supabase ni `main`.

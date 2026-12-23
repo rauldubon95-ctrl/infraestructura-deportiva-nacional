@@ -1,0 +1,82 @@
+import { type Deporte, TRAMOS_PRESION, alcanza, aprox, colorPresion } from "./presion";
+import { TRAMOS, distancia } from "./datos";
+import { duracion, minutosAPie } from "./traslado";
+
+/** Lo que se puede pintar sobre el territorio. Uno a la vez: dos colores encimados no se leen. */
+export type Tema = "presion" | "pie" | "estadio" | "vehiculo" | "cruce" | "nada";
+/** Lo que se puede encimar sobre el tema */
+export type Encima = "espacios" | "zonas" | "trabajo" | "paradas";
+
+type Escalon = { hasta: number; texto: string; color: string };
+type Definicion = {
+  nombre: string; pregunta: string; nota: string; fuente: string;
+  columnas: (d: Deporte, km: number) => string[];
+  tramos: Escalon[];
+  color: (v: (number | null)[], horas: number) => string;
+  leer: (v: (number | null)[], horas: number) => string;
+};
+
+export const SIN_DATO = "#c9cfcb";
+const enTramo = (t: Escalon[], v: number | null) => (v == null ? SIN_DATO : t.find((x) => v < x.hasta)!.color);
+
+const TRAMOS_CARRO: Escalon[] = [
+  { hasta: 10, texto: "Menos de 10 min", color: "#ece6fa" }, { hasta: 20, texto: "10 a 20 min", color: "#cdbff0" }, { hasta: 30, texto: "20 a 30 min", color: "#a48ee0" },
+  { hasta: 45, texto: "30 a 45 min", color: "#6f51bf" }, { hasta: Infinity, texto: "Más de 45 min", color: "#3a1f78" },
+];
+const TRAMOS_VEHICULO: Escalon[] = [
+  { hasta: 45, texto: "Menos de 45 %", color: "#e0f2ef" }, { hasta: 55, texto: "45 a 55 %", color: "#a6d8d0" }, { hasta: 65, texto: "55 a 65 %", color: "#5fb3a9" },
+  { hasta: 75, texto: "65 a 75 %", color: "#24807a" }, { hasta: Infinity, texto: "75 % o más", color: "#0b4a4a" },
+];
+
+/** Cruce: columnas = distancia a pie; filas = hogares sin carro ni moto en el municipio */
+export const CRUCE = {
+  cortesDistancia: [1000, 3000], cortesVehiculo: [55, 65],
+  distancia: ["Menos de 1 km", "1 a 3 km", "Más de 3 km"], vehiculo: ["Menos de 55 %", "55 a 65 %", "65 % o más"],
+  colores: [["#e8e8e8", "#dfb0d6", "#be64ac"], ["#ace4e4", "#a5add3", "#8c62aa"], ["#5ac8c8", "#5698b9", "#3b4994"]],
+};
+const clase = (v: number, cortes: number[]) => (v < cortes[0] ? 0 : v < cortes[1] ? 1 : 2);
+
+const queda = (v: number | null, que: string) => (v == null ? "Sin ruta mapeada" : `${distancia(v)} a pie hasta ${que} (${duracion(minutosAPie(v))})`);
+const vehiculos = (v: number | null) => (v == null ? "Sin dato de vehículos" : `${v.toFixed(0)} % de hogares sin carro ni moto en el municipio`);
+
+export const TEMAS: Record<Tema, Definicion> = {
+  presion: {
+    nombre: "Presión sobre los espacios", pregunta: "De cada 100 personas, cuántas podrían practicar una vez por semana",
+    nota: "Depende de las horas de uso que elija.", fuente: "Censo 2024, OpenStreetMap; capacidad supuesta",
+    columnas: (d, km) => [`${d}-${km}`], tramos: TRAMOS_PRESION,
+    color: ([v], horas) => (v == null ? SIN_DATO : colorPresion(v, horas)),
+    leer: ([v], horas) => (!v ? "Ningún espacio a su alcance" : `${alcanza(v, 10000, horas) < 1 ? "Menos de 1" : alcanza(v, 10000, horas).toFixed(0)} de cada 100 podrían practicar una vez por semana`),
+  },
+  pie: {
+    nombre: "Distancia a pie", pregunta: "Recorrido por calle hasta el espacio más cercano",
+    nota: "Donde hay veredas sin mapear, el camino real puede ser más corto.", fuente: "Red vial de OpenStreetMap, Censo 2024",
+    columnas: (d) => [`pie-${d}`], tramos: TRAMOS, color: ([v]) => enTramo(TRAMOS, v), leer: ([v]) => queda(v, "el más cercano"),
+  },
+  estadio: {
+    nombre: "Minutos en carro al estadio", pregunta: "Viaje en carro, sin tráfico, hasta el estadio más cercano",
+    nota: "Velocidades supuestas por tipo de vía. No incluye demoras por tráfico: no hay dato público.", fuente: "Red vial de OpenStreetMap",
+    columnas: () => ["estadio-min"], tramos: TRAMOS_CARRO, color: ([v]) => enTramo(TRAMOS_CARRO, v), leer: ([v]) => (v == null ? "Sin ruta mapeada" : `${duracion(v)} en carro al estadio, sin tráfico`),
+  },
+  vehiculo: {
+    nombre: "Hogares sin carro ni moto", pregunta: "Hogares que no tienen automóvil ni motocicleta",
+    nota: "Es el dato de todo el municipio, no de cada punto.", fuente: "Censo 2024 (BCR)",
+    columnas: () => ["sin-vehiculo"], tramos: TRAMOS_VEHICULO, color: ([v]) => enTramo(TRAMOS_VEHICULO, v), leer: ([v]) => vehiculos(v),
+  },
+  cruce: {
+    nombre: "Lejos y sin vehículo", pregunta: "Distancia a pie cruzada con hogares sin carro ni moto",
+    nota: "Azul oscuro: queda lejos y pocos hogares tienen en qué ir. La distancia es de cada lugar; los vehículos, del municipio.", fuente: "Red vial de OpenStreetMap, Censo 2024 (BCR)",
+    columnas: (d) => [`pie-${d}`, "sin-vehiculo"], tramos: [],
+    color: ([m, v]) => (m == null || v == null ? SIN_DATO : CRUCE.colores[clase(v, CRUCE.cortesVehiculo)][clase(m, CRUCE.cortesDistancia)]),
+    leer: ([m, v]) => `${queda(m, "el más cercano")}. ${vehiculos(v)}`,
+  },
+  nada: { nombre: "No pintar", pregunta: "", nota: "", fuente: "", columnas: () => [], tramos: [], color: () => SIN_DATO, leer: () => "" },
+};
+
+export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
+  espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
+  zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },
+  trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente viaja. En todo el país se ven los 80 mayores." },
+  paradas: { nombre: "Paradas de bus mapeadas", nota: "Incompleto: solo lo que alguien registró en OpenStreetMap. No dice qué rutas pasan." },
+};
+
+export const leerHexagono = (tema: Tema, hab: number, valores: (number | null)[], horas: number) => `${hab < 10 ? "Menos de 10" : aprox(hab)} personas. ${TEMAS[tema].leer(valores, horas)}.`;

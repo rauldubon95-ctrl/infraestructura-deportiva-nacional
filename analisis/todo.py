@@ -1,0 +1,20 @@
+"""Rehace todas las capas y cifras, en orden y con un comando.
+
+  python analisis/todo.py              con los datos ya descargados
+  python analisis/todo.py --descargar  baja antes las fuentes abiertas
+
+El resumen del censo (datos/censo/) está en el repositorio; se rehace aparte con analisis/censo.py porque
+necesita las bases del BCR, que no se versionan.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+AQUI, DATOS = Path(__file__).parent, "analisis/datos"
+PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["traslado.py", DATOS]]
+
+if "--descargar" in sys.argv:
+    PASOS.insert(0, ["obtener_datos.py", "--salida", DATOS])
+for programa, *argumentos in PASOS:
+    print(f"── {programa}", flush=True)
+    subprocess.run([sys.executable, str(AQUI / programa), *argumentos], check=True)

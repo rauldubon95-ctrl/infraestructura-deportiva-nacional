@@ -14,7 +14,7 @@ Primer cálculo, en línea recta y con lo que hay en OpenStreetMap (`analisis/ex
 | Estadio Ana Mercedes Campos (Sonsonate) | 139,203 | 132 | 2.02 |
 | Garita Palmera (Ahuachapán) | 7,839 | 5 | 3.17 |
 
-La página da cifras hasta 2 % distintas porque agrupa la población en celdas de 500 metros para que cargue rápido.
+Esta tabla es de aquel primer cálculo, con la población de HRSL sin ajustar. La página usa la del censo, así que sus cifras son distintas.
 
 Garita Palmera saldría como la **mejor** dotada. El indicador no distingue una cancha de tierra de un estadio, ni ve que
 el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara produce una conclusión equivocada.
@@ -45,7 +45,7 @@ duración son supuestos por escenario. Cuando haya levantamiento se reemplazan p
 pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
 
 ### Lo que ya se calcula (`analisis/presion.py`)
-Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaussiano. La población se ajusta por departamento a los totales del censo 2024.
+Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
 
 - **Personas que dependen** de cada espacio: la población se reparte según cercanía y jugadores simultáneos. La suma de los espacios es igual a la
   población con al menos una opción; el programa lo comprueba en cada corrida, junto con un caso resuelto a mano.
@@ -59,17 +59,27 @@ Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaus
 | Acceso | sin dato se cuenta como abierto (1,965 de 2,173 espacios); los marcados privados, de clientes o cerrados salen (58) |
 | Doble dibujo | sale el polígono que contiene canchas (22) |
 
-| Población sin ningún espacio mapeado a su alcance | 1 km | 2 km | 3 km |
+| Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
-| Cualquier deporte | 45.7 % | 28.1 % | 17.5 % |
-| Fútbol y futsal | 48.8 % | 29.7 % | 18.5 % |
-| Baloncesto | 71.0 % | 57.3 % | 49.0 % |
+| Cualquier deporte | 58.1 % (45.5) | 39.3 % (27.9) | 28.7 % (17.4) |
+| Fútbol y futsal | 63.1 % (48.6) | 42.0 % (29.4) | 30.4 % (18.4) |
+| Baloncesto | 80.3 % (70.9) | 65.7 % (57.1) | 56.6 % (48.8) |
 
-El porcentaje depende mucho del radio. El orden entre departamentos es más estable: su concordancia (Spearman) entre radios va de 0.85 a 1.0.
-Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
+El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.85 a 0.97
+entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
 
-**Base censal sin resolver.** Los totales por departamento suman 5,922,921 y el total nacional publicado es 6,029,976. No se encontró la explicación de las
-107,055 personas de diferencia. Se usan los departamentales sin repartir la diferencia.
+## Población: Censo 2024
+`analisis/censo.py` resume las bases públicas del Banco Central de Reserva a conteos por distrito (`datos/censo/`). Los 262 distritos coinciden con el tabulado oficial en
+total, hombres y mujeres; si uno no coincide, el programa se detiene. Las bases traen un registro por persona y **no se copian al repositorio**; los flujos de trabajo de
+menos de 10 personas se juntan en «otros».
+
+- **Dónde vive la gente dentro del municipio** sale de la cuadrícula HRSL, ajustada para que cada uno de los 44 municipios sume lo que dice el censo. Se ajusta por municipio y
+  no por distrito porque los límites distritales abiertos no son confiables: 57 de 241 distritos comparables habrían pedido un factor fuera de 0.67 a 1.5. Por municipio el
+  factor va de 0.73 a 1.57. Donde se aleja de 1, la cuadrícula o el límite describen mal el lugar.
+- **Las 107,055 personas de diferencia, resueltas.** Los departamentos suman 5,922,921 y el total nacional es 6,029,976. La diferencia es el grupo «No especificado» del
+  censo, que no tiene departamento. En la base de viviendas esas personas aparecen en 14 viviendas codificadas como «Centro penal o readaptación de menores»; 94,112 son
+  hombres. No se reparten: quedan fuera del análisis.
+- La tabla `cod-ps-slv` de HDX, que antes se tomaba como población 2024, es una **proyección** del censo de 2007 según su nota técnica. Ya no se usa como base.
 
 ## Derecho a practicar deporte
 La Carta Internacional de la Educación Física, la Actividad Física y el Deporte (UNESCO, revisada en 2015) lo reconoce en su artículo 1. Aquí se miden dos
@@ -84,9 +94,38 @@ el formulario. Un porcentaje bajo señala una limitación probable, no prueba un
 Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
 aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
 
-## Distancias
-Por la red vial, no en línea recta, desde cada lugar poblado hasta el espacio más cercano de cada nivel y deporte.
-No hay una capa oficial de cantones a mano: se usan los lugares poblados de Overture y se dice así.
+## Distancias y traslado
+Por la red de calles de OpenStreetMap (`analisis/red.py`): 40,207 km de vías y 412,681 tramos. Se descartan 190 km de pedazos sueltos. `analisis/traslado.py` calcula, desde cada
+celda habitada, el recorrido hasta el espacio más cercano; el servidor traza con la misma red el camino desde cualquier punto (`lib/red.ts`), sin enviar la ubicación a nadie.
+En 90 puntos de prueba, el servidor y Python coinciden con diferencias de hasta 2 metros a pie y 0.06 minutos en carro.
+
+| Supuesto | Valor |
+|---|---|
+| A pie | 4.5 km por hora, por toda vía que no sea autopista; incluye orillas de carretera, así que el camino puede no ser seguro |
+| En carro | de 12 a 75 km por hora según el tipo de vía, **sin tráfico** |
+| Entrada al espacio | desde cualquier calle a 30 m de su orilla; si no hay ninguna, el punto más cercano de la red. No se sabe dónde está el portón |
+
+El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana y aceptar calles a 100 m, la población sin espacio a 2 km va de 40.1 % a 38.5 %.
+
+| Recorrido por calle | Promedio | Mediana | 1 de cada 10 recorre más de |
+|---|---:|---:|---:|
+| A pie, a cualquier espacio | 2.5 km | 1.3 km | 6.6 km |
+| A pie, a fútbol | 2.7 km | 1.5 km | 6.8 km |
+| A pie, a baloncesto | 7.4 km | 4.2 km | 18.8 km |
+| En carro, a un estadio | 9.6 km · 16 min | 7.5 km · 13 min | 20.0 km · 33 min |
+
+En línea recta el primer promedio sería 1.6 km. 6,495 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. Los 111 estadios son los
+que OpenStreetMap marca así o cuyo nombre empieza con «Estadio». El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
+
+**Buses: sin dato.** No se encontró una fuente pública del VMT con recorridos, frecuencias, demoras ni unidades por ruta, y OpenStreetMap tiene 6 recorridos en todo el país.
+No se puede decir dónde bajaron las rutas ni cuánto tarda un viaje. Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve.
+Las 897 paradas mapeadas se muestran como referencia incompleta. Lo más cercano a la demanda de transporte es el censo: 790,944 personas trabajan en otro distrito; de las
+752,608 que se pudieron ubicar, el recorrido promedio es 23.2 km y la mediana 15.4 km entre centros de población.
+
+## Dónde rendiría más una cancha
+Cobertura máxima paso a paso: se elige el punto que daría un espacio, dentro del radio y por calle, a más personas que hoy no lo tienen; se apartan y se repite. A 2 km y para
+cualquier deporte, 15 zonas alcanzarían a 153,237 personas. No garantiza la mejor combinación posible, no considera terreno, dueño ni costo, y no dice si la cancha alcanzaría para
+todos. Cada zona avisa si hay espacios privados cerca, porque abrirlos puede ser más rápido que construir.
 
 La relación entre cercanía y práctica no es uniforme: en adolescentes alemanas, vivir más lejos del gimnasio se asoció con menos
 deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no se asoció con la práctica [6]. **La distancia mide oportunidad, no práctica.**
@@ -100,9 +139,11 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 
 ## Límites que hay que decir siempre
 - **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
-- La cuadrícula de población es un modelo y suma 6.49 millones, contra 6.03 del censo 2024. El análisis de presión la ajusta por departamento; el mapa público todavía no.
+- La población de cada municipio es la del censo; dónde vive dentro del municipio es una estimación.
+- Las cifras públicas por departamento siguen en línea recta. Son un piso: el camino real es igual o más largo.
+- Las calles y veredas sin mapear alargan el recorrido calculado, sobre todo en lo rural.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
-  coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
+  coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda; se presentan por municipio y departamento, con límites provisionales, y no por distrito.
 - El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). El mapa público cuenta ambos y sus metros cuadrados salen inflados un 5.1 %; el análisis de presión quita los exteriores que contienen canchas.
 - La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.

@@ -1,0 +1,31 @@
+import type { Deporte } from "./presion";
+
+export type ModoRuta = "pie" | "carro";
+export type Ruta = { id: string; metros: number; minutos: number; linea: [number, number][] };
+export type RespuestaRuta = { acceso_m: number; rutas: Ruta[] };
+
+export type Tramo = { media: number; mediana: number; p90: number; sin_ruta: number };
+export type TramoPie = Tramo & { recta_media: number; pct_mas_1km: number; pct_mas_2km: number; pct_mas_5km: number };
+export type MedidaTraslado = Record<`pie-${Deporte}`, TramoPie> & Record<"estadio-m" | "estadio-min", Tramo> & {
+  habitantes: number; pct_hogares_sin_vehiculo: number; pct_rural: number; camina_con_mucha_dificultad: number; edad_5_24: number; ocupados: number; pct_trabaja_en_otro_distrito: number;
+};
+export type Zona = { lat: number; lng: number; gana: number; pct: number; municipio: string; departamento: string; privados_cerca: number };
+export type Flujo = { origen: string; destino: string; dep_origen: string; dep_destino: string; personas: number; km: number; de: [number, number]; a: [number, number] };
+export type ResumenTraslado = {
+  estadios: number; vias_km: number; total: MedidaTraslado; departamentos: Record<string, MedidaTraslado>;
+  municipios: Record<string, MedidaTraslado & { nombre: string; departamento: string }>;
+  /** deporte → km → «pais» o departamento */
+  zonas: Record<Deporte, Record<string, Record<string, Zona[]>>>;
+  trabajo: { personas: number; con_distancia: number; km_medio: number; km_mediana: number; flujos: Flujo[] };
+};
+/** lat, lng, 1 si es terminal, nombre */
+export type Parada = [number, number, 0 | 1, string | null];
+
+/** Velocidad a pie con que se calculó todo. Debe coincidir con A_PIE_KMH de analisis/red.py */
+export const A_PIE_KMH = 4.5;
+/** Escenario de bus: supuestos que la persona mueve, no datos del VMT */
+export const BUS = { kmh: { min: 8, medio: 15, max: 40 }, espera: { min: 0, medio: 15, max: 60 } };
+
+export const minutosAPie = (m: number) => (m / 1000 / A_PIE_KMH) * 60;
+export const minutosEnBus = (m: number, kmh: number, espera: number) => espera + (m / 1000 / kmh) * 60;
+export const duracion = (min: number) => (min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`);

@@ -155,4 +155,5 @@ export function cargarDatos(): Promise<Datos> {
 
 /** Solo los espacios: para el formulario, que se llena desde el teléfono */
 export const cargarEspacios = async (): Promise<Entidad[]> => (await pedir("espacios.geojson")).features;
+export const cargarLugares = async (): Promise<Lugar[]> => (await pedir("lugares.json")).filas;
 export const cargarDepartamentos = (): Promise<GeoJSON.FeatureCollection> => pedir("departamentos.geojson");

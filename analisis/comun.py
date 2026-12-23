@@ -1,0 +1,187 @@
+"""Lo que comparten los cálculos: población ajustada al censo, oferta de espacios y capacidad supuesta.
+
+Un cambio de fuente (por ejemplo, población censal por distrito) se hace aquí y llega a todos los cálculos.
+"""
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import rasterio
+
+RADIOS = (1, 2, 3)  # km
+GRUPOS = {"todos": None, "futbol": {"futbol", "futsal", "futbol_playa"}, "baloncesto": {"baloncesto"}}
+# Jugadores a la vez, según reglamento. Los marcados (*) son supuestos: no hay un número reglamentario.
+JUGADORES = {"futsal": 10, "futbol_playa": 10, "baloncesto": 10, "voleibol": 12, "tenis": 4, "beisbol": 18,
+             "atletismo": 20, "patinaje": 15, "otros": 10, "sin_dato": 10}  # (*) atletismo, patinaje, otros, sin_dato
+CERRADOS = {"private", "customers", "no"}
+
+
+def escribir(ruta, dato):
+    ruta.write_text(json.dumps(dato, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def cuantil(valores, pesos, q):
+    """Cuantil ponderado: con pesos de población, «la mitad de la gente está a menos de…»."""
+    orden = np.argsort(valores)
+    acum = np.cumsum(pesos[orden]) / pesos.sum()
+    return float(valores[orden][min(np.searchsorted(acum, q), len(orden) - 1)])
+
+
+def departamentos(datos: Path, pais: str):
+    lim = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="limites")
+    dep = lim[lim["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
+    dep["nombre"] = dep["nombre"].str.replace("Departamento de ", "", regex=False)
+    return dep, lim.estimate_utm_crs()
+
+
+# Así vienen escritos en Overture los distritos que no coinciden con el nombre oficial: nombre del mapa → nombre del censo.
+# Los polígonos sin nombre («Null») no se adivinan: su gente va al municipio más cercano del mismo departamento.
+OTRA_ESCRITURA = {"ahuachpan": "Ahuachapán", "ciudad ilobasco": "Ilobasco", "dolores": "Villa Dolores", "guacoteci": "Guacotecti", "teujutepeque": "Tejutepeque",
+                  "chalatenago": "Chalatenango", "san antonia los ranchos": "San Antonio Los Ranchos", "san ingnacio": "San Ignacio", "san jose cancasque": "Cancasque",
+                  "san jose las flores": "Las Flores", "jerusalen": "Jerusalén", "opico": "San Juan Opico", "san emigdo": "San Emigdio",
+                  "san francsico chinameca": "San Francisco Chinameca", "delgado": "Ciudad Delgado", "sacacoyo": "Sacacoyo", "santo domingo": "Santo Domingo de Guzmán",
+                  "san buenaventura": "San Buena Ventura", "meanguera del golfo": "Meanguera del Golfo"}
+# Estos dos nombres cortos existen también completos en otro departamento: solo valen en el suyo
+SOLO_EN = {("morazan", "san francisco"): "San Francisco Gotera", ("san miguel", "san rafael"): "San Rafael Oriente"}
+
+
+def norma(s):
+    s = unicodedata.normalize("NFD", s or "").encode("ascii", "ignore").decode().lower()
+    return re.sub("[^a-z0-9]+", " ", s).strip()
+
+
+def leer_censo(ruta: Path):
+    """Censo 2024 por distrito (analisis/censo.py). No incluye a las 107,055 personas en centros penales, que el censo no asigna a ningún distrito."""
+    c = pd.read_csv(ruta, dtype={"codigo": str})
+    c["muni"] = c["codigo"].str[:4]
+    return c
+
+
+def distritos(datos: Path, pais: str, dep, censo):
+    """Polígonos distritales de Overture con su código del censo. Sirven para agrupar por municipio, no para dar cifras por distrito."""
+    lim = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="limites")
+    d = lim[lim["subtype"] == "county"][["nombre", "geometry"]].reset_index(drop=True)
+    en = gpd.sjoin(d.set_geometry(d.representative_point())[["geometry"]], dep, predicate="within")
+    d["d"], d["k"] = en[~en.index.duplicated()]["nombre"].map(norma), d["nombre"].map(norma)
+    exacto = {(norma(x), norma(y)): z for x, y, z in zip(censo["departamento"], censo["distrito"], censo["codigo"])}
+    unico = censo[~censo["distrito"].duplicated(keep=False)].set_index("distrito")["codigo"].to_dict()
+
+    def buscar(f):
+        if (f["d"], f["k"]) in exacto:
+            return exacto[f["d"], f["k"]]
+        otro = SOLO_EN.get((f["d"], f["k"])) or OTRA_ESCRITURA.get(f["k"])
+        return exacto.get((f["d"], norma(otro)), unico.get(otro)) if otro else None
+    d["codigo"] = d.apply(buscar, axis=1)
+    return d
+
+
+def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="habitantes"):
+    """Celdas de 100 m con su centro de población (x, y, hab, muni, dep), ajustadas al censo por municipio.
+
+    `capa` es la cuadrícula HRSL y `dato` la columna del censo con que se ajusta: así se obtiene también la población joven.
+
+    Se ajusta por municipio y no por distrito porque los límites distritales abiertos no son confiables a esa escala.
+    """
+    with rasterio.open(datos / f"{pais}_poblacion_{capa}.tif") as r:
+        z = np.nan_to_num(r.read(1))
+        fc = np.argwhere(z > 0)
+        x, y = rasterio.transform.xy(r.transform, fc[:, 0], fc[:, 1])
+    p = gpd.GeoDataFrame({"hab": z[z > 0]}, geometry=gpd.points_from_xy(x, y), crs=4326)
+    p = gpd.sjoin(p, dep.rename(columns={"nombre": "dep_mapa"}), predicate="within").drop(columns="index_right")
+    p = p[~p.index.duplicated()].to_crs(utm)
+    di = distritos(datos, pais, dep, censo)
+    di = di[di["codigo"].notna()].to_crs(utm)
+    di["muni"] = di["codigo"].str[:4]
+    en = gpd.sjoin(p[["geometry"]], di[["muni", "geometry"]], predicate="within")
+    p["muni"] = en[~en.index.duplicated()]["muni"]
+    # Lo que cae en un polígono sin nombre o en una rendija: municipio más cercano del mismo departamento
+    codigo_dep = censo.drop_duplicates("departamento").set_index("departamento")["codigo"].str[:2]
+    sueltas = p["muni"].isna()
+    for d, g in p[sueltas].groupby("dep_mapa"):
+        propios = di[di["muni"].str[:2] == codigo_dep[d]]
+        cerca = gpd.sjoin_nearest(g[["geometry"]], propios[["muni", "geometry"]])
+        p.loc[g.index, "muni"] = cerca[~cerca.index.duplicated()]["muni"]
+    oficial = censo.groupby("muni")[dato].sum()
+    antes = p.groupby("muni")["hab"].sum()
+    assert set(antes.index) == set(oficial.index), "hay municipios del censo sin población en el mapa"
+    p["hab"] *= p["muni"].map(oficial / antes)
+    nombre_dep = {v: k for k, v in codigo_dep.items()}
+    t = pd.DataFrame({"x": p.geometry.x, "y": p.geometry.y, "hab": p["hab"], "muni": p["muni"], "dep": p["muni"].str[:2].map(nombre_dep)})
+    # Mismo resultado con diez veces menos puntos
+    t["cx"], t["cy"], t["mx"], t["my"] = t.x // 100, t.y // 100, t.x * t.hab, t.y * t.hab
+    c = t.groupby(["cx", "cy", "muni", "dep"], as_index=False)[["mx", "my", "hab"]].sum()
+    c["x"], c["y"] = c.pop("mx") / c.hab, c.pop("my") / c.hab
+    assert np.isclose(c.hab.sum(), oficial.sum())
+    # El factor compara reparto, no tamaño: la cuadrícula completa suma más que el censo
+    factor = (oficial / antes) / (oficial.sum() / antes.sum())
+    return c, {"factor_min": round(float(factor.min()), 2), "factor_max": round(float(factor.max()), 2),
+               "personas_sin_distrito_en_el_mapa": int(p.loc[sueltas, "hab"].sum())}
+
+
+def cuadricula(c, utm, nombres):
+    """Celdas de 500 m para el mapa, partidas donde cambia el departamento. Devuelve (claves para agrupar, base, coordenadas)."""
+    claves = [c.cx * 100 // 500, c.cy * 100 // 500, c.dep.map(nombres.index)]
+    base = c["hab"].groupby(claves).sum()
+    esquina = base.index.to_frame().to_numpy()[:, :2]
+    return claves, base, gpd.GeoSeries(gpd.points_from_xy(*((esquina + 0.5) * 500).T), crs=utm).to_crs(4326)
+
+
+def escribir_celdas(ruta, base, ll, nombres, columnas):
+    escribir(ruta, {"columnas": ["lat", "lng", "hab", "departamento", *columnas], "departamentos": nombres, "lado_m": 500,
+                    "filas": [[round(q.y, 4), round(q.x, 4), int(round(h)), int(d), *(None if np.isnan(v) else float(v) for v in vs)]
+                              for q, h, d, vs in zip(ll, base, base.index.get_level_values(2), np.c_[tuple(columnas.values())]) if h >= 0.5]})
+
+
+def _espacios(capas, pais, utm):
+    ruta = capas / pais / "espacios.geojson"
+    e = gpd.read_file(ruta)
+    e["deportes"] = [f["properties"]["deportes"] for f in json.loads(ruta.read_text(encoding="utf-8"))["features"]]
+    return e[e["clase"].isin(["pitch", "stadium", "track"])].reset_index(drop=True).to_crs(utm)
+
+
+def cerrados(capas: Path, pais: str, utm):
+    """Espacios que existen pero están marcados como privados, solo para clientes o sin acceso."""
+    e = _espacios(capas, pais, utm)
+    return e[e["acceso"].isin(CERRADOS)].reset_index(drop=True)
+
+
+def oferta(capas: Path, pais: str, utm):
+    """Espacios donde se practica, sin los cerrados ni los dibujados dos veces."""
+    e = _espacios(capas, pais, utm)
+    total = len(e)
+    # Un estadio o un predio que ya tiene sus canchas dibujadas adentro no se cuenta otra vez
+    forma = e[e.geom_type == "Polygon"].copy()
+    forma["geometry"] = forma.make_valid()
+    dentro = forma.copy()
+    dentro["geometry"] = forma.representative_point()
+    par = gpd.sjoin(dentro[["area_m2", "geometry"]], forma.loc[forma["clase"] != "track", ["area_m2", "geometry"]], predicate="within")
+    fuera = set(par[(par.index != par["index_right"]) & (par["area_m2_right"] > par["area_m2_left"])]["index_right"])
+    cerrado = e["acceso"].isin(CERRADOS)
+    usados = e[~e.index.isin(fuera) & ~cerrado].reset_index(drop=True)
+    return usados, {"espacios_mapeados": total, "descartados_por_doble_dibujo": len(fuera), "descartados_por_acceso_cerrado": int(cerrado.sum()),
+                    "sin_dato_de_acceso": int(usados["acceso"].isna().sum()), "espacios_usados": len(usados)}
+
+
+def estadios(capas: Path, pais: str, utm):
+    """Estadios por etiqueta o por nombre: la etiqueta sola de OpenStreetMap deja fuera 43 llamados «Estadio»."""
+    e = gpd.read_file(capas / pais / "espacios.geojson").to_crs(utm)
+    nombre = e["nombre"].fillna("").str.strip().str.lower()
+    si = (e["clase"] == "stadium") | (e["clase"].isin(["pitch", "track"]) & nombre.str.startswith("estadio"))
+    return e[si & ~e["acceso"].isin(CERRADOS)].reset_index(drop=True)
+
+
+def jugadores_futbol(area):
+    """Fútbol 11, 7 o 5 según el tamaño del polígono."""
+    return 22 if area >= 4000 else 14 if area >= 1500 else 10
+
+
+def capacidad(f, grupo):
+    ds = set(f["deportes"]) or {"sin_dato"}
+    if grupo is not None:
+        ds &= grupo
+    # Una cancha de usos múltiples no se juega a dos deportes a la vez: vale el mayor
+    return max((jugadores_futbol(f["area_m2"] or 0) if d == "futbol" else JUGADORES[d] for d in ds), default=0)

@@ -9,7 +9,7 @@ Escribe en public/datos/<pais>/:
   celdas.json            población en cuadrícula con las mismas distancias
   resumen.json           totales y procedencia
 
-Distancias en línea recta. La población no está calibrada al censo. Los límites y los espacios
+Distancias en línea recta. La población es la del censo 2024 por municipio, repartida con la cuadrícula HRSL. Los límites y los espacios
 derivan de OpenStreetMap: estas capas se publican bajo ODbL, con atribución, y no se mezclan
 con el inventario propio.
 """
@@ -21,9 +21,10 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import rasterio
 from pyproj import Geod
 from scipy.spatial import cKDTree
+
+from comun import cuantil, leer_censo, poblacion
 
 GEOD = Geod(ellps="WGS84")
 CELDA_M = 500
@@ -47,16 +48,11 @@ def escribir(ruta, dato):
     print(f"{ruta.name}: {ruta.stat().st_size / 1024:,.0f} KB")
 
 
-def cuantil(valores, pesos, q):
-    orden = np.argsort(valores)
-    acum = np.cumsum(pesos[orden]) / pesos.sum()
-    return float(valores[orden][np.searchsorted(acum, q)])
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
+    ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     pais, destino = a.pais.lower(), a.salida / a.pais.lower()
@@ -113,19 +109,12 @@ def main():
     grupos = {"espacio": usable, "futbol": con("futbol"), "baloncesto": con("baloncesto"), "estadio": (esp["class"] == "stadium").to_numpy()}
     arboles = {k: cKDTree(xy[m]) for k, m in grupos.items()}
 
-    def leer(grupo):
-        with rasterio.open(a.datos / f"{pais}_poblacion_{grupo}.tif") as r:
-            return np.nan_to_num(r.read(1)), r.transform
-
-    total, transf = leer("general")
-    joven, _ = leer("youth_15_24")
-    fc = np.argwhere(total > 0)
-    x, y = rasterio.transform.xy(transf, fc[:, 0], fc[:, 1])
-    pts = gpd.GeoDataFrame({"hab": total[total > 0], "jov": joven[total > 0]}, geometry=gpd.points_from_xy(x, y), crs=4326)
-    pts = gpd.sjoin(pts, deptos, predicate="within")
-    pts = pts[~pts.index.duplicated()].rename(columns={"nombre": "depto"})
-    m = pts.to_crs(utm)
-    pts["x"], pts["y"] = m.geometry.x, m.geometry.y
+    # Población del censo 2024 repartida en celdas de 100 m; los jóvenes se ajustan con su propio total
+    censo = leer_censo(a.censo / f"{pais}_distritos.csv")
+    pts, _ = poblacion(a.datos, pais, deptos, utm, censo)
+    jov, _ = poblacion(a.datos, pais, deptos, utm, censo, "youth_15_24", "edad_15_24")
+    llave = ["cx", "cy", "muni", "dep"]
+    pts = pts.merge(jov[[*llave, "hab"]].rename(columns={"hab": "jov"}), on=llave, how="left").fillna({"jov": 0}).rename(columns={"dep": "depto"})
     for k, arbol in arboles.items():
         pts[k] = arbol.query(np.c_[pts["x"], pts["y"]])[0]
 
@@ -155,7 +144,7 @@ def main():
     def medir(p, e):
         h, d = p["hab"].to_numpy(), p["espacio"].to_numpy()
         u = e[e["class"].isin(USABLES)]
-        return {"habitantes": int(h.sum()), "jovenes_15_24": int(p["jov"].sum()), "espacios": len(u), "area_m2": int(u["area_m2"].fillna(0).sum()),
+        return {"habitantes": int(round(h.sum())), "jovenes_15_24": int(round(p["jov"].sum())), "espacios": len(u), "area_m2": int(u["area_m2"].fillna(0).sum()),
                 "distancia_mediana_m": int(cuantil(d, h, .5)), "distancia_p90_m": int(cuantil(d, h, .9)),
                 "pct_mas_2km": round(100 * float(h[d > 2000].sum() / h.sum()), 1),
                 "por_deporte": {k: int(v) for k, v in u.explode("deportes")["deportes"].fillna("sin_dato").value_counts().items()}}
