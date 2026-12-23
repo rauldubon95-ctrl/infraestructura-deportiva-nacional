@@ -4,14 +4,16 @@ import { cookies } from "next/headers";
 
 const GALLETA = "__Host-onid";
 const HORAS = 8;
-export const LARGO_MINIMO = 12;
+const LARGO_MINIMO = 12;
 
-const clave = () => {
-  const c = process.env.ADMIN_PASSWORD ?? "";
-  return c.length >= LARGO_MINIMO ? c : null;
-};
+// La variable del proyecto en Vercel se llama ADMIN_ADMIN; ADMIN_PASSWORD queda como alternativa
+const NOMBRES = ["ADMIN_ADMIN", "ADMIN_PASSWORD"];
+const candidatas = () => NOMBRES.flatMap((n) => Object.keys(process.env).filter((k) => k.toUpperCase() === n).map((k) => process.env[k]?.trim() ?? "")).filter(Boolean);
+const clave = () => candidatas().find((c) => c.length >= LARGO_MINIMO) ?? null;
 
-export const accesoConfigurado = () => clave() !== null;
+/** Por qué no se puede entrar todavía, o null si el acceso está listo. Con una clave corta nadie entra, así que decirlo no abre nada. */
+export const accesoPendiente = () =>
+  clave() !== null ? null : candidatas().length ? `La contraseña configurada tiene menos de ${LARGO_MINIMO} caracteres. Cámbiela por una más larga.` : "El acceso todavía no está habilitado.";
 
 // Derivar cuesta a propósito: una galleta robada no sirve para adivinar la contraseña a gran velocidad
 let derivada: { de: string; llave: Buffer } | null = null;
@@ -24,7 +26,7 @@ const iguales = (a: string, b: string) =>
 
 export const claveCorrecta = (intento: string) => {
   const c = clave();
-  return c !== null && iguales(intento, c);
+  return c !== null && iguales(intento.trim(), c);
 };
 
 export async function haySesion() {

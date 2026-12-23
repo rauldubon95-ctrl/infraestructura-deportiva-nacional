@@ -77,7 +77,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
-5. Activar el acceso a `/analisis` y `/revision`: poner `ADMIN_PASSWORD` en Vercel (12 caracteres o más) y volver a desplegar. Los aportes ya están conectados.
+5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
 ## Bitácora

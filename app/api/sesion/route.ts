@@ -1,5 +1,5 @@
 import { direccion, leerObjeto, mismoOrigen, responder } from "@/lib/peticion";
-import { abrirSesion, accesoConfigurado, cerrarSesion, claveCorrecta } from "@/lib/sesion";
+import { abrirSesion, accesoPendiente, cerrarSesion, claveCorrecta } from "@/lib/sesion";
 
 const VENTANA = 15 * 60_000;
 const intentos = new Map<string, number[]>();
@@ -16,7 +16,8 @@ function excedido(quien: string, tope: number) {
 
 export async function POST(r: Request) {
   if (!mismoOrigen(r)) return responder({ error: "Solicitud no permitida." }, 403);
-  if (!accesoConfigurado()) return responder({ error: "El acceso todavía no está habilitado." }, 503);
+  const pendiente = accesoPendiente();
+  if (pendiente) return responder({ error: pendiente }, 503);
   const ip = direccion(r);
   if (excedido(ip, 8) || excedido("todas", 200)) return responder({ error: "Demasiados intentos. Espere 15 minutos." }, 429);
   const o = await leerObjeto(r, 1024);
