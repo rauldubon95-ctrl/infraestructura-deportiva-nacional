@@ -76,7 +76,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. Edad mínima para colaborar y texto de consentimiento.
-5. Activar los aportes: poner en Vercel las variables de `.env.example` y volver a desplegar. La tabla ya existe.
+5. Activar el acceso a `/analisis` y `/revision`: poner `ADMIN_PASSWORD` en Vercel (12 caracteres o más) y volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
 ## Bitácora
@@ -111,5 +111,5 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Pendiente: la suma departamental del censo (5,922,921) no coincide con el total nacional (6,029,976) y no se encontró por qué.
 - **23 dic (publicación), con autorización del responsable.** Aplicada en Supabase la migración `0005_aportes_publicos`, sola; las tablas anteriores no se tocaron.
   Ensayo en la base real, deshecho al terminar: sin cuenta y con cuenta no se lee ni se escribe, el servidor guarda siempre como «recibido» y no puede borrar.
-  La rama se publicó en la dirección principal. La autorización fue para esta publicación. Los aportes y el acceso funcionan cuando estén las variables en Vercel;
-  mientras falten, la página lo avisa.
+  La rama se publicó en la dirección principal. La autorización fue para esta publicación. Comprobado en vivo: páginas en 200, análisis y revisión cerrados sin sesión,
+  formulario conectado a la base (rechaza un aporte inválido; no se envió ninguno válido para no meter datos falsos). El acceso con contraseña todavía no está habilitado.
