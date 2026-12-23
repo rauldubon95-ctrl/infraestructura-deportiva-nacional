@@ -28,7 +28,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 23 dic | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
 | 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
-| 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; falta activarlo en producción |
+| 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 26 dic | Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
 | 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |
 | 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
@@ -76,7 +76,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. Edad mínima para colaborar y texto de consentimiento.
-5. Activar los aportes: aplicar `supabase/migrations/0005_aportes_publicos.sql` en Supabase y poner en Vercel las variables de `.env.example`.
+5. Activar los aportes: poner en Vercel las variables de `.env.example` y volver a desplegar. La tabla ya existe.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
 ## Bitácora
@@ -107,6 +107,9 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   ningún espacio mapeado; a 1 km es 45.7 % y a 3 km, 17.5 %: la cifra no se publica sin sus tres radios.
   `/aportar` recibe aportes sin cuenta y sin datos personales; `/revision` los acepta o rechaza; `/analisis` muestra lo que vería una institución suscrita, por departamento.
   La migración 0005 no depende de las anteriores. Probado en local contra PostgreSQL y PostgREST: permisos, topes, aportes simultáneos, sesión alterada y recorrido en navegador.
-  **Nada de esto está activo en producción**: falta la tabla y faltan las variables. Sin ellas, la página avisa que todavía no recibe aportes.
   La contraseña única sirve para mostrar la experiencia. Las capas de análisis salen de datos abiertos y están en este repositorio; mientras sea público, no son exclusivas.
   Pendiente: la suma departamental del censo (5,922,921) no coincide con el total nacional (6,029,976) y no se encontró por qué.
+- **23 dic (publicación), con autorización del responsable.** Aplicada en Supabase la migración `0005_aportes_publicos`, sola; las tablas anteriores no se tocaron.
+  Ensayo en la base real, deshecho al terminar: sin cuenta y con cuenta no se lee ni se escribe, el servidor guarda siempre como «recibido» y no puede borrar.
+  La rama se publicó en la dirección principal. La autorización fue para esta publicación. Los aportes y el acceso funcionan cuando estén las variables en Vercel;
+  mientras falten, la página lo avisa.

@@ -20,7 +20,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
 | `analisis/` | descarga de datos abiertos y cálculos (Python) |
 | `datos/analisis/sv/` | resultado de `analisis/presion.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/` |
-| `supabase/migrations/` | esquema PostGIS nuevo, `0001` a `0004`, y `0005` (aportes sin cuenta), que no depende de las otras. **Nada aplicado en producción** |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005`: aportes sin cuenta, no depende de las otras y **sí está aplicada** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |

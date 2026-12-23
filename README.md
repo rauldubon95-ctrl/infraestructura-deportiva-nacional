@@ -4,7 +4,7 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 
 > **Estado (23 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
 > La base geográfica y el flujo con QGIS funcionan en local. El formulario de aportes y la vista para
-> instituciones están programados y probados en local; falta activarlos en producción. Todavía no hay cuentas.
+> instituciones están publicados y funcionan cuando el servidor tiene las variables de `.env.example`. Todavía no hay cuentas.
 
 | Documento | Para qué |
 |---|---|
@@ -16,7 +16,7 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 - `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, método, formulario de aportes, revisión y análisis para instituciones.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
 - `datos/analisis/`: resultados del modelo de presión. Los entrega el servidor solo con sesión.
-- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio. **No se han aplicado en producción.**
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y tabla de aportes sin cuenta (`0005`, aplicada).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales.
