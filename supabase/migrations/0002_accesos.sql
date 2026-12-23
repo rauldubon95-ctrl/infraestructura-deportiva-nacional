@@ -25,7 +25,8 @@ create index perfiles_organizacion_idx on perfiles (organizacion);
 create table suscripciones (
   id              uuid primary key default gen_random_uuid(),
   organizacion    uuid not null references organizaciones on delete cascade,
-  departamentos   text[] check (departamentos is null or cardinality(departamentos) > 0),  -- NULL = todo el país
+  -- Países o territorios de cualquier nivel: {sv} es todo el país, {sv.san-miguel} un departamento.
+  territorios     text[] not null check (cardinality(territorios) > 0),
   puede_exportar  boolean not null default false,
   inicia          date not null,
   vence           date not null,
@@ -34,6 +35,17 @@ create table suscripciones (
   check (vence >= inicia)
 );
 create index suscripciones_organizacion_idx on suscripciones (organizacion);
+
+-- Un código mal escrito no abriría nada, pero dejaría sin servicio a quien pagó.
+create function validar_suscripcion() returns trigger language plpgsql set search_path = '' as $$
+declare v_malo text;
+begin
+  select c into v_malo from unnest(new.territorios) c
+  where not exists (select 1 from public.paises where codigo = c) and not exists (select 1 from public.territorios where codigo = c) limit 1;
+  if found then raise exception 'No existe el territorio «%»', v_malo using errcode = 'foreign_key_violation'; end if;
+  return new;
+end $$;
+create trigger suscripciones_validar before insert or update of territorios on suscripciones for each row execute function validar_suscripcion();
 
 -- Todo registro nuevo entra como colaborador. Subir de rol lo decide un admin.
 create function crear_perfil() returns trigger language plpgsql security definer set search_path = '' as $$
@@ -52,7 +64,7 @@ create table aportes (
   instalacion       uuid references instalaciones on delete set null,
   nombre            text not null check (char_length(nombre) between 3 and 200 and nombre !~ '[[:cntrl:]]'),
   tipo              text not null references tipos_instalacion,
-  distrito          text not null references distritos,
+  territorio        text not null references territorios,
   referencia        text check (char_length(referencia) <= 500 and referencia !~ '[[:cntrl:]]'),
   comentario        text check (char_length(comentario) <= 2000),
   estado_percibido  smallint check (estado_percibido between 1 and 4),
@@ -64,8 +76,7 @@ create table aportes (
   nota_revision     text,
   revisado_por      uuid references auth.users,
   revisado_en       timestamptz,
-  created_at        timestamptz not null default now(),
-  constraint aporte_en_rango check (st_x(punto) between -90.2 and -87.6 and st_y(punto) between 13.0 and 14.5)
+  created_at        timestamptz not null default now()
 );
 create index aportes_autor_idx  on aportes (autor, created_at desc);
 create index aportes_estado_idx on aportes (estado, created_at);
@@ -84,11 +95,12 @@ begin
     case when new.punto_origen = 'gps' and coalesce(new.precision_gps_m, 9999) > 30 then 'gps_impreciso' end,
     case when exists (select 1 from instalaciones i where i.estado_registro <> 'descartada'
            and st_dwithin(i.punto::geography, new.punto::geography, 75)) then 'posible_duplicado' end,
-    case when exists (select 1 from distritos d where d.codigo = new.distrito
-           and d.geom is not null and not st_intersects(d.geom, new.punto)) then 'fuera_del_distrito' end
+    (select case when l.oficial then 'fuera_del_territorio' else 'fuera_del_limite_provisional' end
+       from limites l where l.territorio = new.territorio and not st_intersects(l.geom, new.punto))
   ], null);
   return new;
 end $$;
+create trigger aportes_ubicacion before insert on aportes for each row execute function validar_ubicacion();
 create trigger aportes_revisar before insert on aportes for each row execute function revisar_aporte_nuevo();
 
 -- ── Quién es quién ──────────────────────────────────────────────────────────
@@ -101,18 +113,16 @@ $$;
 create function es_admin() returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce(public.mi_rol() = 'admin', false)
 $$;
--- ¿Mi organización tiene una suscripción vigente que cubra este distrito?
-create function suscripcion_cubre(p_distrito text, p_exportar boolean default false) returns boolean
+-- ¿Mi organización tiene una suscripción vigente que cubra este territorio, por sí mismo o por uno mayor que lo contiene?
+create function suscripcion_cubre(p_territorio text, p_exportar boolean default false) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1
     from public.perfiles p
     join public.suscripciones s on s.organizacion = p.organizacion
-    join public.distritos d on d.codigo = p_distrito
-    join public.municipios m on m.codigo = d.municipio
     where p.usuario = auth.uid() and p.activo and p.rol = 'institucion'
       and not s.suspendida and current_date between s.inicia and s.vence
-      and (s.departamentos is null or m.departamento = any (s.departamentos))
+      and s.territorios && public.ancestros(p_territorio)
       and (s.puede_exportar or not p_exportar))
 $$;
 
@@ -128,8 +138,8 @@ begin
   if a.estado <> 'recibido' then raise exception 'El aporte ya fue resuelto (%)', a.estado; end if;
   v_instalacion := a.instalacion;
   if p_decision = 'aceptado' and a.clase = 'nueva' then
-    insert into instalaciones (nombre, tipo, distrito, referencia, punto, precision_gps_m, origen)
-    values (a.nombre, a.tipo, a.distrito, a.referencia, a.punto, a.precision_gps_m, 'aporte')
+    insert into instalaciones (nombre, tipo, territorio, referencia, punto, precision_gps_m, origen)
+    values (a.nombre, a.tipo, a.territorio, a.referencia, a.punto, a.precision_gps_m, 'aporte')
     returning id into v_instalacion;
   end if;
   update aportes set estado = p_decision, nota_revision = p_nota, instalacion = v_instalacion,
@@ -155,14 +165,14 @@ do $$
 declare t text;
 begin
   -- Todas las tablas: RLS activa y sin permisos heredados.
-  foreach t in array array['departamentos','municipios','distritos','deportes','tipos_instalacion','tipos_espacio',
+  foreach t in array array['paises','territorios','limites','deportes','tipos_instalacion','tipos_espacio',
     'instalaciones','contactos_instalacion','espacios','espacio_deportes','levantamientos','fotos',
     'organizaciones','perfiles','suscripciones','aportes','descargas'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
   end loop;
   -- Catálogos: lectura abierta, escribe el equipo.
-  foreach t in array array['departamentos','municipios','distritos','deportes','tipos_instalacion','tipos_espacio'] loop
+  foreach t in array array['paises','territorios','limites','deportes','tipos_instalacion','tipos_espacio'] loop
     execute format('grant select on %I to anon, authenticated', t);
     execute format('grant insert, update on %I to authenticated', t);
     execute format('create policy leer on %I for select to anon, authenticated using (true)', t);
@@ -178,7 +188,7 @@ begin
     execute format('create policy admin_borra on %I for delete to authenticated using ((select es_admin()))', t);
   end loop;
   -- QGIS de escritorio: capas y catálogos, nunca usuarios ni suscripciones.
-  foreach t in array array['departamentos','municipios','distritos','deportes','tipos_instalacion','tipos_espacio',
+  foreach t in array array['paises','territorios','limites','deportes','tipos_instalacion','tipos_espacio',
     'instalaciones','contactos_instalacion','espacios','espacio_deportes','levantamientos','fotos'] loop
     execute format('grant select, insert, update on %I to gis_equipo', t);
     execute format('create policy qgis on %I to gis_equipo using (true) with check (true)', t);
@@ -186,7 +196,7 @@ begin
 end $$;
 
 create policy institucion_lee on instalaciones for select to authenticated
-  using (estado_registro = 'validada' and suscripcion_cubre(distrito));
+  using (estado_registro = 'validada' and suscripcion_cubre(territorio));
 -- Las capas hijas heredan la visibilidad de la instalación.
 create policy institucion_lee on espacios for select to authenticated
   using (exists (select 1 from instalaciones i where i.id = espacios.instalacion));

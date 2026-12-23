@@ -182,7 +182,7 @@ export default function Analisis() {
               <li>Los espacios vienen de OpenStreetMap. Donde nadie ha mapeado, la presión sale más alta de lo real.</li>
               <li>Horas de uso, {SESION.toString()} horas por sesión y jugadores por cancha son supuestos. Mueva las horas y vea cuánto cambia.</li>
               <li>Se quitaron {terr.resumen.descartados_por_acceso_cerrado} espacios privados y {terr.resumen.descartados_por_doble_dibujo} dibujados dos veces. De {entero(terr.resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
-              <li>Distancia en línea recta. La población se ajustó a los totales por departamento del censo de 2024, que suman 5,922,921; el total nacional publicado es 6,029,976 y no encontramos la explicación de la diferencia.</li>
+              <li>Distancia en línea recta. La población se ajustó a los totales por departamento del censo de 2024, que suman 5,922,921; el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo.</li>
             </ul>
           </section>
         </aside>

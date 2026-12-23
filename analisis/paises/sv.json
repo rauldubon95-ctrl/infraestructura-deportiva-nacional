@@ -1,0 +1,145 @@
+{
+  "codigo": "sv",
+  "nombre": "El Salvador",
+  "niveles": ["Departamento", "Municipio", "Distrito"],
+  "caja": [-90.2, 13.0, -87.6, 14.5],
+  "censo": {
+    "fuente": "Censo 2024 (BCR)",
+    "total_nacional": 6029976,
+    "nivel_1": {
+      "Ahuachapán": 348880,
+      "Santa Ana": 552938,
+      "Sonsonate": 470455,
+      "Chalatenango": 185930,
+      "La Libertad": 765879,
+      "San Salvador": 1563371,
+      "Cuscatlán": 244901,
+      "La Paz": 318374,
+      "Cabañas": 143049,
+      "San Vicente": 161857,
+      "Usulután": 325494,
+      "San Miguel": 447634,
+      "Morazán": 169784,
+      "La Unión": 224375
+    }
+  },
+  "proyeccion": {
+    "fuente": "Proyección 2024 (UNFPA y DIGESTYC, vía HDX)",
+    "conjunto": "cod-ps-slv",
+    "hojas": "slv_admpop_adm3_2024.csv",
+    "nivel_1": "slv_admpop_adm1_2024.csv",
+    "alias": {
+      "Dolores": "Villa Dolores",
+      "San José Cancasque": "Cancasque",
+      "San José Las Flores": "Las Flores",
+      "Opico": "San Juan Opico",
+      "Nueva San Salvador": "Santa Tecla",
+      "Delgado": "Ciudad Delgado",
+      "San Buenaventura": "San Buena Ventura"
+    }
+  },
+  "limites": {
+    "fuente": "Overture Maps, derivado de OpenStreetMap",
+    "licencia": "ODbL 1.0",
+    "prefijo_nivel_1": "Departamento de ",
+    "subtipo_nivel_1": "region",
+    "subtipo_hoja": "county",
+    "alias": {
+      "Ahuachapán|Ahuachpan": "sv.ahuachapan.ahuachapan-centro.ahuachapan",
+      "Sonsonate|Santo Domingo": "sv.sonsonate.sonsonate-centro.santo-domingo-de-guzman",
+      "Chalatenango|San Ingnacio": "sv.chalatenango.chalatenango-norte.san-ignacio",
+      "Chalatenango|San Jose Cancasque": "sv.chalatenango.chalatenango-sur.cancasque",
+      "Chalatenango|Chalatenago": "sv.chalatenango.chalatenango-sur.chalatenango",
+      "Chalatenango|San Jose Las Flores": "sv.chalatenango.chalatenango-sur.las-flores",
+      "Chalatenango|San Antonia Los Ranchos": "sv.chalatenango.chalatenango-sur.san-antonio-los-ranchos",
+      "La Libertad|Opico": "sv.la-libertad.la-libertad-centro.san-juan-opico",
+      "Sonsonate|Sacacoyo": "sv.la-libertad.la-libertad-oeste.sacacoyo",
+      "San Salvador|Delgado": "sv.san-salvador.san-salvador-centro.ciudad-delgado",
+      "Cuscatlán|Jerusalen": "sv.la-paz.la-paz-centro.jerusalen",
+      "La Paz|San Emigdo": "sv.la-paz.la-paz-centro.san-emigdio",
+      "La Paz|San Francsico Chinameca": "sv.la-paz.la-paz-oeste.san-francisco-chinameca",
+      "Cabañas|Dolores": "sv.cabanas.cabanas-este.villa-dolores",
+      "Cabañas|Guacoteci": "sv.cabanas.cabanas-este.guacotecti",
+      "Cabañas|Ciudad Ilobasco": "sv.cabanas.cabanas-oeste.ilobasco",
+      "Cabañas|Teujutepeque": "sv.cabanas.cabanas-oeste.tejutepeque",
+      "Usulután|San Buenaventura": "sv.usulutan.usulutan-norte.san-buena-ventura",
+      "San Miguel|San Rafael": "sv.san-miguel.san-miguel-oeste.san-rafael-oriente",
+      "Morazán|San Francisco": "sv.morazan.morazan-sur.san-francisco-gotera",
+      "|Meanguera del Golfo": "sv.la-union.la-union-sur.meanguera-del-golfo"
+    }
+  },
+  "territorio": {
+    "Ahuachapán": {
+      "Ahuachapán Centro": ["Ahuachapán", "Apaneca", "Concepción de Ataco", "Tacuba"],
+      "Ahuachapán Norte": ["Atiquizaya", "El Refugio", "San Lorenzo", "Turín"],
+      "Ahuachapán Sur": ["Guaymango", "Jujutla", "San Francisco Menéndez", "San Pedro Puxtla"]
+    },
+    "Santa Ana": {
+      "Santa Ana Centro": ["Santa Ana"],
+      "Santa Ana Este": ["Coatepeque", "El Congo"],
+      "Santa Ana Norte": ["Masahuat", "Metapán", "Santa Rosa Guachipilín", "Texistepeque"],
+      "Santa Ana Oeste": ["Candelaria de La Frontera", "Chalchuapa", "El Porvenir", "San Antonio Pajonal", "San Sebastián Salitrillo", "Santiago de La Frontera"]
+    },
+    "Sonsonate": {
+      "Sonsonate Centro": ["Nahulingo", "San Antonio del Monte", "Santo Domingo de Guzmán", "Sonsonate", "Sonzacate"],
+      "Sonsonate Este": ["Armenia", "Caluco", "Cuisnahuat", "Izalco", "San Julián", "Santa Isabel Ishuatán"],
+      "Sonsonate Norte": ["Juayúa", "Nahuizalco", "Salcoatitán", "Santa Catarina Masahuat"],
+      "Sonsonate Oeste": ["Acajutla"]
+    },
+    "Chalatenango": {
+      "Chalatenango Centro": ["Agua Caliente", "Dulce Nombre de María", "El Paraíso", "La Reina", "Nueva Concepción", "San Fernando", "San Francisco Morazán", "San Rafael", "Santa Rita", "Tejutla"],
+      "Chalatenango Norte": ["Citalá", "La Palma", "San Ignacio"],
+      "Chalatenango Sur": ["Arcatao", "Azacualpa", "Cancasque", "Chalatenango", "Comalapa", "Concepción Quezaltepeque", "El Carrizal", "La Laguna", "Las Flores", "Las Vueltas", "Nombre de Jesús", "Nueva Trinidad", "Ojos de Agua", "Potonico", "San Antonio de La Cruz", "San Antonio Los Ranchos", "San Francisco Lempa", "San Isidro Labrador", "San Luis del Carmen", "San Miguel de Mercedes"]
+    },
+    "La Libertad": {
+      "La Libertad Centro": ["Ciudad Arce", "San Juan Opico"],
+      "La Libertad Costa": ["Chiltiupán", "Jicalapa", "La Libertad", "Tamanique", "Teotepeque"],
+      "La Libertad Este": ["Antiguo Cuscatlán", "Huizúcar", "Nuevo Cuscatlán", "San José Villanueva", "Zaragoza"],
+      "La Libertad Norte": ["Quezaltepeque", "San Matías", "San Pablo Tacachico"],
+      "La Libertad Oeste": ["Colón", "Jayaque", "Sacacoyo", "Talnique", "Tepecoyo"],
+      "La Libertad Sur": ["Comasagua", "Santa Tecla"]
+    },
+    "San Salvador": {
+      "San Salvador Centro": ["Ayutuxtepeque", "Ciudad Delgado", "Cuscatancingo", "Mejicanos", "San Salvador"],
+      "San Salvador Este": ["Ilopango", "San Martín", "Soyapango", "Tonacatepeque"],
+      "San Salvador Norte": ["Aguilares", "El Paisnal", "Guazapa"],
+      "San Salvador Oeste": ["Apopa", "Nejapa"],
+      "San Salvador Sur": ["Panchimalco", "Rosario de Mora", "San Marcos", "Santiago Texacuangos", "Santo Tomás"]
+    },
+    "Cuscatlán": {
+      "Cuscatlán Norte": ["Oratorio de Concepción", "San Bartolomé Perulapía", "San José Guayabal", "San Pedro Perulapán", "Suchitoto"],
+      "Cuscatlán Sur": ["Candelaria", "Cojutepeque", "El Carmen", "El Rosario", "Monte San Juan", "San Cristobal", "San Rafael Cedros", "San Ramón", "Santa Cruz Analquito", "Santa Cruz Michapa", "Tenancingo"]
+    },
+    "La Paz": {
+      "La Paz Centro": ["El Rosario", "Jerusalén", "Mercedes La Ceiba", "Paraíso de Osorio", "San Antonio Masahuat", "San Emigdio", "San Juan Tepezontes", "San Luis La Herradura", "San Miguel Tepezontes", "San Pedro Nonualco", "Santa María Ostuma", "Santiago Nonualco"],
+      "La Paz Este": ["San Juan Nonualco", "San Rafael Obrajuelo", "Zacatecoluca"],
+      "La Paz Oeste": ["Cuyultitán", "Olocuilta", "San Francisco Chinameca", "San Juan Talpa", "San Luis Talpa", "San Pedro Masahuat", "Tapalhuaca"]
+    },
+    "Cabañas": {
+      "Cabañas Este": ["Villa Dolores", "Guacotecti", "San Isidro", "Sensuntepeque", "Victoria"],
+      "Cabañas Oeste": ["Cinquera", "Ilobasco", "Jutiapa", "Tejutepeque"]
+    },
+    "San Vicente": {
+      "San Vicente Norte": ["Apastepeque", "San Esteban Catarina", "San Ildefonso", "San Lorenzo", "San Sebastián", "Santa Clara", "Santo Domingo"],
+      "San Vicente Sur": ["Guadalupe", "San Cayetano Istepeque", "San Vicente", "Tecoluca", "Tepetitán", "Verapaz"]
+    },
+    "Usulután": {
+      "Usulután Este": ["California", "Concepción Batres", "Ereguayquín", "Jucuarán", "Ozatlán", "San Dionisio", "Santa Elena", "Santa María", "Tecapán", "Usulután"],
+      "Usulután Norte": ["Alegría", "Berlín", "El Triunfo", "Estanzuelas", "Jucuapa", "Mercedes Umaña", "Nueva Granada", "San Buena Ventura", "Santiago de María"],
+      "Usulután Oeste": ["Jiquilisco", "Puerto El Triunfo", "San Agustín", "San Francisco Javier"]
+    },
+    "San Miguel": {
+      "San Miguel Centro": ["Chirilagua", "Comacarán", "Moncagua", "Quelepa", "San Miguel", "Uluazapa"],
+      "San Miguel Norte": ["Carolina", "Chapeltique", "Ciudad Barrios", "Nuevo Edén de San Juan", "San Antonio", "San Gerardo", "San Luis de La Reina", "Sesori"],
+      "San Miguel Oeste": ["Chinameca", "El Tránsito", "Lolotique", "Nueva Guadalupe", "San Jorge", "San Rafael Oriente"]
+    },
+    "Morazán": {
+      "Morazán Norte": ["Arambala", "Cacaopera", "Corinto", "El Rosario", "Joateca", "Jocoaitique", "Meanguera", "Perquín", "San Fernando", "San Isidro", "Torola"],
+      "Morazán Sur": ["Chilanga", "Delicias de Concepción", "El Divisadero", "Gualococti", "Guatajiagua", "Jocoro", "Lolotiquillo", "Osicala", "San Carlos", "San Francisco Gotera", "San Simón", "Sensembra", "Sociedad", "Yamabal", "Yoloaiquín"]
+    },
+    "La Unión": {
+      "La Unión Norte": ["Anamorós", "Bolívar", "Concepción de Oriente", "El Sauce", "Lislique", "Nueva Esparta", "Pasaquina", "Polorós", "San José", "Santa Rosa de Lima"],
+      "La Unión Sur": ["Conchagua", "El Carmen", "Intipucá", "La Unión", "Meanguera del Golfo", "San Alejo", "Yayantique", "Yucuaiquín"]
+    }
+  }
+}

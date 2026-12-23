@@ -24,10 +24,10 @@ insert into organizaciones (id, nombre, tipo) values
  ('10000000-0000-0000-0000-000000000001','PRUEBA San Miguel','municipalidad'),
  ('10000000-0000-0000-0000-000000000002','PRUEBA vencida','ong'),
  ('10000000-0000-0000-0000-000000000003','PRUEBA nacional sin descarga','cooperacion');
-insert into suscripciones (organizacion, departamentos, puede_exportar, inicia, vence) values
- ('10000000-0000-0000-0000-000000000001', array['san-miguel'], true,  current_date - 1, current_date + 30),
- ('10000000-0000-0000-0000-000000000002', null,                true,  current_date - 60, current_date - 1),
- ('10000000-0000-0000-0000-000000000003', null,                false, current_date - 1, current_date + 30);
+insert into suscripciones (organizacion, territorios, puede_exportar, inicia, vence) values
+ ('10000000-0000-0000-0000-000000000001', array['sv.san-miguel'], true,  current_date - 1, current_date + 30),
+ ('10000000-0000-0000-0000-000000000002', array['sv'],         true,  current_date - 60, current_date - 1),
+ ('10000000-0000-0000-0000-000000000003', array['sv'],         false, current_date - 1, current_date + 30);
 update perfiles set rol = 'admin'    where usuario = '00000000-0000-0000-0000-000000000001';
 update perfiles set rol = 'analista' where usuario = '00000000-0000-0000-0000-000000000002';
 update perfiles set rol = 'institucion', organizacion = '10000000-0000-0000-0000-000000000001' where usuario = '00000000-0000-0000-0000-000000000004';
@@ -36,17 +36,17 @@ update perfiles set rol = 'institucion', organizacion = '10000000-0000-0000-0000
 
 -- 1. Colaborador: aporta, ve lo suyo y nada más
 select prueba.como('00000000-0000-0000-0000-000000000003'); set role authenticated;
-insert into aportes (id, nombre, tipo, distrito, punto, precision_gps_m, punto_origen, estado) values
- ('20000000-0000-0000-0000-000000000001','PRUEBA Cancha A','cancha_comunitaria','san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)', 8,'gps','aceptado');
+insert into aportes (id, nombre, tipo, territorio, punto, precision_gps_m, punto_origen, estado) values
+ ('20000000-0000-0000-0000-000000000001','PRUEBA Cancha A','cancha_comunitaria','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)', 8,'gps','aceptado');
 do $$ begin
   assert (select estado = 'recibido' and alertas = '{}' from aportes), 'no puede auto-aceptarse';
   assert (select count(*) from instalaciones) = 0;
 end $$;
-select prueba.espera_error($q$insert into aportes (nombre,tipo,distrito,punto,punto_origen) values ('En Madrid','otro','san-miguel-centro.san-miguel','SRID=4326;POINT(-3.70 40.41)','mapa')$q$, 'aporte_en_rango');
-select prueba.espera_error($q$insert into instalaciones (nombre,tipo,distrito,punto) values ('Directo','otro','san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)')$q$, 'row-level security');
-select prueba.espera_error($q$insert into aportes (autor,nombre,tipo,distrito,punto,punto_origen) values ('00000000-0000-0000-0000-000000000002','Suplantado','otro','san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)','mapa')$q$, 'row-level security');
+select prueba.espera_error($q$insert into aportes (nombre,tipo,territorio,punto,punto_origen) values ('En Madrid','otro','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-3.70 40.41)','mapa')$q$, 'fuera del país');
+select prueba.espera_error($q$insert into instalaciones (nombre,tipo,territorio,punto) values ('Directo','otro','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)')$q$, 'row-level security');
+select prueba.espera_error($q$insert into aportes (autor,nombre,tipo,territorio,punto,punto_origen) values ('00000000-0000-0000-0000-000000000002','Suplantado','otro','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-88.18 13.48)','mapa')$q$, 'row-level security');
 select prueba.espera_error($q$select resolver_aporte('20000000-0000-0000-0000-000000000001','aceptado')$q$, 'Solo el equipo');
-select prueba.espera_error($q$select exportar_capa('instalaciones','csv')$q$, 'descarga');
+select prueba.espera_error($q$select exportar_capa('instalaciones','csv','sv')$q$, 'descarga');
 do $$ begin
   update perfiles set rol = 'admin' where usuario = auth.uid();
   assert (select mi_rol()) = 'colaborador', 'no puede subirse de rol';
@@ -71,41 +71,45 @@ update instalaciones set estado_registro = 'validada' where id = :'inst';
 select prueba.espera_error('insert into levantamientos (espacio,fecha,levantado_por,largo_m,ancho_m) select id, current_date, ''PRUEBA'', 28, 15 from espacios', 'check');
 insert into contactos_instalacion values (:'inst', 'PRUEBA Persona', '0000-0000', null);
 -- Segunda instalación, en otro departamento y con nombre hostil para CSV/KML
-insert into instalaciones (id, nombre, tipo, distrito, punto) values ('50000000-0000-0000-0000-000000000001','=1+1 "X" <b> & Ñ, PRUEBA','estadio','san-salvador-centro.san-salvador','SRID=4326;POINT(-89.2 13.7)');
+insert into instalaciones (id, nombre, tipo, territorio, punto) values ('50000000-0000-0000-0000-000000000001','=1+1 "X" <b> & Ñ, PRUEBA','estadio','sv.san-salvador.san-salvador-centro.san-salvador','SRID=4326;POINT(-89.2 13.7)');
 insert into espacios (id, instalacion, nombre, tipo) values ('30000000-0000-0000-0000-000000000002','50000000-0000-0000-0000-000000000001','PRUEBA Campo','campo_futbol');
 insert into levantamientos (espacio, fecha, levantado_por) values ('30000000-0000-0000-0000-000000000002', current_date, 'PRUEBA');
 update instalaciones set estado_registro = 'validada' where id = '50000000-0000-0000-0000-000000000001';
 do $$ begin
   delete from instalaciones; assert (select count(*) from instalaciones) = 2, 'analista no borra';
-  assert (select pct_accesible is null and espacios_con_dato_acceso = 0 from indicadores_departamento where codigo = 'san-miguel'), 'sin dato no es 0 %';
-  assert (select m2_por_habitante is null from indicadores_departamento where codigo = 'san-miguel'), 'sin tasa si falta territorio';
-  assert (select count(*) from indicadores_deporte where departamento_codigo = 'san-miguel') = 2;
+  assert (select pct_accesible is null and espacios_con_dato_acceso = 0 from indicadores_territorio where codigo = 'sv.san-miguel'), 'sin dato no es 0 %';
+  assert (select m2_por_habitante is null from indicadores_territorio where codigo = 'sv.san-miguel'), 'sin tasa si falta territorio';
+  assert (select count(*) from indicadores_deporte where codigo = 'sv.san-miguel') = 2;
 end $$;
 -- Punto fuera de su distrito, cuando hay límite cargado
 begin;
-update distritos set geom = st_multi(st_makeenvelope(-88.0,13.4,-87.9,13.5,4326)), geom_fuente = 'PRUEBA' where codigo = 'san-miguel-centro.san-miguel';
-select prueba.espera_error(format('update instalaciones set estado_registro = ''validada'' where id = %L', :'inst'), 'punto_fuera_del_distrito');
+insert into limites (territorio, geom, fuente, licencia) values ('sv.san-miguel.san-miguel-centro.san-miguel', st_multi(st_makeenvelope(-88.0,13.4,-87.9,13.5,4326)), 'PRUEBA', 'PRUEBA');
+update instalaciones set estado_registro = 'validada' where id = :'inst';  -- provisional: no impide validar
+insert into aportes (nombre, tipo, territorio, punto, punto_origen) values ('PRUEBA fuera de límite','otro','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-88.30 13.60)','mapa');
+do $$ begin assert (select alertas from aportes where nombre = 'PRUEBA fuera de límite') = array['fuera_del_limite_provisional'], 'el provisional avisa'; end $$;
+update limites set oficial = true;
+select prueba.espera_error(format('update instalaciones set estado_registro = ''validada'' where id = %L', :'inst'), 'punto_fuera_del_territorio');
 rollback;
 -- Departamento completo: ahora sí hay tasa
 begin;
-update distritos set avance = 'completo' where municipio like 'san-miguel-%';
-do $$ begin assert (select m2_por_habitante is not null and instalaciones_por_10mil > 0 from indicadores_departamento where codigo = 'san-miguel'); end $$;
+update territorios set avance = 'completo' where codigo like 'sv.san-miguel.%' and nivel = 3;
+do $$ begin assert (select m2_por_habitante is not null and instalaciones_por_10mil > 0 from indicadores_territorio where codigo = 'sv.san-miguel'); end $$;
 rollback;
 reset role;
 
 -- 3. Institución de San Miguel: solo su territorio, sin datos personales, con descarga
 select prueba.como('00000000-0000-0000-0000-000000000004'); set role authenticated;
 do $$ begin
-  assert (select array_agg(departamento) from capa_instalaciones) = array['San Miguel'], 'solo su departamento';
+  assert (select array_agg(nivel_1) from capa_instalaciones) = array['San Miguel'], 'solo su departamento';
   assert (select count(*) from capa_espacios) = 1;
   assert (select count(*) from contactos_instalacion) = 0, 'sin contactos';
   assert (select count(*) from aportes) = 0, 'sin aportes ajenos';
   assert (select count(*) from suscripciones) = 1, 'solo su suscripción';
-  assert exportar_capa('espacios','geojson')::jsonb #>> '{features,0,properties,departamento}' = 'San Miguel';
-  assert jsonb_array_length(exportar_capa('espacios','geojson')::jsonb -> 'features') = 1;
-  assert exportar_capa('instalaciones','kml') not like '%0000-0000%', 'la exportación no lleva teléfonos';
+  assert exportar_capa('espacios','geojson','sv')::jsonb #>> '{features,0,properties,departamento}' = 'San Miguel';
+  assert jsonb_array_length(exportar_capa('espacios','geojson','sv')::jsonb -> 'features') = 1;
+  assert exportar_capa('instalaciones','kml','sv') not like '%0000-0000%', 'la exportación no lleva teléfonos';
 end $$;
-select prueba.espera_error($q$select exportar_capa('aportes','csv')$q$, 'Capa no disponible');
+select prueba.espera_error($q$select exportar_capa('aportes','csv','sv')$q$, 'Capa no disponible');
 do $$ begin
   update suscripciones set vence = current_date + 9999; assert (select max(vence) from suscripciones) = current_date + 30, 'no se renueva sola';
 end $$;
@@ -113,20 +117,20 @@ reset role;
 -- Vencida: no ve nada. Nacional sin descarga: ve todo, no exporta.
 select prueba.como('00000000-0000-0000-0000-000000000005'); set role authenticated;
 do $$ begin assert (select count(*) from capa_instalaciones) = 0, 'vencida no ve'; end $$;
-select prueba.espera_error($q$select exportar_capa('espacios','kml')$q$, 'no incluye descarga');
+select prueba.espera_error($q$select exportar_capa('espacios','kml','sv')$q$, 'no incluye descarga');
 reset role;
 select prueba.como('00000000-0000-0000-0000-000000000006'); set role authenticated;
 do $$ begin assert (select count(*) from capa_instalaciones) = 2; end $$;
-select prueba.espera_error($q$select exportar_capa('espacios','kml')$q$, 'no incluye descarga');
+select prueba.espera_error($q$select exportar_capa('espacios','kml','sv')$q$, 'no incluye descarga');
 reset role;
 
 -- 4. Público sin cuenta: solo conteos
 select prueba.como(null); set role anon;
-do $$ begin assert (select sum(instalaciones_validadas) from resumen_publico()) = 2; assert (select count(*) from resumen_publico()) = 14; end $$;
+do $$ begin assert (select sum(instalaciones_validadas) from resumen_publico('sv')) = 2; assert (select count(*) from resumen_publico('sv')) = 14; end $$;
 select prueba.espera_error('select * from instalaciones', 'permission denied');
 select prueba.espera_error('select * from capa_espacios', 'permission denied');
 select prueba.espera_error('select * from perfiles', 'permission denied');
-select prueba.espera_error($q$select exportar_capa('espacios','csv')$q$, 'permission denied');
+select prueba.espera_error($q$select exportar_capa('espacios','csv','sv')$q$, 'permission denied');
 reset role;
 
 -- 5. QGIS de escritorio: edita capas, no toca usuarios ni suscripciones
@@ -138,7 +142,7 @@ select prueba.espera_error('select * from perfiles', 'permission denied');
 reset role;
 -- 6. Duplicado e imprecisión se marcan solos
 select prueba.como('00000000-0000-0000-0000-000000000003'); set role authenticated;
-insert into aportes (nombre, tipo, distrito, punto, precision_gps_m, punto_origen) values ('PRUEBA Cancha A bis','otro','san-miguel-centro.san-miguel','SRID=4326;POINT(-88.1802 13.4801)', 120,'gps');
+insert into aportes (nombre, tipo, territorio, punto, precision_gps_m, punto_origen) values ('PRUEBA Cancha A bis','otro','sv.san-miguel.san-miguel-centro.san-miguel','SRID=4326;POINT(-88.1802 13.4801)', 120,'gps');
 do $$ begin assert (select alertas from aportes where nombre like '%bis') = array['gps_impreciso','posible_duplicado']; end $$;
 reset role;
 
@@ -202,5 +206,69 @@ update solicitudes_acceso set estado = 'aprobada', revisado_en = now();
 select prueba.solicitud() from generate_series(1, 4);
 select prueba.espera_error('select prueba.solicitud()', 'limite_diario');
 delete from solicitudes_acceso;
+reset role;
+
+-- 9. Territorio: catálogo completo, jerarquía protegida
+do $$ begin
+  assert (select count(*) from territorios where nivel = 3 and poblacion is not null) = 262, '262 de 262 con población';
+  assert (select bool_and(poblacion_tipo = case nivel when 1 then 'censo' else 'estimada' end) from territorios), 'lo estimado va rotulado';
+  assert not exists (select 1 from territorios p join lateral (select sum(poblacion) as n from territorios h where h.padre = p.codigo) h on true
+                     where h.n is not null and h.n <> p.poblacion), 'cada territorio suma lo que suman sus partes';
+  assert (select count(distinct nombre) from ubicaciones where pais = 'sv') = 262, 'ningún nombre de la lista se repite';
+  assert ruta_territorio('sv.san-miguel.san-miguel-centro.quelepa') = array['San Miguel','San Miguel Centro','Quelepa'];
+end $$;
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,padre,nombre) values ('sv.x.y','sv',2,'sv.x','Huérfano')$q$, 'foreign key');
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,padre,nombre) values ('sv.otro.y','sv',2,'sv.san-miguel','Código que no es la ruta')$q$, 'check constraint');
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,nombre) values ('sv.sin-padre','sv',2,'Sin padre')$q$, 'check constraint');
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,nombre,poblacion) values ('sv.sin-fuente','sv',1,'Sin fuente',10)$q$, 'check constraint');
+select prueba.espera_error($q$insert into suscripciones (organizacion,territorios,inicia,vence) values ('10000000-0000-0000-0000-000000000001',array['sv.san-migel'],current_date,current_date)$q$, 'No existe el territorio');
+
+-- 10. Otro país, FICTICIO y con dos niveles, sin tocar el esquema
+insert into paises values ('zz','PRUEBA País', array['Provincia','Cantón'], st_makeenvelope(10,40,12,42,4326));
+insert into territorios (codigo, pais, nivel, padre, nombre) values ('zz.norte','zz',1,null,'Norte'), ('zz.norte.lago','zz',2,'zz.norte','Lago');
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,padre,nombre) values ('sv.san-miguel.lago','zz',2,'sv.san-miguel','Padre de otro país')$q$, 'constraint');
+select prueba.como('00000000-0000-0000-0000-000000000002'); set role authenticated;
+select prueba.espera_error($q$insert into instalaciones (nombre,tipo,territorio,punto) values ('En la provincia','otro','zz.norte','SRID=4326;POINT(11 41)')$q$, 'Indique el cantón');
+select prueba.espera_error($q$insert into instalaciones (nombre,tipo,territorio,punto) values ('En otro país','otro','zz.norte.lago','SRID=4326;POINT(-88.18 13.48)')$q$, 'fuera del país');
+insert into instalaciones (id,nombre,tipo,territorio,punto) values ('50000000-0000-0000-0000-000000000002','PRUEBA Lago','otro','zz.norte.lago','SRID=4326;POINT(11 41)');
+insert into espacios (id,instalacion,nombre,tipo) values ('30000000-0000-0000-0000-000000000003','50000000-0000-0000-0000-000000000002','PRUEBA Cancha','otro');
+insert into levantamientos (espacio,fecha,levantado_por) values ('30000000-0000-0000-0000-000000000003',current_date,'PRUEBA');
+update instalaciones set estado_registro = 'validada' where id = '50000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert exportar_capa('instalaciones','csv','zz') ~ '^id,nombre,tipo,provincia,cantón,territorio_codigo,', 'columnas con los niveles de ese país';
+  assert exportar_capa('instalaciones','csv','sv') ~ '^id,nombre,tipo,departamento,municipio,distrito,territorio_codigo,';
+  assert exportar_capa('instalaciones','csv','sv') not like '%PRUEBA Lago%', 'un país no se mezcla con otro';
+  assert jsonb_array_length(exportar_capa('espacios','geojson','sv.san-miguel.san-miguel-centro')::jsonb -> 'features') = 1, 'se exporta por cualquier nivel';
+  assert (select array_agg(instalaciones order by nivel) from indicadores_territorio where codigo = any (ancestros('zz.norte.lago'))) = array[1,1]::bigint[];
+  assert (select m2_por_habitante is null from indicadores_territorio where codigo = 'zz.norte'), 'sin población no hay tasa';
+end $$;
+select prueba.espera_error($q$select exportar_capa('espacios','csv','sv.no-existe')$q$, 'No existe el territorio');
+reset role;
+-- La suscripción nacional de El Salvador no abre el otro país; la municipal no abre el resto del departamento
+select prueba.como('00000000-0000-0000-0000-000000000006'); set role authenticated;
+do $$ begin
+  assert (select count(*) from capa_instalaciones) = 2 and not exists (select 1 from capa_instalaciones where territorio_codigo like 'zz.%');
+  assert not exists (select 1 from indicadores_territorio where pais = 'zz') and (select count(*) from indicadores_territorio) = 320;
+end $$;
+reset role;
+update suscripciones set territorios = array['sv.san-miguel.san-miguel-oeste'] where organizacion = '10000000-0000-0000-0000-000000000001';
+select prueba.como('00000000-0000-0000-0000-000000000004'); set role authenticated;
+do $$ begin
+  assert (select count(*) from capa_instalaciones) = 0 and (select count(*) from capa_espacios) = 0, 'la ficha es de otro municipio';
+  assert (select count(*) from indicadores_territorio) = 7, 'su municipio y sus 6 distritos; lo ajeno no sale con ceros';
+  assert (select count(*) from indicadores_deporte) = 0;
+end $$;
+reset role;
+update suscripciones set territorios = array['sv.san-miguel.san-miguel-centro'] where organizacion = '10000000-0000-0000-0000-000000000001';
+select prueba.como('00000000-0000-0000-0000-000000000004'); set role authenticated;
+do $$ begin assert (select count(*) from capa_instalaciones) = 1; end $$;
+reset role;
+set role gis_equipo;
+do $$ begin assert (select count(*) from indicadores_territorio) = 322, 'QGIS del equipo ve todos'; end $$;
+reset role;
+set role anon;
+select prueba.espera_error('select * from indicadores_territorio', 'permission denied');
+do $$ begin assert (select sum(territorios) from resumen_publico('sv')) = 262 and (select count(*) from resumen_publico('zz')) = 1; end $$;
+select prueba.espera_error($q$insert into limites (territorio,geom,fuente,licencia) select 'zz.norte', st_multi(caja), 'x', 'x' from paises where codigo = 'zz'$q$, 'permission denied');
 reset role;
 \echo TODAS LAS PRUEBAS PASARON

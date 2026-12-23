@@ -3,28 +3,22 @@
   python exploracion_inicial.py datos/
 
 Distancia en línea recta, oferta tal como está en OpenStreetMap (incompleta, sobre todo en lo
-rural) y población HRSL sin calibrar al censo. Sirve para decidir el método, no para concluir.
+rural) y población HRSL ajustada al censo por departamento. Sirve para decidir el método, no para concluir.
 """
 import sys
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
-import rasterio
 from scipy.spatial import cKDTree
+
+from comun import cargar_pais, poblacion_ajustada
 
 datos = Path(sys.argv[1] if len(sys.argv) > 1 else "datos")
 gpkg, UTM = datos / "sv_overture.gpkg", 32616
 capa = lambda n: gpd.read_file(gpkg, layer=n)
 
-limites = capa("limites")
-pais = limites[limites["subtype"] == "country"].union_all()
-with rasterio.open(datos / "sv_poblacion_general.tif") as r:
-    a = np.nan_to_num(r.read(1))
-    fc = np.argwhere(a > 0)
-    x, y = rasterio.transform.xy(r.transform, fc[:, 0], fc[:, 1])
-pob = gpd.GeoDataFrame({"hab": a[a > 0]}, geometry=gpd.points_from_xy(x, y), crs=4326)
-pob = pob[pob.within(pais)].to_crs(UTM)
+pob = poblacion_ajustada(datos, cargar_pais("sv"))[0].rename(columns={"general": "hab"}).to_crs(UTM)
 
 dep = capa("deportivos").to_crs(UTM)
 esp = dep[dep["class"].isin(["pitch", "stadium", "track"])]

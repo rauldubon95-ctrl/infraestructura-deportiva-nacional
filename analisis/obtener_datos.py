@@ -23,10 +23,11 @@ import pyarrow.dataset as ds
 import pyarrow.fs as fs
 import shapely
 
+from comun import cargar_pais
+
 VERSION_OVERTURE = "2026-12-16.0"
 RAIZ = f"overturemaps-us-west-2/release/{VERSION_OVERTURE}"
 HRSL = "https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs"
-PAISES = {"SV": (-90.2, 13.0, -87.6, 14.5)}  # agregar un país = agregar su rectángulo
 DEPORTIVAS = ["pitch", "stadium", "track", "sports_centre", "swimming_pool", "recreation_ground", "golf_course", "playground"]
 
 
@@ -57,10 +58,11 @@ def nombre(n):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pais", default="SV", choices=sorted(PAISES))
+    ap.add_argument("--pais", default="SV", help="código ISO de dos letras; necesita analisis/paises/<codigo>.json")
     ap.add_argument("--salida", type=Path, default=Path("datos"))
     a = ap.parse_args()
-    caja, sistema = PAISES[a.pais], s3()
+    a.pais = a.pais.upper()
+    caja, sistema = cargar_pais(a.pais)["caja"], s3()
     a.salida.mkdir(parents=True, exist_ok=True)
     destino = a.salida / f"{a.pais.lower()}_overture.gpkg"
     destino.unlink(missing_ok=True)

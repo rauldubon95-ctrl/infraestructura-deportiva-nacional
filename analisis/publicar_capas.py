@@ -9,7 +9,7 @@ Escribe en public/datos/<pais>/:
   celdas.json            población en cuadrícula con las mismas distancias
   resumen.json           totales y procedencia
 
-Distancias en línea recta. La población no está calibrada al censo. Los límites y los espacios
+Distancias en línea recta. La población se ajusta al censo por territorio de nivel 1. Los límites y los espacios
 derivan de OpenStreetMap: estas capas se publican bajo ODbL, con atribución, y no se mezclan
 con el inventario propio.
 """
@@ -21,9 +21,10 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import rasterio
 from pyproj import Geod
 from scipy.spatial import cKDTree
+
+from comun import cargar_pais, limites_nivel_1, poblacion_ajustada
 
 GEOD = Geod(ellps="WGS84")
 CELDA_M = 500
@@ -65,8 +66,8 @@ def main():
 
     limites = gpd.read_file(gpkg, layer="limites")
     utm = limites.estimate_utm_crs()
-    deptos = limites[limites["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
-    deptos["nombre"] = deptos["nombre"].str.replace("Departamento de ", "", regex=False)
+    catalogo = cargar_pais(pais)
+    deptos = limites_nivel_1(a.datos, catalogo)
     territorio = limites[limites["subtype"] == "country"].union_all()
 
     esp = gpd.read_file(gpkg, layer="deportivos").reset_index(drop=True)
@@ -113,17 +114,8 @@ def main():
     grupos = {"espacio": usable, "futbol": con("futbol"), "baloncesto": con("baloncesto"), "estadio": (esp["class"] == "stadium").to_numpy()}
     arboles = {k: cKDTree(xy[m]) for k, m in grupos.items()}
 
-    def leer(grupo):
-        with rasterio.open(a.datos / f"{pais}_poblacion_{grupo}.tif") as r:
-            return np.nan_to_num(r.read(1)), r.transform
-
-    total, transf = leer("general")
-    joven, _ = leer("youth_15_24")
-    fc = np.argwhere(total > 0)
-    x, y = rasterio.transform.xy(transf, fc[:, 0], fc[:, 1])
-    pts = gpd.GeoDataFrame({"hab": total[total > 0], "jov": joven[total > 0]}, geometry=gpd.points_from_xy(x, y), crs=4326)
-    pts = gpd.sjoin(pts, deptos, predicate="within")
-    pts = pts[~pts.index.duplicated()].rename(columns={"nombre": "depto"})
+    pts, factor = poblacion_ajustada(a.datos, catalogo, ("general", "youth_15_24"))
+    pts = pts.rename(columns={"general": "hab", "youth_15_24": "jov", "nombre": "depto"})
     m = pts.to_crs(utm)
     pts["x"], pts["y"] = m.geometry.x, m.geometry.y
     for k, arbol in arboles.items():
@@ -160,7 +152,7 @@ def main():
                 "pct_mas_2km": round(100 * float(h[d > 2000].sum() / h.sum()), 1),
                 "por_deporte": {k: int(v) for k, v in u.explode("deportes")["deportes"].fillna("sin_dato").value_counts().items()}}
 
-    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "total": medir(pts, esp),
+    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "ajuste_censo": {d: round(v, 3) for d, v in sorted(factor.items())}, "total": medir(pts, esp),
                "clases": {k: int(v) for k, v in esp["class"].value_counts().items()}, "sin_departamento": int(esp["departamento"].isna().sum()),
                "departamentos": {d: medir(pts[pts["depto"] == d], esp[esp["departamento"] == d]) for d in sorted(deptos["nombre"])}}
     escribir(destino / "resumen.json", resumen)

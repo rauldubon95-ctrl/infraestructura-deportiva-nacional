@@ -39,7 +39,7 @@ export default function Metodo() {
         </p>
         <p>
           Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Se dejaron fuera los espacios marcados como privados y los dibujados dos veces.
-          Aquí la población sí se ajusta al censo de 2024, departamento por departamento. Esos totales suman 5,922,921 y el total nacional publicado es 6,029,976; no encontramos la explicación de la diferencia.
+          Horas y jugadores se reemplazarán por lo que se mida en campo.
         </p>
       </section>
       <section>
@@ -67,7 +67,7 @@ export default function Metodo() {
           <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
-          <li>En el mapa y en las cifras por departamento, la población es una estimación sin ajustar: suma 6.50 millones, contra 6.03 del censo de 2024.</li>
+          <li>Cuántas personas hay en cada departamento sale del censo de 2024. Dónde viven dentro de él es una estimación de la cuadrícula HRSL. Los departamentos suman 5,922,921 y el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo.</li>
           <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>
           <li>La distancia mide oportunidad de practicar. No mide cuánta gente practica.</li>
         </ul>

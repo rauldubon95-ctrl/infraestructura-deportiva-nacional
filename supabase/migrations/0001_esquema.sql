@@ -7,37 +7,67 @@ create extension if not exists postgis with schema extensions;
 set search_path = public, extensions;
 
 -- ── Territorio ──────────────────────────────────────────────────────────────
-create table departamentos (
-  codigo            text primary key,
-  nombre            text not null unique,
-  poblacion         integer check (poblacion > 0),
-  poblacion_fuente  text
+-- Sirve para cualquier país con 1 a 3 niveles administrativos: los nombres de los niveles son datos, no tablas.
+create table paises (
+  codigo   text primary key check (codigo ~ '^[a-z]{2}$'),        -- ISO 3166-1, en minúscula
+  nombre   text not null unique,
+  niveles  text[] not null check (cardinality(niveles) between 1 and 3),  -- de mayor a menor
+  -- Rectángulo que envuelve al país: descarta errores gruesos, no reemplaza el cruce con el límite.
+  caja     geometry(Polygon, 4326) not null
 );
 
-create table municipios (
-  codigo        text primary key,
-  departamento  text not null references departamentos,
-  nombre        text not null,
-  unique (departamento, nombre)
-);
-
-create table distritos (
-  codigo            text primary key,
-  codigo_oficial    text unique,
-  municipio         text not null references municipios,
+create table territorios (
+  -- El código es la ruta completa, p. ej. sv.san-miguel.san-miguel-centro.quelepa
+  codigo            text primary key check (codigo ~ '^[a-z]{2}(\.[a-z0-9-]+)+$'),
+  pais              text not null references paises,
+  nivel             smallint not null check (nivel between 1 and 3),
+  padre             text,
+  nivel_padre       smallint generated always as (nivel - 1) stored,
   nombre            text not null,
+  codigo_oficial    text,
   poblacion         integer check (poblacion > 0),
+  poblacion_tipo    text check (poblacion_tipo in ('censo', 'estimada')),
   poblacion_fuente  text,
-  -- Sin esto no se distingue "aquí no hay canchas" de "aquí no hemos llegado".
-  avance            text not null default 'sin_iniciar'
-                    check (avance in ('sin_iniciar', 'en_curso', 'completo')),
-  geom              geometry(MultiPolygon, 4326) check (geom is null or st_isvalid(geom)),
-  geom_fuente       text,
-  unique (municipio, nombre),
-  check (geom is null or geom_fuente is not null)
+  -- Avance del levantamiento, en el último nivel. Sin esto no se distingue "aquí no hay canchas" de "aquí no hemos llegado".
+  avance            text not null default 'sin_iniciar' check (avance in ('sin_iniciar', 'en_curso', 'completo')),
+  unique (codigo, pais, nivel),
+  unique (pais, codigo_oficial),
+  -- El padre es del mismo país y del nivel inmediato superior.
+  foreign key (padre, pais, nivel_padre) references territorios (codigo, pais, nivel),
+  check ((padre is null) = (nivel = 1)),
+  check (starts_with(codigo, coalesce(padre, pais) || '.') and cardinality(string_to_array(codigo, '.')) = nivel + 1),
+  check (num_nulls(poblacion, poblacion_tipo, poblacion_fuente) in (0, 3))
 );
-create index distritos_municipio_idx on distritos (municipio);
-create index distritos_geom_gix on distritos using gist (geom);
+create index territorios_padre_idx on territorios (padre);
+create unique index territorios_nombre_idx on territorios (pais, coalesce(padre, ''), nombre);
+
+-- Límites aparte: tienen otra fuente y otra licencia que el inventario, y no se exportan con él.
+create table limites (
+  territorio  text primary key references territorios,
+  geom        geometry(MultiPolygon, 4326) not null check (st_isvalid(geom)),
+  fuente      text not null,
+  licencia    text not null,
+  oficial     boolean not null default false  -- false = provisional: avisa, pero no impide validar
+);
+create index limites_geom_gix on limites using gist (geom);
+
+-- 'sv.a.b' → {sv, sv.a, sv.a.b}
+create function ancestros(p_codigo text) returns text[] language sql immutable strict set search_path = '' as $$
+  select array_agg(array_to_string(p[1:n], '.') order by n)
+  from (select string_to_array(p_codigo, '.') as p) x, generate_series(1, cardinality(p)) n
+$$;
+
+-- Toda ficha se ubica en el último nivel de su país y dentro del rectángulo que lo envuelve.
+create function validar_ubicacion() returns trigger language plpgsql set search_path = public, extensions as $$
+declare v record;
+begin
+  select t.nivel = cardinality(p.niveles) as ultimo, p.niveles[cardinality(p.niveles)] as nombre, st_covers(p.caja, new.punto) as dentro
+    into v from territorios t join paises p on p.codigo = t.pais where t.codigo = new.territorio;
+  if not found then return new; end if;  -- lo rechaza la llave foránea
+  if not v.ultimo then raise exception 'Indique el %, no un territorio mayor', lower(v.nombre) using errcode = 'check_violation'; end if;
+  if not v.dentro then raise exception 'El punto está fuera del país' using errcode = 'check_violation'; end if;
+  return new;
+end $$;
 
 -- ── Catálogos ───────────────────────────────────────────────────────────────
 create table deportes          (clave text primary key, nombre text not null unique);
@@ -65,7 +95,7 @@ create table instalaciones (
   id               uuid primary key default gen_random_uuid(),
   nombre           text not null check (char_length(nombre) between 3 and 200 and nombre !~ '[[:cntrl:]]'),
   tipo             text not null references tipos_instalacion,
-  distrito         text not null references distritos,
+  territorio       text not null references territorios,
   referencia       text check (char_length(referencia) <= 500 and referencia !~ '[[:cntrl:]]'),
   titularidad      text check (titularidad in ('nacional','municipal','escolar_publica','comunitaria','privada','otra')),
   gestion          text check (gestion in ('gobierno_central','municipalidad','comunidad','federacion','privada','mixta')),
@@ -77,13 +107,11 @@ create table instalaciones (
                    check (estado_registro in ('pendiente','validada','descartada')),
   origen           text not null default 'campo' check (origen in ('campo','aporte','gabinete','migracion')),
   created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  -- Rectángulo que envuelve al país: descarta errores gruesos, no reemplaza el cruce con el distrito.
-  constraint punto_en_rango check (st_x(punto) between -90.2 and -87.6 and st_y(punto) between 13.0 and 14.5)
+  updated_at       timestamptz not null default now()
 );
 create index instalaciones_punto_gix     on instalaciones using gist (punto);
 create index instalaciones_punto_geo_gix on instalaciones using gist ((punto::geography));
-create index instalaciones_distrito_idx  on instalaciones (distrito);
+create index instalaciones_territorio_idx on instalaciones (territorio);
 create index instalaciones_estado_idx    on instalaciones (estado_registro);
 
 -- Datos personales: aparte, para que ninguna capa ni exportación los arrastre.
@@ -165,6 +193,7 @@ begin
   new.updated_at := now();
   return new;
 end $$;
+create trigger instalaciones_ubicacion before insert or update of territorio, punto on instalaciones for each row execute function validar_ubicacion();
 create trigger instalaciones_updated before update on instalaciones for each row execute function tocar_updated_at();
 create trigger espacios_updated      before update on espacios      for each row execute function tocar_updated_at();
 
@@ -178,8 +207,9 @@ language sql stable set search_path = public, extensions as $$
         select 1 from espacios e where e.instalacion = i.id
         and not exists (select 1 from levantamientos l where l.espacio = e.id and not l.es_control))
       then 'espacio_sin_levantamiento' end,
-    case when d.geom is not null and not st_intersects(d.geom, i.punto)
-      then 'punto_fuera_del_distrito' end,
+    -- Solo un límite oficial impide validar; los provisionales no son confiables a esa escala.
+    case when l.oficial and not st_intersects(l.geom, i.punto)
+      then 'punto_fuera_del_territorio' end,
     -- Cinta y polígono deben contar la misma historia (tolerancia: 15 %).
     case when exists (
         select 1 from espacios e
@@ -191,7 +221,7 @@ language sql stable set search_path = public, extensions as $$
           and abs(u.area_medida_m2 - e.area_poligono_m2) > 0.15 * e.area_poligono_m2)
       then 'area_no_coincide' end
   ], null)
-  from instalaciones i join distritos d on d.codigo = i.distrito
+  from instalaciones i left join limites l on l.territorio = i.territorio
   where i.id = p_id
 $$;
 
@@ -206,7 +236,7 @@ begin
   end if;
   return null;
 end $$;
--- AFTER, para que la función lea la fila ya escrita (punto y distrito nuevos incluidos).
+-- AFTER, para que la función lea la fila ya escrita (punto y territorio nuevos incluidos).
 create trigger instalaciones_validar
-  after insert or update of estado_registro, punto, distrito on instalaciones
+  after insert or update of estado_registro, punto, territorio on instalaciones
   for each row when (new.estado_registro = 'validada') execute function exigir_requisitos();

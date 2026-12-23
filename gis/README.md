@@ -13,10 +13,13 @@ Se corre con el Python que trae QGIS (en Windows: *OSGeo4W Shell*, con `python-q
    sslmode=require
    ```
    El usuario debe heredar del rol `gis_equipo`, que edita capas y no ve cuentas ni suscripciones.
-2. Paquete para el teléfono: `python generar_proyecto.py campo --municipio san-miguel-centro --salida paquete`.
+2. Paquete para el teléfono: `python generar_proyecto.py campo --territorio sv.san-miguel.san-miguel-centro --salida paquete`.
+   `--territorio` acepta un país o un territorio de cualquier nivel.
    Copie la carpeta a QField. Azul es medido, naranja es pendiente de medir.
-3. Al volver: `python importar_campo.py paquete/onid_san-miguel-centro.gpkg --simular`, y luego sin `--simular`.
-4. Escritorio: `python generar_proyecto.py oficina --salida oficina`.
+3. Al volver: `python importar_campo.py paquete/onid_sv_san-miguel_san-miguel-centro.gpkg --simular`, y luego sin `--simular`.
+4. Escritorio: `python generar_proyecto.py oficina --territorio sv --salida oficina`.
+
+Los límites en línea cortada son provisionales: orientan, no deciden en qué distrito cae una cancha.
 
 Las fotos quedan registradas por su ruta; subirlas a almacenamiento está pendiente.
 

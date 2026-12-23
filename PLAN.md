@@ -25,7 +25,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
-| 23 dic | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
+| 23 dic ✅ | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
 | 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
@@ -66,7 +66,7 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
 | Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
-| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
+| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados; `analisis/territorio.py` los corrige |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
 
@@ -79,6 +79,9 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
 5. ✅ 23 dic: acceso a `/analisis`, `/revision` y `/solicitudes` activo con la variable `ADMIN_ADMIN` de Vercel. Cada cambio de contraseña pide volver a desplegar.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
+   Al cargarlos con `oficial = true` reemplazan a los provisionales y pasan a impedir que se valide una ficha en el distrito equivocado.
+7. **Conseguir la tabla del censo 2024 por distrito** (BCR/ONEC). Hoy esa población es estimada y falla en los distritos pequeños. Sirve el Excel o PDF oficial, o permitir en la red de
+   las sesiones `es.wikipedia.org` y `diario.elmundo.sv`, donde el buscador indica que aparece. Con el informe oficial se confirmaría también la diferencia de 107,055 personas.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -119,3 +122,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   correo; el responsable escribe a la persona. Las pantallas de aportes y solicitudes comparten `lib/bandeja.ts` y `components/Bandeja.tsx`.
 - **23 dic (acceso), con autorización del responsable.** Publicado `607ad58`: la página lee la contraseña de `ADMIN_ADMIN`. Comprobado en vivo que rechaza una equivocada;
   la entrada con la correcta la prueba el responsable, que es quien la conoce.
+- **23 dic (territorio).** Entregable del día cerrado, solo en la rama; en producción no se tocó nada.
+  El esquema `0001` a `0004` ya no está atado a El Salvador: `paises`, `territorios` y `limites` reemplazan a departamentos, municipios y distritos. Se probó con un país FICTICIO de dos niveles.
+  Una suscripción puede cubrir un país, un departamento, un municipio o un distrito, y siempre se escribe qué cubre: antes, dejarlo vacío daba todo el país.
+  Corregido: los indicadores mostraban ceros en los territorios que la suscripción no cubre, y parecía que no tenían canchas. Ahora no aparecen.
+  Población en 262 de 262 distritos, marcada «estimada»; los 14 departamentos son dato del censo. Límites en 261 de 262, todos provisionales: Sonzacate no está en la fuente.
+  El mapa público también quedó ajustado al censo: pasó de 6,502,585 a 5,922,921 habitantes. Los porcentajes por departamento no cambian; el nacional pasa de 27.7 % a 27.8 %.
+  Verificado: pruebas de la base en verde y 9 reglas aflojadas a propósito, 9 detectadas; ida y vuelta con QGIS; proyecto de escritorio; `presion.py` da los mismos resultados;
+  página en navegador a 390 px y escritorio.

@@ -31,11 +31,11 @@ assert cur.fetchone()[0].endswith("_prueba"), "Esta prueba solo corre contra una
 cur.execute("select count(*) from instalaciones"); antes = cur.fetchone()[0]
 
 tmp = Path(tempfile.mkdtemp())
-subprocess.run([sys.executable, AQUI / "generar_proyecto.py", "campo", "--servicio", a.servicio, "--municipio", "san-miguel-centro", "--salida", tmp],
+subprocess.run([sys.executable, AQUI / "generar_proyecto.py", "campo", "--servicio", a.servicio, "--territorio", "sv.san-miguel.san-miguel-centro", "--salida", tmp],
                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 app = QgsApplication([], False); app.initQgis()
 p = QgsProject.instance()
-assert p.read(str(tmp / "onid_san-miguel-centro.qgz"))
+assert p.read(str(tmp / "onid_sv_san-miguel_san-miguel-centro.qgz"))
 capas = {c.name(): c for c in p.mapLayers().values()}
 assert all(c.isValid() for c in capas.values())
 utm = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:32616"), QgsCoordinateReferenceSystem("EPSG:4326"), p)
@@ -62,8 +62,8 @@ def rect(x, y, largo, ancho):
 
 pt = QgsGeometry.fromPointXY(QgsPointXY(372500, 1491000)); pt.transform(utm)
 _, fallas = agregar("instalaciones", {"tipo": "estadio"}, pt)
-assert set(fallas) == {"nombre", "distrito"}, fallas
-inst, _ = agregar("instalaciones", {"nombre": "FICTICIA de campo", "tipo": "cancha_comunitaria", "distrito": "san-miguel-centro.san-miguel"}, pt)
+assert set(fallas) == {"nombre", "territorio"}, fallas
+inst, _ = agregar("instalaciones", {"nombre": "FICTICIA de campo", "tipo": "cancha_comunitaria", "territorio": "sv.san-miguel.san-miguel-centro.san-miguel"}, pt)
 assert inst and len(inst) == 36
 esp, _ = agregar("espacios", {"instalacion": inst, "nombre": "Cancha 1", "tipo": "multiuso"}, rect(372490, 1490990, 40, 20))
 esp2, _ = agregar("espacios", {"instalacion": inst, "nombre": "Cancha 2", "tipo": "voleibol"}, rect(372540, 1490990, 18, 9))
@@ -84,7 +84,7 @@ if a.imagen:
 
 
 def importar(*extra):
-    return subprocess.run([sys.executable, AQUI / "importar_campo.py", tmp / "onid_san-miguel-centro.gpkg", "--servicio", a.servicio, *extra], capture_output=True, text=True)
+    return subprocess.run([sys.executable, AQUI / "importar_campo.py", tmp / "onid_sv_san-miguel_san-miguel-centro.gpkg", "--servicio", a.servicio, *extra], capture_output=True, text=True)
 
 
 def contar():
@@ -104,7 +104,7 @@ assert abs(poli - 800) < 3 and cinta == 800 and silla is False and agua is None 
 capa = capas["levantamientos"]; capa.startEditing()
 f = QgsVectorLayerUtils.createFeature(capa, QgsGeometry(), {capa.fields().indexOf(k): v for k, v in {"espacio": esp2, "levantado_por": "FICTICIO", "usuarias_semana": 30}.items()})
 capa.addFeature(f); assert capa.commitChanges()
-agregar("instalaciones", {"nombre": "FICTICIA que no debe entrar", "tipo": "otro", "distrito": "san-miguel-centro.san-miguel"}, pt)
+agregar("instalaciones", {"nombre": "FICTICIA que no debe entrar", "tipo": "otro", "territorio": "sv.san-miguel.san-miguel-centro.san-miguel"}, pt)
 n = contar(); r = importar(); assert r.returncode == 1 and contar() == n and "No se guardó nada" in r.stdout, r.stdout
 print(r.stdout.strip())
 print("IDA Y VUELTA CORRECTA")

@@ -6,8 +6,10 @@
 La conexión se da por *servicio* de PostgreSQL (pg_service.conf): el proyecto guarda
 solo el nombre del servicio, nunca usuario ni contraseña.
 
-  python generar_proyecto.py campo   --servicio onid --municipio san-miguel-centro --salida ./paquete
-  python generar_proyecto.py oficina --servicio onid --salida ./oficina
+  python generar_proyecto.py campo   --servicio onid --territorio sv.san-miguel.san-miguel-centro --salida ./paquete
+  python generar_proyecto.py oficina --servicio onid --territorio sv --salida ./oficina
+
+--territorio es un país o un territorio de cualquier nivel. De él salen el sistema de coordenadas y los nombres de los niveles.
 """
 import argparse
 import os
@@ -30,13 +32,12 @@ from qgis.PyQt.QtGui import QColor
 
 gdal.UseExceptions()
 NULO = "{2839923C-8B7D-419E-B84B-CA2FE9B80EC7}"  # marca de NULL en el widget ValueMap de QGIS
-EL_SALVADOR = QgsRectangle(-90.2, 13.0, -87.6, 14.5)
 GRIS = "#bdbdbd"  # sin dato: siempre gris, nunca el extremo bajo de la escala
 ESTADOS = {4: ("4 · Sin daños visibles", "#2166ac"), 3: ("3 · Desgaste menor", "#92c5de"),
            2: ("2 · Uso con riesgo o limitación", "#f4a582"), 1: ("1 · No se puede usar", "#b2182b")}
 
 ETIQUETAS = {
-    "nombre": "Nombre", "tipo": "Tipo", "distrito": "Distrito", "referencia": "Cómo llegar",
+    "nombre": "Nombre", "tipo": "Tipo", "referencia": "Cómo llegar",
     "titularidad": "¿De quién es?", "gestion": "¿Quién la administra?", "acceso": "Acceso",
     "precision_gps_m": "Precisión del GPS (m)", "estado_registro": "Estado de la ficha",
     "instalacion": "Instalación", "anio_construccion": "Año de construcción", "deporte": "Deporte",
@@ -51,7 +52,7 @@ ETIQUETAS = {
     "foto_general": "Foto general", "foto_detalle": "Foto del daño o detalle",
 }
 PESTANAS = {
-    "instalaciones": {"Ficha": ["nombre", "tipo", "distrito", "referencia", "precision_gps_m"],
+    "instalaciones": {"Ficha": ["nombre", "tipo", "territorio", "referencia", "precision_gps_m"],
                       "Gestión": ["titularidad", "gestion", "acceso", "estado_registro"]},
     "espacios": {"Espacio": ["instalacion", "nombre", "tipo", "anio_construccion"]},
     "espacio_deportes": {"Deporte": ["deporte", "principal"]},
@@ -63,7 +64,7 @@ PESTANAS = {
         "Uso": ["horas_uso_semana", "usuarias_semana", "usuarios_semana", "uso_fuente"],
         "Fotos y notas": ["foto_general", "foto_detalle", "observaciones"]},
 }
-OBLIGATORIOS = {"instalaciones": ["id", "nombre", "tipo", "distrito"], "espacios": ["id", "instalacion", "nombre", "tipo"],
+OBLIGATORIOS = {"instalaciones": ["id", "nombre", "tipo", "territorio"], "espacios": ["id", "instalacion", "nombre", "tipo"],
                 "espacio_deportes": ["espacio", "deporte"], "levantamientos": ["id", "espacio", "fecha", "levantado_por"]}
 CATALOGOS = {("instalaciones", "tipo"): "tipos_instalacion", ("espacios", "tipo"): "tipos_espacio",
              ("espacio_deportes", "deporte"): "deportes"}
@@ -88,24 +89,34 @@ def dominios(servicio):
     return salida
 
 
-def crear_geopackage(servicio, municipio, ruta):
-    """Copia al GeoPackage los catálogos y lo ya registrado en el municipio. Las visitas van vacías."""
+def leer_territorio(servicio, codigo):
+    """Nombre, niveles, rectángulo y zona UTM de un país o de un territorio de cualquier nivel."""
     with psycopg2.connect(service=servicio) as con, con.cursor() as cur:
-        cur.execute("select nombre from municipios where codigo = %s", (municipio,))
-        if not cur.fetchone():
-            sys.exit(f"No existe el municipio con código «{municipio}»")
-    del_municipio = f"select codigo from distritos where municipio = '{municipio}'"  # código ya verificado
+        cur.execute("""select coalesce(t.nombre, p.nombre), p.niveles, st_xmin(p.caja), st_ymin(p.caja), st_xmax(p.caja), st_ymax(p.caja)
+                       from paises p left join territorios t on t.codigo = %(c)s where p.codigo = split_part(%(c)s, '.', 1)
+                         and (p.codigo = %(c)s or t.codigo is not null)""", {"c": codigo})
+        r = cur.fetchone()
+    if not r:
+        sys.exit(f"No existe el territorio con código «{codigo}»")
+    x, y = (r[2] + r[4]) / 2, (r[3] + r[5]) / 2
+    return {"nombre": r[0], "niveles": r[1], "caja": QgsRectangle(*r[2:]), "utm": (32600 if y >= 0 else 32700) + int((x + 180) // 6) + 1}
+
+
+def crear_geopackage(servicio, territorio, ruta):
+    """Copia al GeoPackage los catálogos y lo ya registrado en el territorio. Las visitas van vacías."""
+    adentro = f"'{territorio}' = any (ancestros(i.territorio))"  # código ya verificado
     capas = [
         ("tipos_instalacion", "select clave, nombre from tipos_instalacion", None),
         ("tipos_espacio", "select clave, nombre from tipos_espacio", None),
         ("deportes", "select clave, nombre from deportes", None),
-        ("distritos", f"select codigo, nombre, geom from distritos where municipio = '{municipio}'", "MULTIPOLYGON"),
-        ("instalaciones", "select id::text, nombre, tipo, distrito, referencia, titularidad, gestion, acceso, precision_gps_m, "
-                          f"estado_registro, punto from instalaciones where distrito in ({del_municipio}) and estado_registro <> 'descartada'", "POINT"),
+        ("ubicaciones", f"select codigo, nombre from ubicaciones where '{territorio}' = any (ancestros(codigo))", None),
+        ("limites", f"select l.territorio, l.oficial::int as oficial, l.fuente, l.geom from limites l where '{territorio}' = any (ancestros(l.territorio))", "MULTIPOLYGON"),
+        ("instalaciones", "select id::text, nombre, tipo, territorio, referencia, titularidad, gestion, acceso, precision_gps_m, "
+                          f"estado_registro, punto from instalaciones i where {adentro} and estado_registro <> 'descartada'", "POINT"),
         ("espacios", "select e.id::text, e.instalacion::text, e.nombre, e.tipo, e.anio_construccion, e.geom from espacios e "
-                     f"join instalaciones i on i.id = e.instalacion where i.distrito in ({del_municipio}) and i.estado_registro <> 'descartada'", "MULTIPOLYGON"),
+                     f"join instalaciones i on i.id = e.instalacion where {adentro} and i.estado_registro <> 'descartada'", "MULTIPOLYGON"),
         ("espacio_deportes", "select ed.espacio::text, ed.deporte, ed.principal from espacio_deportes ed join espacios e on e.id = ed.espacio "
-                             f"join instalaciones i on i.id = e.instalacion where i.distrito in ({del_municipio})", None),
+                             f"join instalaciones i on i.id = e.instalacion where {adentro} and i.estado_registro <> 'descartada'", None),
         # Sí/No como texto: así "no se registró" no se confunde con "no tiene".
         ("levantamientos", "select id::text, espacio::text, fecha, levantado_por, null::text as es_control, instrumento, largo_m, ancho_m, superficie, "
                            "estado_superficie, iluminacion, cerramiento, null::text as techado, graderia_plazas, null::text as acceso_silla_ruedas, sanitarios, "
@@ -131,11 +142,11 @@ def configurar_formulario(capa, nombre, capas, dom, modo, relaciones):
     for i, campo in enumerate(campos):
         clave = (nombre, campo.name())
         capa.setFieldAlias(i, ETIQUETAS.get(campo.name(), campo.name()))
-        if clave in CATALOGOS or clave == ("instalaciones", "distrito"):
-            cat = capas[CATALOGOS.get(clave, "distritos")]
+        if clave in CATALOGOS or clave == ("instalaciones", "territorio"):
+            cat = capas[CATALOGOS.get(clave, "ubicaciones")]
             capa.setEditorWidgetSetup(i, QgsEditorWidgetSetup("ValueRelation", {
                 "Layer": cat.id(), "LayerName": cat.name(), "LayerSource": cat.publicSource(), "LayerProviderName": cat.providerType(),
-                "Key": "codigo" if cat.name() == "distritos" else "clave", "Value": "nombre", "OrderByValue": True, "AllowNull": False}))
+                "Key": "codigo" if cat.name() == "ubicaciones" else "clave", "Value": "nombre", "OrderByValue": True, "AllowNull": False}))
         elif campo.name() in SI_NO and modo == "campo":
             capa.setEditorWidgetSetup(i, lista(["si", "no"], {"si": "Sí", "no": "No"}))
         elif campo.name() == "estado_superficie":
@@ -230,27 +241,28 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("modo", choices=["campo", "oficina"])
     ap.add_argument("--servicio", default="onid")
-    ap.add_argument("--municipio", help="código del municipio (obligatorio en modo campo)")
+    ap.add_argument("--territorio", required=True, help="código de un país o territorio: sv, sv.san-miguel, …")
     ap.add_argument("--salida", type=Path, required=True)
     a = ap.parse_args()
-    if a.modo == "campo" and not a.municipio:
-        ap.error("el modo campo necesita --municipio")
+    terr = leer_territorio(a.servicio, a.territorio)
+    ETIQUETAS["territorio"] = terr["niveles"][-1]
+    archivo = f"onid_{a.territorio.replace('.', '_')}" if a.modo == "campo" else "onid_oficina"
     a.salida.mkdir(parents=True, exist_ok=True)
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     app = QgsApplication([], False)
     app.initQgis()
     proyecto = QgsProject.instance()
-    proyecto.setCrs(QgsCoordinateReferenceSystem("EPSG:32616"))  # UTM 16N: distancias y áreas en metros
+    proyecto.setCrs(QgsCoordinateReferenceSystem(f"EPSG:{terr['utm']}"))  # UTM: distancias y áreas en metros
     proyecto.setEllipsoid("EPSG:7030")
-    destino = a.salida / (f"onid_{a.municipio}.qgz" if a.modo == "campo" else "onid_oficina.qgz")
-    proyecto.setTitle(f"ONID · {a.modo} · {a.municipio or 'nacional'}")
+    destino = a.salida / f"{archivo}.qgz"
+    proyecto.setTitle(f"ONID · {a.modo} · {terr['nombre']}")
     proyecto.setFileName(str(destino))
-    geometria = {"instalaciones": "punto", "espacios": "geom", "distritos": "geom", "capa_espacios": "geom", "capa_instalaciones": "geom"}
+    geometria = {"instalaciones": "punto", "espacios": "geom", "limites": "geom", "capa_espacios": "geom", "capa_instalaciones": "geom"}
 
     if a.modo == "campo":
-        gpkg = a.salida / f"onid_{a.municipio}.gpkg"
-        crear_geopackage(a.servicio, a.municipio, gpkg)
+        gpkg = a.salida / f"{archivo}.gpkg"
+        crear_geopackage(a.servicio, a.territorio, gpkg)
 
     def abrir(tabla, clave="id", titulo=None):
         if a.modo == "campo":
@@ -258,8 +270,10 @@ def main():
         else:
             uri = QgsDataSourceUri()
             uri.setConnection(a.servicio, "", "", "")
-            uri.setDataSource("public", tabla, geometria.get(tabla), "", clave)
-            uri.setSrid("4326")
+            filtro = {"ubicaciones": "codigo", "limites": "territorio"}.get(tabla)
+            uri.setDataSource("public", tabla, geometria.get(tabla), f"'{a.territorio}' = any (ancestros({filtro}))" if filtro else "", clave)
+            if tabla in geometria:
+                uri.setSrid("4326")
             capa = QgsVectorLayer(uri.uri(False), titulo or tabla, "postgres")
         if not capa.isValid():
             sys.exit(f"No se pudo abrir la capa {tabla}: {capa.error().message()}")
@@ -267,7 +281,7 @@ def main():
         return capa
 
     capas = {t: abrir(t, c) for t, c in (("tipos_instalacion", "clave"), ("tipos_espacio", "clave"), ("deportes", "clave"),
-                                         ("distritos", "codigo"), ("levantamientos", "id"), ("espacio_deportes", "espacio,deporte"),
+                                         ("ubicaciones", "codigo"), ("limites", "territorio"), ("levantamientos", "id"), ("espacio_deportes", "espacio,deporte"),
                                          ("espacios", "id"), ("instalaciones", "id"))}
     relaciones = []
     for ident, titulo, hija, campo, madre in (("rel_espacios", "Espacios", "espacios", "instalacion", "instalaciones"),
@@ -291,7 +305,11 @@ def main():
     etiquetar(capas["instalaciones"], '"nombre"')
     # El área se ve en el mapa mientras se dibuja: sirve para contrastarla con la cinta.
     etiquetar(capas["espacios"], "\"nombre\" || '\\n' || format_number($area, 0) || ' m²'")
-    capas["distritos"].renderer().setSymbol(QgsFillSymbol.createSimple({"style": "no", "outline_color": "#555555", "outline_width": "0.5"}))
+    # Línea cortada: el límite es provisional y no decide dónde cae una cancha.
+    borde = lambda estilo: QgsFillSymbol.createSimple({"style": "no", "outline_color": "#555555", "outline_width": "0.5", "outline_style": estilo})
+    capas["limites"].setRenderer(QgsCategorizedSymbolRenderer('to_int("oficial")', [
+        QgsRendererCategory(1, borde("solid"), "Oficial"), QgsRendererCategory(0, borde("dash"), "Provisional")]))
+    capas["limites"].setReadOnly(True)
 
     arbol = proyecto.layerTreeRoot()
     if a.modo == "campo":
@@ -307,9 +325,9 @@ def main():
         trabajo = arbol.addGroup("Edición")
     for t in ("instalaciones", "espacios", "levantamientos", "espacio_deportes"):
         trabajo.addLayer(capas[t])
-    arbol.addGroup("Territorio").addLayer(capas["distritos"])
+    arbol.addGroup("Territorio").addLayer(capas["limites"])
     catalogos = arbol.addGroup("Catálogos")
-    for t in ("tipos_instalacion", "tipos_espacio", "deportes"):
+    for t in ("ubicaciones", "tipos_instalacion", "tipos_espacio", "deportes"):
         catalogos.addLayer(capas[t]); capas[t].setReadOnly(True)
     if a.modo == "oficina":
         base = QgsRasterLayer("type=xyz&url=https://tile.openstreetmap.org/{z}/{x}/{y}.png&zmax=19&zmin=0", "OpenStreetMap", "wms")
@@ -317,7 +335,7 @@ def main():
         arbol.addLayer(base)
 
     vista_inicial = proyecto.viewSettings()
-    vista_inicial.setDefaultViewExtent(QgsReferencedRectangle(EL_SALVADOR, QgsCoordinateReferenceSystem("EPSG:4326")))
+    vista_inicial.setDefaultViewExtent(QgsReferencedRectangle(terr["caja"], QgsCoordinateReferenceSystem("EPSG:4326")))
     if not proyecto.write(str(destino)):
         sys.exit("No se pudo guardar el proyecto")
     print(f"Listo: {destino}")

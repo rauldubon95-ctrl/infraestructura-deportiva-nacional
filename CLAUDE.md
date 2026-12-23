@@ -18,7 +18,8 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 |---|---|
 | `app/`, `components/`, `lib/` | página web: Next.js, TypeScript estricto, Tailwind v4, Leaflet directo (sin `react-leaflet`) |
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
-| `analisis/` | descarga de datos abiertos y cálculos (Python) |
+| `analisis/` | descarga de datos abiertos y cálculos (Python). `comun.py` tiene lo compartido |
+| `analisis/paises/` | un archivo por país: niveles, territorio, censo y equivalencias de nombres. `territorio.py` genera de ahí la migración `0004`; no editarla a mano |
 | `datos/analisis/sv/` | resultado de `analisis/presion.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/` |
 | `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
@@ -38,6 +39,10 @@ npm run typecheck && npm run lint && npm run build && npm audit
 bash supabase/pruebas/probar.sh
 ```
 Después, abrir la página en navegador a 390 px y en escritorio.
+
+## Territorio
+Un código es la ruta completa: `sv.san-miguel.san-miguel-centro.quelepa`. El primer tramo es el país. Las fichas van siempre en el último nivel y las suscripciones pueden cubrir
+un país o un territorio de cualquier nivel. La población de nivel 1 es del censo; la de distritos es estimada (`poblacion_tipo`). Los límites cargados son provisionales.
 
 ## Convenciones
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.

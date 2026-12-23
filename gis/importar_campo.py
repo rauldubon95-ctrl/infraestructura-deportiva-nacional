@@ -1,7 +1,7 @@
 """Pasa a la base lo levantado en QField.
 
-  python importar_campo.py paquete/onid_san-miguel-centro.gpkg --servicio onid --simular
-  python importar_campo.py paquete/onid_san-miguel-centro.gpkg --servicio onid
+  python importar_campo.py paquete/onid_sv_san-miguel_san-miguel-centro.gpkg --servicio onid --simular
+  python importar_campo.py paquete/onid_sv_san-miguel_san-miguel-centro.gpkg --servicio onid
 
 Todo o nada: con un solo registro erróneo no se guarda ninguno y se listan los errores.
 Lo nuevo entra como «pendiente». Lo que ya existía no se sobrescribe; si difiere, se avisa.
@@ -16,7 +16,7 @@ from osgeo import ogr
 ogr.UseExceptions()
 SI_NO = ("es_control", "techado", "acceso_silla_ruedas", "agua_potable")
 COLUMNAS = {
-    "instalaciones": ["id", "nombre", "tipo", "distrito", "referencia", "titularidad", "gestion", "acceso", "precision_gps_m"],
+    "instalaciones": ["id", "nombre", "tipo", "territorio", "referencia", "titularidad", "gestion", "acceso", "precision_gps_m"],
     "espacios": ["id", "instalacion", "nombre", "tipo", "anio_construccion"],
     "espacio_deportes": ["espacio", "deporte", "principal"],
     "levantamientos": ["id", "espacio", "fecha", "levantado_por", "es_control", "instrumento", "largo_m", "ancho_m", "superficie",

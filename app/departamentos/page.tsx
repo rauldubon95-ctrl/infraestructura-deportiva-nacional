@@ -61,7 +61,7 @@ export default function Departamentos() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-sm text-tenue">Población estimada con HRSL, sin calibrar: suma {entero(t.habitantes)}, y el censo de 2024 reportó 6,029,976. En el análisis de presión sí se ajusta al censo. Límites departamentales provisionales.</p>
+        <p className="mt-2 text-sm text-tenue">Los habitantes son los del censo de 2024 por departamento y suman {entero(t.habitantes)}; el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo. Dentro de cada departamento, la población se ubica con la cuadrícula HRSL. Límites departamentales provisionales.</p>
       </section>
 
       <section>

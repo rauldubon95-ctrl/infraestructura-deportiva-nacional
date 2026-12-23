@@ -19,7 +19,7 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 - `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y las tablas de aportes sin cuenta y de solicitudes de acceso (`0005` y `0006`, aplicadas).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
-- `analisis/`: descarga de datos abiertos y cálculos territoriales.
+- `analisis/`: descarga de datos abiertos y cálculos territoriales. `analisis/paises/` tiene un archivo por país: niveles, territorio, censo y equivalencias de nombres.
 
 ## Comandos
 Página web. El mapa no necesita variables; los aportes y el análisis usan las de [`.env.example`](./.env.example):
@@ -39,11 +39,19 @@ Análisis (requiere GDAL):
 ```bash
 pip install -r analisis/requirements.txt
 python analisis/obtener_datos.py --pais SV --salida analisis/datos
+python analisis/territorio.py analisis/datos --pais SV
 python analisis/exploracion_inicial.py analisis/datos
 python analisis/contraste_limites.py analisis/datos
 python analisis/publicar_capas.py analisis/datos --salida public/datos
 python analisis/presion.py analisis/datos
 ```
 
+`territorio.py` escribe la migración `0004` y, sin versionar, los límites provisionales. En una base con el esquema se cargan así:
+
+```bash
+psql "service=onid" -c "set search_path = public, extensions" -f analisis/datos/sv_limites.sql
+```
+
 Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` y `datos/analisis/` que derivan de OpenStreetMap se comparten bajo
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: HRSL, de Meta y CIESIN (CC BY).
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: HRSL, de Meta y CIESIN (CC BY); proyección 2024 de UNFPA y DIGESTYC,
+vía HDX (CC BY-IGO), modificada; Censo 2024 del BCR.

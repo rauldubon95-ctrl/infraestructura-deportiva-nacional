@@ -10,9 +10,9 @@ Primer cálculo, en línea recta y con lo que hay en OpenStreetMap (`analisis/ex
 
 | Lugar | Habitantes a 5 km | Espacios mapeados | m² por habitante |
 |---|---:|---:|---:|
-| Estadio Mágico González (San Salvador) | 396,370 | 279 | 1.53 |
-| Estadio Ana Mercedes Campos (Sonsonate) | 139,203 | 132 | 2.02 |
-| Garita Palmera (Ahuachapán) | 7,839 | 5 | 3.17 |
+| Estadio Mágico González (San Salvador) | 353,271 | 279 | 1.71 |
+| Estadio Ana Mercedes Campos (Sonsonate) | 127,236 | 132 | 2.21 |
+| Garita Palmera (Ahuachapán) | 7,390 | 5 | 3.36 |
 
 La página da cifras hasta 2 % distintas porque agrupa la población en celdas de 500 metros para que cargue rápido.
 
@@ -45,7 +45,8 @@ duración son supuestos por escenario. Cuando haya levantamiento se reemplazan p
 pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
 
 ### Lo que ya se calcula (`analisis/presion.py`)
-Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaussiano. La población se ajusta por departamento a los totales del censo 2024.
+Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaussiano. La población se ajusta por departamento a los totales del censo 2024,
+con la misma función que usa el mapa público (`analisis/comun.py`).
 
 - **Personas que dependen** de cada espacio: la población se reparte según cercanía y jugadores simultáneos. La suma de los espacios es igual a la
   población con al menos una opción; el programa lo comprueba en cada corrida, junto con un caso resuelto a mano.
@@ -68,8 +69,26 @@ Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaus
 El porcentaje depende mucho del radio. El orden entre departamentos es más estable: su concordancia (Spearman) entre radios va de 0.85 a 1.0.
 Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
 
-**Base censal sin resolver.** Los totales por departamento suman 5,922,921 y el total nacional publicado es 6,029,976. No se encontró la explicación de las
-107,055 personas de diferencia. Se usan los departamentales sin repartir la diferencia.
+**Base censal sin resolver.** Los totales por departamento suman 5,922,921 y el total nacional publicado es 6,029,976: faltan 107,055 personas.
+Explicación probable, **sin confirmar**: población que el censo no ubicó en un departamento. Lo sugieren un [artículo de la revista ECA](https://revistas.uca.edu.sv/index.php/eca/article/download/10394/10725/25949)
+y Wikipedia, que habla de personas privadas de libertad; ambos se vieron solo en resumen del buscador. Se usan los totales departamentales sin repartir la diferencia.
+
+## Población por distrito y límites (`analisis/territorio.py`)
+**Es una estimación, no el dato censal.** La proyección 2024 de UNFPA y DIGESTYC da el peso de cada distrito dentro de su departamento, y el censo da el total:
+
+    distrito = proyección del distrito × censo del departamento ÷ proyección del departamento
+
+- Supone que los pesos de la proyección siguen vigentes. Se reparte sin perder personas: cada departamento suma exactamente lo que dice el censo.
+- **Homónimos.** La tabla trae 8 distritos con nombre repetido puestos en el lugar equivocado. Hay 384 maneras de ubicarlos y solo una cuadra con los totales
+  departamentales de la misma publicación; el programa las prueba todas y se detiene si no queda exactamente una.
+- **Error.** Contra siete cifras del censo que aparecieron en el buscador (fuente secundaria, no es una muestra), seis difieren entre 2 % y 9 %. La séptima, San Isidro
+  Labrador, tiene 586 habitantes y la estimación da 1,292. **En distritos pequeños no sirve para tasas por habitante.**
+- El censo sí publicó población por distrito, pero no se consiguió la tabla. Al guardarla como `analisis/paises/sv_censo.csv` (`codigo,poblacion`) reemplaza a la estimación
+  y el dato pasa a marcarse «censo».
+
+**Límites.** 261 de 262 distritos tienen un límite provisional de Overture; Sonzacate no aparece en la fuente. Se emparejaron por nombre y 21 a mano, por errores de escritura o de
+departamento. Quedan 10 polígonos sin nombre (531 km², el mayor en Sonsonate) que no se asignan. La base los guarda aparte, con su fuente y su licencia: avisan si un punto cae
+fuera, pero solo un límite oficial impide validar una ficha.
 
 ## Derecho a practicar deporte
 La Carta Internacional de la Educación Física, la Actividad Física y el Deporte (UNESCO, revisada en 2015) lo reconoce en su artículo 1. Aquí se miden dos
@@ -100,13 +119,14 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 
 ## Límites que hay que decir siempre
 - **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
-- La cuadrícula de población es un modelo y suma 6.49 millones, contra 6.03 del censo 2024. El análisis de presión la ajusta por departamento; el mapa público todavía no.
+- La cuadrícula de población es un modelo. Sin ajustar suma 6.50 millones; se ajusta por departamento al censo 2024, con factores de 0.78 (Chalatenango) a 1.02 (La Unión).
+  Dentro del departamento, dónde vive la gente sigue siendo una estimación. El ajuste supone que el error es igual en todas las edades.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
   coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
 - El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). El mapa público cuenta ambos y sus metros cuadrados salen inflados un 5.1 %; el análisis de presión quita los exteriores que contienen canchas.
 - La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
-- Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
+- Las tasas por habitante del inventario solo se publican cuando todos los distritos de un territorio están completos.
 
 ## Referencias
 1. Tao et al. (2020), *Int. J. for Equity in Health*. [2SFCA jerárquico](https://scispace.com/papers/hierarchical-two-step-floating-catchment-area-2sfca-method-1bwyi42ar9)

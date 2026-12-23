@@ -20,10 +20,11 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import rasterio
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
+
+from comun import cargar_pais, poblacion_ajustada
 
 RADIOS = (1, 2, 3)  # km
 GRUPOS = {"todos": None, "futbol": {"futbol", "futsal", "futbol_playa"}, "baloncesto": {"baloncesto"}}
@@ -77,7 +78,6 @@ def main():
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--capas", type=Path, default=Path("public/datos"))
-    ap.add_argument("--censo", type=Path, default=Path("lib/censos.ts"))
     ap.add_argument("--salida", type=Path, default=Path("datos/analisis"))
     a = ap.parse_args()
     caso_a_mano()
@@ -85,24 +85,12 @@ def main():
     destino = a.salida / pais
     destino.mkdir(parents=True, exist_ok=True)
 
-    lim = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="limites")
-    utm = lim.estimate_utm_crs()
-    dep = lim[lim["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
-    dep["nombre"] = dep["nombre"].str.replace("Departamento de ", "", regex=False)
-
     # ── Población, ajustada al censo por departamento ───────────────────────
-    with rasterio.open(a.datos / f"{pais}_poblacion_general.tif") as r:
-        z = np.nan_to_num(r.read(1))
-        fc = np.argwhere(z > 0)
-        x, y = rasterio.transform.xy(r.transform, fc[:, 0], fc[:, 1])
-    p = gpd.GeoDataFrame({"hab": z[z > 0]}, geometry=gpd.points_from_xy(x, y), crs=4326)
-    p = gpd.sjoin(p, dep, predicate="within")
-    p = p[~p.index.duplicated()]
-    ts = a.censo.read_text(encoding="utf-8")
-    censo = {k: v["poblacion"] for k, v in json.loads(ts[ts.index("= {", ts.index("const CENSOS_2024")) + 2: ts.rindex("}") + 1]).items()}
-    assert set(censo) == set(dep["nombre"]), "los departamentos del censo y del mapa no coinciden"
-    factor = {d: censo[d] / h for d, h in p.groupby("nombre")["hab"].sum().items()}
-    p["hab"] *= p["nombre"].map(factor)
+    catalogo = cargar_pais(pais)
+    censo = catalogo["censo"]["nivel_1"]
+    p, factor = poblacion_ajustada(a.datos, catalogo)
+    p = p.rename(columns={"general": "hab"})
+    utm = p.estimate_utm_crs()
     m = p.to_crs(utm)
     t = pd.DataFrame({"x": m.geometry.x, "y": m.geometry.y, "hab": p["hab"], "dep": p["nombre"]})
     # Celdas de 100 m con su centro de población: mismo resultado, diez veces menos puntos
