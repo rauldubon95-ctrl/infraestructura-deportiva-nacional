@@ -122,8 +122,28 @@ En línea recta el primer promedio sería 1.6 km. 6,317 personas viven donde no 
 que OpenStreetMap marca así o cuyo nombre empieza con «Estadio». El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
 
 Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve. Las 897 paradas mapeadas en OpenStreetMap son una referencia incompleta.
-El censo aporta la demanda: 790,944 personas trabajan en otro distrito; de las 751,225 que se pudieron ubicar, el recorrido promedio es 23.0 km y la mediana 15.6 km entre
-centros de población.
+
+## Viajes al trabajo, en todo el país
+`analisis/viajes.py` usa el censo: 790,944 personas trabajan en un distrito distinto al suyo. De ellas, 761,894 tienen un destino publicado; las demás van juntas en «otros»:
+trayectos de menos de 10 personas o destinos que el censo no identifica con un distrito. El recorrido promedio es 22.9 km (mediana 15.6) y 29 minutos en carro sin tráfico.
+
+Verlos solo por tamaño engaña: los 8 trayectos con más gente son todos del área metropolitana, y ninguno que toque Chalatenango o Morazán entra entre los 200 mayores. Por eso la
+página muestra primero el **destino con más gente de cada distrito**, que da el mismo lugar a uno de 500 habitantes que a uno de 100,000:
+
+| Destino | Distritos que lo tienen primero | Personas que llegan |
+|---|---:|---:|
+| San Salvador | 82 | 312,178 |
+| San Miguel | 38 | 21,208 |
+| Chalatenango | 21 | 3,222 |
+| San Francisco Gotera | 15 | 3,368 |
+| Santa Ana | 9 | 19,998 |
+
+- El área metropolitana recibe el 64 % de los viajes; el 32 % ni sale de ella ni llega a ella.
+- «Primero» no quiere decir mayoría: en la mitad de los distritos ese destino reúne el 34 % o menos de quienes salen. En 31, el segundo lugar queda a menos de 10 personas.
+- Se mide de centro a centro de población. En 18 distritos el límite abierto no cuadra con el censo (contiene menos de la mitad o más del doble de su gente) y se usa la
+  cabecera. En los demás, los dos puntos están a 1 km de distancia mediana.
+- Los kilómetros son de la ruta más corta y los minutos de la más rápida. Meanguera del Golfo es una isla: sin ruta en carro.
+- El censo dice dónde trabaja la gente, no en qué viaja ni cada cuánto.
 
 ## Tráfico y buses
 `analisis/movilidad.py` usa dos fuentes oficiales. Lo que no cubren queda como «Sin dato».
@@ -135,7 +155,7 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 | En carro y solo donde llega el mapa | Sin tráfico | Hora pico | A quién cubre |
 |---|---:|---:|---|
 | Al estadio más cercano, promedio | 7.3 min | 10.2 min | 61.3 % de la gente de los 14 distritos |
-| Al trabajo en otro distrito metropolitano, promedio | 10.8 min | 19.2 min | 148,457 de 288,691 personas |
+| Al trabajo en otro distrito metropolitano, promedio | 10.5 min | 19.1 min | 148,457 de 288,691 personas |
 
 - Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. Con 10 m la demora media al estadio es 2.4 min; con 30 m, 3.0.
 - Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su

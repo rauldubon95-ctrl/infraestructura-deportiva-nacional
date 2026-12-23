@@ -72,7 +72,7 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
 | Censo 2024 (BCR) | población por distrito, hogares con vehículo, lugar de trabajo | bases públicas; los archivos no indican licencia: se atribuye y conviene confirmarla con el BCR |
 | HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
-| VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades y unidades por ruta después de 2019 |
+| VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades, unidades por ruta después de 2019 y rutas fuera del área metropolitana |
 | OPAMSS, geoportal | calles a 20 km/h en hora pico y ejes con rutas de bus, solo área metropolitana | no indica licencia ni fecha: los trazos **no se copian**; la página los muestra desde su servidor. Conviene pedir permiso escrito |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | solo un enlace para mirar un lugar, sin clave | sus términos restringen guardar y reutilizar su contenido, y no permiten calcar sus imágenes. Para añadir canchas se usa el editor de OpenStreetMap |
@@ -87,7 +87,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 7. **Pedir al VMT**, por acceso a la información pública: unidades por ruta hoy, con el mismo formato que entregó en 2019 (respuesta 207-2019), para saber qué rutas bajaron; y
-   datos del GPS que está instalando en las unidades, cuando existan. En 2019 respondió que no tiene recorridos ni paradas en mapa.
+   datos del GPS que está instalando en las unidades, cuando existan; y **la lista de rutas del resto del país**, que no está entre los 578 documentos revisados en transparencia.gob.sv. El PDF de
+   [tarifas](https://www.vmt.gob.sv/2022/03/tarifas-del-transporte-colectivo/) podría traerla: la página del VMT bloquea descargas automáticas, hay que bajarlo a mano. En 2019 respondió que no tiene recorridos ni paradas en mapa.
 8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
 9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
 
@@ -159,3 +160,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; los
   datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
   Para volver atrás: en Vercel, promover el despliegue de producción de `7c55f0e`, o revertir en `main`.
+- **23 dic (viajes de todo el país y revisión del sitio).** El responsable notó que los viajes solo salían del área metropolitana. Era cierto y era un defecto de presentación: se mostraban los trayectos con más gente,
+  y con Chalatenango o Morazán la lista salía vacía. Ahora `viajes.py` entrega los 3,994 trayectos y la página muestra el destino principal de cada distrito, los de más gente o los de un distrito elegido.
+  Sonzacate y Tamanique, que quedaban sin ubicar o sin ruta, ya entran. El tráfico metropolitano se movió apenas (10.8 a 10.5 min) porque Cuscatancingo quedó mejor ubicado.
+  De paso: la portada muestra el mapa antes que la población y resiste una falla de red; los títulos no brincan; «Cifras» dice que mide en línea recta y qué tan completo está el mapa; leyenda y tabla
+  corregidas para lectores de pantalla y teclado; las tablas que se descargan llevan la atribución. **Sin dato**: rutas de bus y tráfico fuera del área metropolitana. En la rama; no se tocó Supabase ni `main`.

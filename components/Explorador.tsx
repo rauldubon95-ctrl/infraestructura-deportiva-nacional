@@ -4,8 +4,8 @@ import { Crosshair, Download, Ruler, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import {
-  type Analisis, CLASES, DEPORTES, DESTINOS, type Datos, type Espacio, GRUPOS, type Grupo, TRAMOS,
-  analizar, cargarDatos, distancia, entero, grupoDe, metros, superficie, titulo,
+  type Analisis, type Celda, CLASES, DEPORTES, DESTINOS, type Datos, type Espacio, GRUPOS, type Grupo, TRAMOS,
+  analizar, cargarCeldas, cargarDatos, distancia, entero, grupoDe, metros, superficie, titulo,
 } from "@/lib/datos";
 import { aCSV, aGeoJSON, aKML, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
@@ -22,6 +22,7 @@ const boton = "inline-flex min-h-10 items-center gap-2 rounded border border-lin
 
 export default function Explorador() {
   const [datos, setDatos] = useState<Datos | null>(null);
+  const [celdas, setCeldas] = useState<Celda[] | null>(null);
   const [error, setError] = useState("");
   const [grupos, setGrupos] = useState<Grupo[]>(TODOS);
   const [soloEstadios, setSoloEstadios] = useState(false);
@@ -36,6 +37,8 @@ export default function Explorador() {
 
   const cargar = () => { setError(""); cargarDatos().then(setDatos).catch((e: Error) => setError(e.message)); };
   useEffect(() => { cargarDatos().then(setDatos).catch((e: Error) => setError(e.message)); }, []);
+  // Si falla no se avisa todavía: se vuelve a pedir cuando la persona consulte un lugar
+  useEffect(() => { if (datos) cargarCeldas().then(setCeldas).catch(() => {}); }, [datos]);
 
   const visibles = useMemo(
     () => (datos?.espacios ?? []).filter(({ properties: e }) =>
@@ -60,9 +63,13 @@ export default function Explorador() {
     return r.sort((a, b) => Number(!sinTildes(a.nombre).startsWith(q)) - Number(!sinTildes(b.nombre).startsWith(q)) || a.nombre.localeCompare(b.nombre, "es")).slice(0, 8);
   }, [datos, texto]);
 
-  const agregar = (nuevos: { nombre: string; lat: number; lng: number }[], zoom = 12) => {
+  const agregar = async (nuevos: { nombre: string; lat: number; lng: number }[], zoom = 12) => {
     if (!datos || !nuevos.length) return;
-    const hechos = nuevos.map((n) => analizar(datos, n.nombre, n.lat, n.lng));
+    if (!celdas) setAviso("Cargando la población…");
+    const gente = celdas ?? await cargarCeldas().catch(() => null);
+    if (!gente) return setAviso("No se pudo cargar la población. Revise su conexión e inténtelo otra vez.");
+    setCeldas(gente);
+    const hechos = nuevos.map((n) => analizar(datos, gente, n.nombre, n.lat, n.lng));
     const fuera = hechos.find((h) => h.radios[2].habitantes === 0);
     if (fuera) return setAviso("Ese punto está fuera del territorio con datos.");
     setAviso(""); setSeleccion(null); setTexto("");
@@ -111,7 +118,7 @@ export default function Explorador() {
     <main className="flex flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row-reverse">
       <section className="relative isolate h-[52dvh] min-h-72 shrink-0 lg:h-auto lg:flex-1" aria-label="Mapa">
         {datos ? (
-          <Mapa datos={datos} visibles={visibles} destino={destino} seleccion={seleccion} lugar={ultimo} enfoque={enfoque}
+          <Mapa datos={datos} celdas={celdas} visibles={visibles} destino={destino} seleccion={seleccion} lugar={ultimo} enfoque={enfoque}
             midiendo={!!medida} medida={medida ?? []} alElegir={setSeleccion} alTocar={tocar} />
         ) : (
           <div className="grid h-full place-items-center bg-[#e9edea] p-6 text-center">
@@ -133,6 +140,7 @@ export default function Explorador() {
         {destino != null && (
           <div className="absolute bottom-8 left-3 z-[1000] rounded bg-white/95 p-3 text-xs shadow-sm">
             <p className="mb-1 font-semibold">Distancia a {destino === 4 ? "cualquier espacio" : DESTINOS.find((d) => d.indice === destino)!.nombre.toLowerCase()}</p>
+            {!celdas && <p>Cargando la población…</p>}
             {TRAMOS.map((t) => <p key={t.texto} className="flex items-center gap-2"><span className="size-3 border border-black/15" style={{ background: t.color }} />{t.texto}</p>)}
           </div>
         )}

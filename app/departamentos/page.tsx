@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DEPORTES, distancia, entero } from "@/lib/datos";
+import { mapeo, pocoDibujados } from "@/lib/mapeo";
 import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Departamentos" };
@@ -17,17 +18,18 @@ export default function Departamentos() {
           En {filas.filter(([, d]) => d.pct_mas_2km > 50).length} de {filas.length} departamentos, más de la mitad de la gente vive a más de 2 km de un espacio deportivo mapeado
         </h1>
         <p className="max-w-2xl text-tenue">
-          En todo el país es el {t.pct_mas_2km} %. La mitad de la población tiene un espacio a menos de {distancia(t.distancia_mediana_m)} en línea recta,
-          y una de cada diez personas lo tiene a más de {distancia(t.distancia_p90_m)}.
+          Medido en línea recta. En todo el país es el {t.pct_mas_2km} %. La mitad de la población tiene un espacio a menos de {distancia(t.distancia_mediana_m)},
+          y una de cada diez personas lo tiene a más de {distancia(t.distancia_p90_m)}. Por calle siempre es más lejos.
         </p>
         <p className="max-w-2xl rounded bg-aviso-fondo px-4 py-3 text-aviso">
           Lea estas cifras como una hipótesis. Dependen de lo que está dibujado en OpenStreetMap, y lo rural suele estar menos mapeado.
-          Una parte de la brecha puede ser falta de mapa y no falta de canchas.
+          Una parte de la brecha puede ser falta de mapa y no falta de canchas: de {mapeo.referencia} canchas y estadios que conoce otra fuente, {Math.round(mapeo.coinciden["150"].pct)} de
+          cada 100 están dibujados{pocoDibujados.map(([n, d]) => `; en ${n}, solo ${d.dibujados} de ${d.de}`)}.
         </p>
       </section>
 
       <section>
-        <h2 className="mb-4 font-titulo text-2xl font-semibold">Población a más de 2 km de un espacio mapeado</h2>
+        <h2 className="mb-4 font-titulo text-2xl font-semibold">Población a más de 2 km, en línea recta, de un espacio mapeado</h2>
         <ul className="space-y-2">
           {filas.map(([nombre, d]) => (
             <li key={nombre} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm" title={`${nombre}: ${d.pct_mas_2km} % de ${entero(d.habitantes)} habitantes`}>
@@ -43,7 +45,7 @@ export default function Departamentos() {
 
       <section>
         <h2 className="mb-4 font-titulo text-2xl font-semibold">Cifras por departamento</h2>
-        <div className="overflow-x-auto rounded border border-linea bg-white">
+        <div role="region" aria-label="Tabla de cifras por departamento" tabIndex={0} className="overflow-x-auto rounded border border-linea bg-white">
           <table className="w-full min-w-[42rem] text-sm">
             <thead>
               <tr className="border-b border-linea text-left">

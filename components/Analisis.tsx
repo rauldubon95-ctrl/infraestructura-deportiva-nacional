@@ -16,9 +16,11 @@ import Firmeza, { FichaCandidato, PorVerificar } from "./analisis/Patrones";
 import PanelPresion, { FichaAporte, FichaEspacio, RADIOS } from "./analisis/Presion";
 import PanelPunto, { type Escenario } from "./analisis/Punto";
 import PanelTraslado from "./analisis/Traslado";
+import PanelViajes from "./analisis/Viajes";
 import PanelZonas from "./analisis/Zonas";
 import { boton, campo } from "./analisis/comunes";
 import { csv, descargar } from "@/lib/exportar";
+import { type ModoViajes, type Viajes, trazos } from "@/lib/viajes";
 
 const MapaCapas = dynamic(() => import("./analisis/MapaCapas"), { ssr: false });
 
@@ -66,6 +68,9 @@ export default function Analisis() {
   const [celdas, setCeldas] = useState<CeldaValor[]>(NINGUNA);
   const [pintado, setPintado] = useState<{ tema: Tema; celdas: CeldaValor[] }>({ tema: "nada", celdas: NINGUNA });
   const [paradas, setParadas] = useState<Parada[]>(NINGUNA);
+  const [viajes, setViajes] = useState<{ depto: string; datos: Viajes } | null>(null);
+  const [modoViajes, setModoViajes] = useState<ModoViajes>("principal");
+  const [distrito, setDistrito] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [vista, setVista] = useState<Vista>("presion");
   const [tema, setTema] = useState<Tema>(VISTAS.presion.tema);
@@ -120,6 +125,14 @@ export default function Analisis() {
   const quiereParadas = encima.has("paradas") && !paradas.length;
   useEffect(() => { if (quiereParadas) pedir<Parada[]>("/api/analisis/paradas").then(setParadas).catch((e: Error) => setError(e.message)); }, [quiereParadas]);
 
+  const quiereViajes = vista === "traslado" || encima.has("trabajo");
+  useEffect(() => {
+    if (!quiereViajes) return;
+    let vigente = true;
+    pedir<Viajes>(`/api/analisis/viajes${depto ? `?departamento=${encodeURIComponent(depto)}` : ""}`).then((datos) => vigente && setViajes({ depto, datos })).catch((e: Error) => vigente && setError(e.message));
+    return () => { vigente = false; };
+  }, [quiereViajes, depto]);
+
   const fichas = useMemo(() => {
     if (!base || !terr) return NINGUNA;
     return Object.entries(terr.modelo).flatMap(([id, m]): Ficha[] => {
@@ -129,8 +142,9 @@ export default function Analisis() {
   }, [base, terr, deporte, radio]);
   const aportes = useMemo(() => (base?.aportes ?? []).filter((a) => !depto || celdas.some((c) => metros(a.lat, a.lng, c[0], c[1]) < 1000)), [base, depto, celdas]);
   const espacio = fichas.find((f) => f.espacio.id === sel.espacio) ?? null, reporte = aportes.find((a) => a.id === sel.aporte) ?? null;
-  // De todo el país se dibujan los 80 mayores, casi la mitad de los viajes: con más, el mapa es una maraña
-  const flujos = useMemo(() => (terr ? terr.traslado.trabajo.flujos.slice(0, terr.depto ? undefined : 80) : NINGUNA), [terr]);
+  const susViajes = viajes && viajes.depto === terr?.depto ? viajes.datos : null;
+  const flujos = useMemo(() => (susViajes ? trazos(susViajes, terr!.depto, modoViajes, distrito) : NINGUNA), [susViajes, terr, modoViajes, distrito]);
+  const nombreDistrito = distrito != null ? susViajes?.distritos[distrito]?.[0] ?? null : null;
   const cercania = useMemo(() => (sel.punto && !sel.zona ? alrededor(sel.punto, celdas, radio) : null), [sel, celdas, radio]);
   const vecinos = useMemo(() => (reporte ? alrededor(reporte, celdas, radio).gente : 0), [reporte, celdas, radio]);
 
@@ -161,6 +175,15 @@ export default function Analisis() {
     if (e === "satelite") setOpacidad(encima.has(e) ? OPACIDAD : 0.45);
     setEncima((s) => { const n = new Set(s); if (!n.delete(e)) n.add(e); return n; });
   };
+  // Los viajes se leen mejor sin color debajo
+  const verViajes = () => { if (!encima.has("trabajo")) { setTema("nada"); alternar("trabajo"); } };
+  const alElegirDistrito = (k: number | null) => {
+    setDistrito(k);
+    if (k == null || !susViajes) return;
+    verViajes();
+    const [, , lat, lng] = susViajes.distritos[k];
+    setEnfoque({ lat, lng, zoom: 10.5 });
+  };
   const salir = async () => { await fetch("/api/sesion", { method: "DELETE" }); irA("/acceso"); };
   const alElegirZona = (z: Zona) => elegir({ punto: z, zona: z }, z);
   const bajarCandidatos = () => descargar(`por-verificar${terr.depto ? `-${terr.depto}` : ""}.csv`, csv([
@@ -179,16 +202,16 @@ export default function Analisis() {
           <MapaCapas departamentos={base.departamentos} lugares={base.lugares} territorio={terr.depto} tema={pintado.tema} celdas={pintado.celdas} horas={horas} opacidad={opacidad} encima={encima}
             fichas={fichas} aportes={aportes} zonas={zonas} flujos={flujos} paradas={paradas} candidatos={terr.candidatos} radio={radio} centro={sel.punto ?? sel.candidato ?? reporte ?? espacio?.espacio ?? null} ruta={ruta} alcance={alcance} enfoque={enfoque}
             alElegir={(f) => elegir({ espacio: f.espacio.id })} alElegirAporte={(a) => elegir({ aporte: a.id })} alElegirZona={alElegirZona} alElegirCandidato={(c) => elegir({ candidato: c })} alTocar={(p) => elegir({ punto: p })} alFallarOficial={() => setError("El geoportal de la OPAMSS no respondió. Sus capas pueden verse incompletas.")} alFallarSatelite={() => setError("La imagen satelital no cargó completa. El resto del mapa sigue funcionando.")} />
-          <Capas metropolitano={terr.movilidad.amss != null} tema={tema} alTema={pintar} encima={encima} alEncima={alternar} opacidad={opacidad} alOpacidad={setOpacidad} aportes={aportes.length > 0} />
+          <Capas metropolitano={terr.movilidad.amss != null} tema={tema} alTema={pintar} encima={encima} alEncima={alternar} opacidad={opacidad} alOpacidad={setOpacidad} aportes={aportes.length > 0} distrito={nombreDistrito} />
         </section>
 
         <aside ref={panel} className="w-full border-linea bg-white lg:w-[27rem] lg:overflow-y-auto lg:border-r" aria-label="Resultados">
-          <details className="border-b border-linea px-4 py-2 lg:hidden"><summary className="min-h-8 cursor-pointer text-sm font-semibold leading-8">Qué significan los colores</summary><Clave tema={tema} encima={encima} aportes={aportes.length > 0} /></details>
+          <details className="border-b border-linea px-4 py-2 lg:hidden"><summary className="min-h-8 cursor-pointer text-sm font-semibold leading-8">Qué significan los colores</summary><Clave tema={tema} encima={encima} aportes={aportes.length > 0} distrito={nombreDistrito} /></details>
           <nav className="flex border-b border-linea" aria-label="Vistas del análisis">
             {(Object.keys(VISTAS) as Vista[]).map((v) => <button key={v} aria-current={vista === v ? "page" : undefined} onClick={() => abrir(v)} className={`min-h-12 flex-1 border-b-3 px-2 font-medium ${vista === v ? "border-cancha text-cancha" : "border-transparent text-tenue hover:text-cancha"}`}>{VISTAS[v].nombre}</button>)}
           </nav>
           <div className="grid grid-cols-2 gap-3 border-b border-linea p-4 text-sm font-medium">
-            <label>Territorio suscrito<select className={campo} value={depto} onChange={(e) => { setDepto(e.target.value); elegir({}); setEnfoque(null); }}><option value="">Todo el país</option>{base.nombres.map((n) => <option key={n}>{n}</option>)}</select></label>
+            <label>Territorio suscrito<select className={campo} value={depto} onChange={(e) => { setDepto(e.target.value); setDistrito(null); elegir({}); setEnfoque(null); }}><option value="">Todo el país</option>{base.nombres.map((n) => <option key={n}>{n}</option>)}</select></label>
             <label>Deporte<select className={campo} value={deporte} onChange={(e) => setDeporte(e.target.value as Deporte)}>{(Object.keys(DEPORTES_MODELO) as Deporte[]).map((k) => <option key={k} value={k}>{DEPORTES_MODELO[k].nombre}</option>)}</select></label>
             {vista !== "traslado" && <label>Hasta dónde camina la gente<select className={campo} value={radio} onChange={(e) => setRadio(Number(e.target.value))}>{RADIOS.map((n) => <option key={n} value={n}>{n} km por calle</option>)}</select></label>}
             {vista === "presion" && <label>Uso posible: {horas} horas a la semana<input type="range" className="mt-3 w-full accent-cancha" min={HORAS.min} max={HORAS.max} step={7} value={horas} onChange={(e) => setHoras(Number(e.target.value))} /></label>}
@@ -202,7 +225,7 @@ export default function Analisis() {
 
           {vista === "presion" && <PanelPresion firmeza={<Firmeza p={terr.patrones} depto={terr.depto} deporte={deporte} radio={radio} viendo={tema === "patron"} alVer={() => pintar(tema === "patron" ? "presion" : "patron")} />} patrones={terr.patrones} resumen={terr.resumen} depto={terr.depto} deporte={deporte} radio={radio} horas={horas} fichas={fichas} aportes={aportes} conectada={base.conectada} fallo={base.fallo}
             alElegir={(id, p) => elegir({ espacio: id }, p)} alElegirAporte={(id, p) => elegir({ aporte: id }, p)} />}
-          {vista === "traslado" && <PanelTraslado t={terr.traslado} mov={terr.movilidad} tema={tema} encima={encima} alTema={pintar} alEncima={alternar} depto={terr.depto} deporte={deporte} bus={bus} alBus={setBus} viendoTrabajo={encima.has("trabajo")} alVerTrabajo={() => { setTema(encima.has("trabajo") ? "pie" : "nada"); alternar("trabajo"); }} />}
+          {vista === "traslado" && <PanelTraslado t={terr.traslado} mov={terr.movilidad} tema={tema} encima={encima} alTema={pintar} alEncima={alternar} depto={terr.depto} deporte={deporte} bus={bus} alBus={setBus} viajes={<PanelViajes v={susViajes} depto={terr.depto} pctSale={terr.traslado.total.pct_trabaja_en_otro_distrito} modo={modoViajes} alModo={(m) => { setModoViajes(m); verViajes(); }} distrito={distrito} alDistrito={alElegirDistrito} irAlMapa={() => mapa.current?.scrollIntoView({ block: "nearest" })} viendo={encima.has("trabajo")} alVer={() => { if (!encima.has("trabajo")) return verViajes(); alternar("trabajo"); if (tema === "nada") setTema("pie"); }} />} />}
           {vista === "zonas" && <PanelZonas zonas={zonas} lugares={base.lugares} deporte={deporte} radio={radio} depto={terr.depto} sin={terr.resumen.total[deporte][radio].sin_espacio} elegida={sel.zona ?? null} alElegir={alElegirZona} pocoDibujados={Object.entries(terr.patrones.mapeo.departamentos).filter(([, x]) => x.poco_dibujado).map(([n]) => n)} verificar={<PorVerificar candidatos={terr.candidatos} deporte={deporte} alElegir={(c) => elegir({ candidato: c }, c)} alBajar={bajarCandidatos} />} />}
         </aside>
       </div>

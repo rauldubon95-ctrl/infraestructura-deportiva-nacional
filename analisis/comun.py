@@ -19,6 +19,9 @@ JUGADORES = {"futsal": 10, "futbol_playa": 10, "baloncesto": 10, "voleibol": 12,
              "atletismo": 20, "patinaje": 15, "otros": 10, "sin_dato": 10}  # (*) atletismo, patinaje, otros, sin_dato
 PESO_EDIFICIOS, BLOQUE_M = 0.5, 1000  # cuánto se le cree al conteo de edificios frente a la cuadrícula, por bloque de 1 km (contraste_poblacion.py)
 CERRADOS = {"private", "customers", "no"}
+# Los distritos del área metropolitana de San Salvador, según la OPAMSS
+AMSS = {"San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
+        "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]}
 
 
 def escribir(ruta, dato):
@@ -131,6 +134,26 @@ def poblacion(datos: Path, pais: str, dep, utm, censo, capa="general", dato="hab
     factor = (oficial / antes) / (oficial.sum() / antes.sum())
     return c, {"factor_min": round(float(factor.min()), 2), "factor_max": round(float(factor.max()), 2),
                "personas_sin_distrito_en_el_mapa": int(p.loc[sueltas, "hab"].sum())}
+
+
+def centros_distritales(datos: Path, pais: str, dep, utm, censo, c):
+    """Un punto por distrito para medir viajes: el centro de su población. Devuelve (centros, códigos ubicados por la cabecera).
+
+    Si dentro del límite abierto vive menos de la mitad o más del doble de la gente que contó el censo, ese límite no sirve
+    para ubicarlo y se usa el punto de la cabecera. En los demás distritos los dos puntos están a 1 km de distancia mediana.
+    """
+    di = distritos(datos, pais, dep, censo)
+    en = gpd.sjoin(gpd.GeoDataFrame(c[["hab", "x", "y"]], geometry=gpd.points_from_xy(c.x, c.y), crs=utm), di.loc[di["codigo"].notna(), ["codigo", "geometry"]].to_crs(utm), predicate="within")
+    w = en.assign(x=en.x * en.hab, y=en.y * en.hab).groupby("codigo")[["x", "y", "hab"]].sum().reindex(sorted(censo["codigo"]))
+    centros = w[["x", "y"]].div(w.hab, axis=0)
+    malos = centros.index[~(w.hab / censo.set_index("codigo")["habitantes"]).reindex(centros.index).between(0.5, 2)]
+    p = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="lugares_poblados")
+    p = gpd.sjoin(p[p["class"].isin(["city", "town", "village"])], dep.rename(columns={"nombre": "dep_mapa"}), predicate="within").to_crs(utm).sort_values(["class", "id"])
+    for f in censo[censo["codigo"].isin(malos)].itertuples():
+        q = p[(p["dep_mapa"].map(norma) == norma(f.departamento)) & (p["nombre"].map(norma) == norma(f.distrito))]
+        assert len(q), f"no hay cabecera en el mapa para {f.distrito}, {f.departamento}"
+        centros.loc[f.codigo] = q.geometry.iloc[0].x, q.geometry.iloc[0].y
+    return centros, list(malos)
 
 
 def cuadricula(c, utm, nombres):

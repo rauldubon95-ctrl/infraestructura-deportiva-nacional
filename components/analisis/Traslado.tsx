@@ -1,22 +1,22 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState } from "react";
-import { distancia, entero } from "@/lib/datos";
-import { csv, descargar } from "@/lib/exportar";
-import { type Deporte, aprox } from "@/lib/presion";
+import { type ReactNode, useState } from "react";
+import { distancia } from "@/lib/datos";
+import { FUENTE, csv, descargar } from "@/lib/exportar";
+import type { Deporte } from "@/lib/presion";
 import type { Encima, Tema } from "@/lib/capas";
-import { type Flujo, type MedidaTraslado, type Movilidad, type ResumenTraslado, duracion, minutosAPie, minutosEnBus } from "@/lib/traslado";
+import { type MedidaTraslado, type Movilidad, type ResumenTraslado, duracion, minutosAPie, minutosEnBus } from "@/lib/traslado";
 import { type Escenario, EscenarioBus } from "./Punto";
 import { Buses, Rutas, Trafico } from "./Movilidad";
 import { Cifra, Opciones, boton } from "./comunes";
 
 type Orden = "pie" | "estadio" | "vehiculo";
-type Props = { t: ResumenTraslado; mov: Movilidad; tema: Tema; encima: ReadonlySet<Encima>; alTema: (t: Tema) => void; alEncima: (e: Encima) => void; depto: string; deporte: Deporte; bus: Escenario; alBus: (b: Escenario) => void; viendoTrabajo: boolean; alVerTrabajo: () => void };
+type Props = { t: ResumenTraslado; mov: Movilidad; tema: Tema; encima: ReadonlySet<Encima>; alTema: (t: Tema) => void; alEncima: (e: Encima) => void; depto: string; deporte: Deporte; bus: Escenario; alBus: (b: Escenario) => void; viajes: ReactNode };
 const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
 /** Promedios de recorrido por territorio. En todo el país compara departamentos o municipios; en uno, sus municipios. */
-export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, depto, deporte, bus, alBus, viendoTrabajo, alVerTrabajo }: Props) {
+export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, depto, deporte, bus, alBus, viajes }: Props) {
   const [nivel, setNivel] = useState<"departamentos" | "municipios">("departamentos");
   const [orden, setOrden] = useState<Orden>("pie");
   const [medio, setMedio] = useState<"carro" | "bus">("carro");
@@ -27,8 +27,8 @@ export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, 
     .sort((a, b) => valor(b[2]) - valor(a[2]));
   const alEstadio = (x: MedidaTraslado) => duracion(medio === "carro" ? x["estadio-min"].media : minutosEnBus(x["estadio-m"].media, bus.kmh, bus.espera));
   const bajar = () => descargar(`traslado-${ver}-${deporte}${depto ? `-${depto}` : ""}.csv`, csv([
-    ["territorio", "departamento", "habitantes_censo_2024", "a_pie_promedio_m", "a_pie_mediana_m", "a_pie_percentil_90_m", "linea_recta_promedio_m", "pct_a_mas_de_2_km", "estadio_promedio_m", "estadio_carro_sin_trafico_min", "pct_hogares_sin_carro_ni_moto", "pct_rural", "camina_con_mucha_dificultad"],
-    ...filas.map(([n, d, x]) => { const p = x[`pie-${deporte}`]; return [n, d, x.habitantes, p.media, p.mediana, p.p90, p.recta_media, p.pct_mas_2km, x["estadio-m"].media, x["estadio-min"].media, x.pct_hogares_sin_vehiculo, x.pct_rural, x.camina_con_mucha_dificultad]; }),
+    ["territorio", "departamento", "habitantes_censo_2024", "a_pie_promedio_m", "a_pie_mediana_m", "a_pie_percentil_90_m", "linea_recta_promedio_m", "pct_a_mas_de_2_km", "estadio_promedio_m", "estadio_carro_sin_trafico_min", "pct_hogares_sin_carro_ni_moto", "pct_rural", "camina_con_mucha_dificultad", "fuente"],
+    ...filas.map(([n, d, x]) => { const p = x[`pie-${deporte}`]; return [n, d, x.habitantes, p.media, p.mediana, p.p90, p.recta_media, p.pct_mas_2km, x["estadio-m"].media, x["estadio-min"].media, x.pct_hogares_sin_vehiculo, x.pct_rural, x.camina_con_mucha_dificultad, FUENTE]; }),
   ]), "text/csv;charset=utf-8");
 
   const columna = (id: Orden, texto: string) => (
@@ -65,7 +65,7 @@ export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, 
         <button className={boton} onClick={bajar}><Download size={16} aria-hidden />Descargar la tabla en CSV</button>
       </section>
 
-      <Trabajo t={t} depto={depto} viendo={viendoTrabajo} alVer={alVerTrabajo} />
+      {viajes}
 
       {mov.amss && <Trafico a={mov.amss} tema={tema} encima={encima} alTema={alTema} alEncima={alEncima} />}
       {mov.amss && <Rutas r={mov.amss.rutas} />}
@@ -76,23 +76,10 @@ export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, 
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Recorrido y paradas de cada ruta.</strong> En 2019 el VMT respondió por escrito que no tenía ese registro en mapa (<a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306" target="_blank" rel="noreferrer">resolución 207-2019</a>).</li>
           <li><strong>Velocidad y demora medidas.</strong> En marzo de 2026 el VMT respondió que las direcciones consultadas no tienen ese dato y que está instalando GPS en las unidades (<a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336" target="_blank" rel="noreferrer">respuesta 10-2026</a>).</li>
-          <li><strong>Frecuencias fuera del área metropolitana.</strong> Por eso los minutos en bus son un escenario que usted ajusta.</li>
+          <li><strong>Rutas de bus fuera del área metropolitana.</strong> El VMT publica cuántos permisos hay por departamento, pero no encontramos la lista de rutas ni cada cuánto pasan. Por eso los minutos en bus son un escenario que usted ajusta.</li>
           <li><strong>Unidades por ruta después de 2019,</strong> para saber cuáles perdieron servicio.</li>
         </ul>
       </section>
     </>
-  );
-}
-
-function Trabajo({ t, depto, viendo, alVer }: { t: ResumenTraslado; depto: string; viendo: boolean; alVer: () => void }) {
-  const w = t.trabajo, ruta = (f: Flujo) => `${f.origen} → ${f.destino}`;
-  return (
-    <section className="space-y-3 border-b border-linea p-4 text-sm">
-      <h2 className="font-titulo text-xl font-semibold">Hacia dónde viaja la gente a trabajar</h2>
-      <p>{depto ? `El ${t.total.pct_trabaja_en_otro_distrito.toFixed(1)} % de las personas ocupadas de ${depto} trabaja en otro distrito.` : `${entero(w.personas)} personas trabajan en un distrito distinto al suyo: el ${t.total.pct_trabaja_en_otro_distrito.toFixed(1)} % de las ocupadas. Recorren en promedio ${w.km_medio.toFixed(1)} km de ida.`} Es lo más cercano a un mapa de demanda de transporte que hay con datos oficiales.</p>
-      <ul>{w.flujos.slice(0, 8).map((f) => <li key={ruta(f)} className="flex justify-between gap-3 border-t border-linea py-1.5"><span>{ruta(f)}<span className="block text-xs text-tenue">{f.km.toFixed(1)} km por calle</span></span><strong className="tabular-nums">{entero(f.personas)}</strong></li>)}</ul>
-      <button className={boton} aria-pressed={viendo} onClick={alVer}>{viendo ? "Quitar del mapa" : "Ver en el mapa"}</button>
-      <p className="text-xs text-tenue">Censo 2024. Distancia entre los centros de población de cada distrito, con {aprox(w.con_distancia)} personas cuyo origen y destino se pudieron ubicar.</p>
-    </section>
   );
 }

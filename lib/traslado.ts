@@ -20,13 +20,11 @@ export type Zona = { lat: number; lng: number; gana: number; pct: number; munici
   gente_dudosa: boolean;
   /** De las 9 formas de calcular (3 radios × 3 grupos de gente), en cuántas sale una zona a 2 km o menos de esta */
   coinciden: number };
-export type Flujo = { origen: string; destino: string; dep_origen: string; dep_destino: string; personas: number; km: number; de: [number, number]; a: [number, number] };
 export type ResumenTraslado = {
   estadios: number; vias_km: number; total: MedidaTraslado; departamentos: Record<string, MedidaTraslado>;
   municipios: Record<string, MedidaTraslado & { nombre: string; departamento: string }>;
   /** deporte → km → «pais» o departamento */
   zonas: Record<Deporte, Record<string, Record<string, Zona[]>>>;
-  trabajo: { personas: number; con_distancia: number; km_medio: number; km_mediana: number; flujos: Flujo[] };
 };
 type Medida = { media: number; p90: number };
 type Ejes = Record<"cualquiera" | "20 rutas o más", number>;

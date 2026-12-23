@@ -13,6 +13,9 @@ const celda = (v: unknown) => {
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
+/** Para la última columna de las tablas calculadas: la licencia ODbL pide que la atribución viaje con el dato */
+export const FUENTE = "Censo 2024 (BCR); © colaboradores de OpenStreetMap, licencia ODbL";
+
 /** Tabla a CSV, con marca BOM para que Excel respete las tildes */
 export const csv = (filas: unknown[][]) => "\ufeff" + filas.map((f) => f.map(celda).join(",")).join("\r\n");
 
@@ -24,10 +27,10 @@ export function aGeoJSON(es: Entidad[]) {
 
 export function aCSV(es: Entidad[]) {
   return csv([
-    ["id", "nombre", "clase", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng"],
+    ["id", "nombre", "clase", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng", "fuente"],
     ...es.map((e) => {
       const p = e.properties;
-      return [p.id, p.nombre, CLASES[p.clase], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng];
+      return [p.id, p.nombre, CLASES[p.clase], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng, LICENCIA];
     }),
   ]);
 }

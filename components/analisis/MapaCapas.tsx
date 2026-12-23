@@ -8,12 +8,13 @@ import { type Lugar, entero } from "@/lib/datos";
 import type { Candidato } from "@/lib/patrones";
 import { type Punto, capaHexagonos, capaOpamss, capaSatelital, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 import { type CeldaValor, type Ficha, aprox } from "@/lib/presion";
-import { type Alcance, COLORES_ALCANCE, type Flujo, type Parada, type Zona } from "@/lib/traslado";
+import { COLORES_VIAJE, type Trazo } from "@/lib/viajes";
+import { type Alcance, COLORES_ALCANCE, type Parada, type Zona } from "@/lib/traslado";
 
 type Props = {
   departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; territorio: string;
   tema: Tema; celdas: CeldaValor[]; horas: number; opacidad: number; encima: ReadonlySet<Encima>;
-  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Flujo[]; paradas: Parada[]; candidatos: Candidato[]; radio: number;
+  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Trazo[]; paradas: Parada[]; candidatos: Candidato[]; radio: number;
   centro: Punto | null; ruta: [number, number][] | null; alcance: Alcance | null; enfoque: (Punto & { zoom?: number }) | null;
   alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
 };
@@ -86,8 +87,13 @@ export default function MapaCapas(props: Props) {
     if (!verTrabajo) return;
     const g = L.layerGroup().addTo(mapa.current!);
     // Los grandes al final, para que queden encima
-    for (const f of [...flujos].reverse()) L.polyline(curva(f.de, f.a), { color: "#b5460f", weight: Math.max(1.2, Math.sqrt(f.personas) / 17), opacity: 0.6, lineCap: "round" })
-      .bindTooltip(`${f.origen} → ${f.destino}: ${entero(f.personas)} personas, ${f.km.toFixed(1)} km por calle`, { sticky: true, className: "lectura", opacity: 1 }).addTo(g);
+    for (const f of [...flujos].reverse()) L.polyline(curva(f.de, f.a), { color: COLORES_VIAJE[f.llega ? "llega" : "sale"], weight: Math.max(1.2, Math.sqrt(f.personas) / 17), opacity: 0.6, lineCap: "round" })
+      .bindTooltip(f.texto, { sticky: true, className: "lectura", opacity: 1 }).addTo(g);
+    // Una línea no dice hacia dónde va: el círculo marca la llegada y crece con la gente que recibe de los viajes dibujados
+    const llegadas = new Map<string, Trazo>();
+    for (const f of flujos) { const k = f.a.join(), x = llegadas.get(k); llegadas.set(k, x ? { ...x, personas: x.personas + f.personas } : f); }
+    for (const f of llegadas.values()) L.circleMarker(f.a, { radius: Math.max(3, Math.min(16, Math.sqrt(f.personas) / 25)), color: "#ffffff", weight: 1.5, fillColor: COLORES_VIAJE[f.llega ? "llega" : "sale"], fillOpacity: 1 })
+      .bindTooltip(`${f.destino}: llegan ${entero(f.personas)} personas en los viajes dibujados`, { className: "lectura", opacity: 1 }).addTo(g);
     return () => { g.remove(); };
   }, [verTrabajo, flujos]);
 

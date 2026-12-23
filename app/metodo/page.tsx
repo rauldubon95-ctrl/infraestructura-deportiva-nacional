@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mapeo } from "@/lib/mapeo";
 
 export const metadata: Metadata = { title: "Método" };
 
@@ -13,6 +14,9 @@ const FUENTES = [
   ["Rutas de bus: frecuencia de 2026", "Viceministerio de Transporte, respuesta 10-2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336"],
   ["Autobuses y microbuses inscritos", "Viceministerio de Transporte, padrón del 16 de abril de 2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU1MDg3&inst=655087"],
   ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
+  ["Edificios, para ubicar mejor a la población", "OpenStreetMap, Google y Microsoft, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Lugares deportivos por verificar", "Overture Maps, tema Places", "según su proveedor", "https://docs.overturemaps.org/attribution/"],
+  ["Imagen satelital de 2016", "EOxCloudless, de EOX, con datos Copernicus Sentinel modificados", "CC BY 4.0", "https://cloudless.eox.at/documentation/license"],
 ] as const;
 
 export default function Metodo() {
@@ -98,7 +102,7 @@ export default function Metodo() {
       <section>
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
-          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. De 168 canchas y estadios que conoce otra fuente, el 66 % está dibujado. Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. De {mapeo.referencia} canchas y estadios que conoce otra fuente, el {Math.round(mapeo.coinciden["150"].pct)} % está dibujado. Un vacío en el mapa no prueba que falte una cancha.</li>
           <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>

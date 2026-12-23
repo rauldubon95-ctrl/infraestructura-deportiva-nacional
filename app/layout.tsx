@@ -4,7 +4,8 @@ import Link from "next/link";
 import "./globals.css";
 
 const texto = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--fuente-texto" });
-const titulo = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--fuente-titulo" });
+// «optional»: si la letra de los títulos llega tarde no se cambia, porque al cambiar se corre toda la página
+const titulo = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--fuente-titulo", display: "optional" });
 
 export const metadata: Metadata = {
   title: { default: "ONID · Infraestructura deportiva", template: "%s · ONID" },

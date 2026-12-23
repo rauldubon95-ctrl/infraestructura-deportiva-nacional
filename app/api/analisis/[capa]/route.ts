@@ -4,6 +4,7 @@ import type { Candidato, Patrones } from "@/lib/patrones";
 import type { EspacioPresion, ResumenPresion } from "@/lib/presion";
 import { haySesion } from "@/lib/sesion";
 import type { Movilidad, Parada, ResumenTraslado } from "@/lib/traslado";
+import type { Viajes } from "@/lib/viajes";
 
 type Celdas = { columnas: string[]; departamentos: string[]; filas: (number | null)[][] };
 
@@ -26,7 +27,6 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
     return responder({
       ...t, total: t.departamentos[depto], departamentos: { [depto]: t.departamentos[depto] }, municipios: suyos(t.municipios),
       zonas: Object.fromEntries(Object.entries(t.zonas).map(([g, z]) => [g, Object.fromEntries(Object.entries(z).map(([km, l]) => [km, { [depto]: l[depto] ?? [] }]))])),
-      trabajo: { ...t.trabajo, flujos: t.trabajo.flujos.filter((f) => f.dep_origen === depto || f.dep_destino === depto) },
     });
   }
   if (capa === "movilidad") {
@@ -37,6 +37,13 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
       padron: { [depto]: m.padron[depto] },
       amss: propio ? { ...m.amss, total: propio, departamentos: { [depto]: propio }, municipios: suyos(m.amss.municipios), trabajo: m.amss.trabajo.filter((f) => f.dep_origen === depto || f.dep_destino === depto) } : null,
     });
+  }
+  if (capa === "viajes") {
+    const v = await leerCapa<Viajes>("viajes");
+    if (!depto) return responder(v);
+    const suyo = (k: number | string) => v.distritos[k][1] === depto, flujos = v.flujos.filter(([o, d]) => suyo(o) || suyo(d)), tocan = new Set(flujos.flatMap(([o, d]) => [String(o), String(d)]));
+    // De un distrito ajeno solo va lo necesario para dibujar el trayecto, no sus cifras
+    return responder({ flujos, distritos: Object.fromEntries(Object.entries(v.distritos).filter(([k]) => suyo(k) || tocan.has(k)).map(([k, x]) => [k, suyo(k) ? x : [x[0], x[1], x[2], x[3], null, null, x[6]]])) });
   }
   if (capa === "patrones") {
     const p = await leerCapa<Patrones>("patrones");

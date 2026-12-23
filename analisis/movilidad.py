@@ -22,12 +22,10 @@ import pandas as pd
 import shapely
 from scipy.sparse.csgraph import dijkstra
 
-from comun import cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, estadios, leer_censo, oferta, poblacion
+from comun import AMSS, centros_distritales, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, estadios, leer_censo, oferta, poblacion
 from red import A_PIE_KMH, CLASES, IDA, VUELTA, cargar
 
 PICO_KMH = 20
-AMSS = {"San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
-        "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]}
 JUNTO_M, ANGULO = 20, 30  # un tramo es la misma calle que la del mapa de la OPAMSS si está pegado a ella y lleva su rumbo
 EJE_M = 60                # los ejes vienen dibujados a grandes trazos
 CAMINATA_M = 500
@@ -94,6 +92,7 @@ def main():
     di = distritos(a.datos, pais, dep, censo)
     codigos = {f.codigo: f for f in censo.itertuples() if f.distrito in AMSS.get(f.departamento, [])}
     assert len(codigos) == 14 and set(codigos) <= set(di["codigo"].dropna()), "faltan distritos metropolitanos en el mapa"
+    distritales, _ = centros_distritales(a.datos, pais, dep, utm, censo, c)
     di = di[di["codigo"].isin(codigos)].to_crs(utm)
     zona = di.union_all()
     dentro = shapely.contains_xy(zona, c.x, c.y)
@@ -150,9 +149,8 @@ def main():
     # ── Viajes al trabajo entre los distritos metropolitanos ────────────────
     f = pd.read_csv(a.censo / f"{pais}_trabajo.csv", dtype={"origen": str, "destino": str})
     f = f[f["origen"].isin(codigos) & f["destino"].isin(codigos)]
-    en = gpd.sjoin(gpd.GeoDataFrame(c[["hab", "x", "y"]], geometry=gpd.points_from_xy(c.x, c.y), crs=utm), di[["codigo", "geometry"]], predicate="within")
-    w = en.assign(x=en.x * en.hab, y=en.y * en.hab).groupby("codigo")[["x", "y", "hab"]].sum()
-    centro = np.c_[w.x / w.hab, w.y / w.hab]
+    w = distritales.loc[sorted(codigos)]
+    centro = w.to_numpy()
     llega = shapely.dwithin(shapely.points(centro), calles.union_all(), CUBRE_M)
     amss["trabajo_sin_dato"] = sorted(codigos[k].distrito for k in w.index[~llega])
     w, centros = w[llega], red.enganchar(centro[llega], "carro")[0]

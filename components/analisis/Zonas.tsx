@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { type Lugar, entero, metros } from "@/lib/datos";
-import { csv, descargar } from "@/lib/exportar";
+import { FUENTE, csv, descargar } from "@/lib/exportar";
 import { DEPORTES_MODELO, type Deporte, aprox } from "@/lib/presion";
 import type { Zona } from "@/lib/traslado";
 import { boton } from "./comunes";
@@ -17,8 +17,8 @@ export default function PanelZonas({ zonas, lugares, deporte, radio, depto, sin,
   const m = DEPORTES_MODELO[deporte], suma = zonas.reduce((s, z) => s + z.gana, 0);
   const nombres = useMemo(() => zonas.map((z) => junto(z, lugares)), [zonas, lugares]);
   const bajar = () => descargar(`zonas-${deporte}-${radio}km${depto ? `-${depto}` : ""}.csv`, csv([
-    ["orden", "municipio", "departamento", "poblado_cercano", "lat", "lng", "personas_que_ganarian_un_espacio", "espacios_privados_cerca", "lugares_por_verificar_cerca", "formas_de_calcular_que_coinciden_de_9", "poblacion_por_confirmar"],
-    ...zonas.map((z, i) => [i + 1, z.municipio, z.departamento, nombres[i], z.lat, z.lng, z.gana, z.privados_cerca, z.por_verificar_cerca, z.coinciden, z.gente_dudosa ? "sí" : "no"]),
+    ["orden", "municipio", "departamento", "poblado_cercano", "lat", "lng", "personas_que_ganarian_un_espacio", "espacios_privados_cerca", "lugares_por_verificar_cerca", "formas_de_calcular_que_coinciden_de_9", "poblacion_por_confirmar", "fuente"],
+    ...zonas.map((z, i) => [i + 1, z.municipio, z.departamento, nombres[i], z.lat, z.lng, z.gana, z.privados_cerca, z.por_verificar_cerca, z.coinciden, z.gente_dudosa ? "sí" : "no", FUENTE]),
   ]), "text/csv;charset=utf-8");
   if (!zonas.length) return <p className="p-4">No quedan zonas con población sin {m.ninguno.replace(/^ning[uú]na? /, "")} a esta distancia.</p>;
   return (

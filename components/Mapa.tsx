@@ -2,11 +2,13 @@
 
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, grupoDe } from "@/lib/datos";
+import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, grupoDe } from "@/lib/datos";
 import { type Punto, capaHexagonos, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
+  /** Null mientras llega: el mapa se ve antes que la población */
+  celdas: Celda[] | null;
   visibles: Entidad[];
   destino: number | null;
   seleccion: Espacio | null;
@@ -37,11 +39,11 @@ export default function Mapa(props: Props) {
   }, []);
 
   useEffect(() => {
-    if (props.destino == null) return;
-    const { capa } = capaHexagonos(props.datos.celdas, ([m]) => TRAMOS.find((t) => m! < t.hasta)!.color, [props.destino], 0.8);
+    if (props.destino == null || !props.celdas) return;
+    const { capa } = capaHexagonos(props.celdas, ([m]) => TRAMOS.find((t) => m! < t.hasta)!.color, [props.destino], 0.8);
     capa.addTo(mapa.current!);
     return () => { capa.remove(); };
-  }, [props.datos, props.destino]);
+  }, [props.celdas, props.destino]);
 
   useEffect(() => {
     const m = mapa.current!;

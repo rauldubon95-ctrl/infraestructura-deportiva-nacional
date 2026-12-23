@@ -26,7 +26,7 @@ export type Celda = [number, number, number, number, number, number, number, num
 /** nombre, departamento, clase, lat, lng y las mismas cuatro distancias */
 export type Lugar = [string, string | null, string | null, number, number, number, number, number, number];
 
-export type Datos = { espacios: Entidad[]; celdas: Celda[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection };
+export type Datos = { espacios: Entidad[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection };
 
 export type Grupo = "futbol" | "baloncesto" | "otro" | "sin_dato";
 
@@ -119,9 +119,9 @@ export type Analisis = {
   estadio: Cercano | null;
 };
 
-export function analizar(datos: Datos, nombre: string, lat: number, lng: number): Analisis {
+export function analizar(datos: Datos, celdas: Celda[], nombre: string, lat: number, lng: number): Analisis {
   const radios = RADIOS.map((km) => ({ km, habitantes: 0, jovenes: 0, espacios: 0, area: 0 }));
-  for (const c of datos.celdas) {
+  for (const c of celdas) {
     const d = metros(lat, lng, c[0], c[1]) / 1000;
     for (const r of radios) if (d <= r.km) { r.habitantes += c[2]; r.jovenes += c[3]; }
   }
@@ -138,19 +138,26 @@ export function analizar(datos: Datos, nombre: string, lat: number, lng: number)
   };
 }
 
-const pedir = async (archivo: string) => {
-  const r = await fetch(`/datos/sv/${archivo}`);
+const pedir = async (archivo: string, priority: RequestPriority = "auto") => {
+  const r = await fetch(`/datos/sv/${archivo}`, { priority });
   if (!r.ok) throw new Error(`No se pudo cargar ${archivo} (${r.status})`);
   return r.json();
 };
 
-let carga: Promise<Datos> | null = null;
+let carga: Promise<Datos> | null = null, poblacion: Promise<Celda[]> | null = null;
 
+/** Lo que hace falta para ver el mapa */
 export function cargarDatos(): Promise<Datos> {
-  carga ??= Promise.all(["espacios.geojson", "celdas.json", "lugares.json", "departamentos.geojson"].map(pedir))
-    .then(([e, c, l, d]) => ({ espacios: e.features, celdas: c.filas, lugares: l.filas, departamentos: d }))
+  carga ??= Promise.all(["espacios.geojson", "lugares.json", "departamentos.geojson"].map((x) => pedir(x)))
+    .then(([e, l, d]) => ({ espacios: e.features, lugares: l.filas, departamentos: d }))
     .catch((error) => { carga = null; throw error; });
   return carga;
+}
+
+/** La población pesa más que todo lo demás junto: se pide aparte, con el mapa ya a la vista */
+export function cargarCeldas(): Promise<Celda[]> {
+  poblacion ??= pedir("celdas.json", "low").then((c) => c.filas).catch((error) => { poblacion = null; throw error; });
+  return poblacion;
 }
 
 /** Solo los espacios: para el formulario, que se llena desde el teléfono */

@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { type Aporte, BARRERAS, DEPORTES_APORTE, INFRAESTRUCTURA } from "@/lib/aportes";
 import { entero, titulo } from "@/lib/datos";
-import { csv, descargar } from "@/lib/exportar";
+import { FUENTE, csv, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
 import type { Comparado, Patrones } from "@/lib/patrones";
 import { DEPORTES_MODELO, type Deporte, type Ficha, type MedidaBase, type ResumenPresion, SESION, alcanza, aprox, asistencias, turnos } from "@/lib/presion";
@@ -25,8 +25,8 @@ export default function PanelPresion({ firmeza, patrones, resumen, depto, deport
   const presionados = useMemo(() => fichas.filter((f) => f.dependen >= 500).sort((a, b) => alcanza(a.jugadores, a.dependen, horas) - alcanza(b.jugadores, b.dependen, horas)).slice(0, 8), [fichas, horas]);
   const concurridos = useMemo(() => [...aportes].sort((a, b) => asistencias(b) - asistencias(a)).slice(0, 8), [aportes]);
   const bajar = () => descargar(`presion-${deporte}-${radio}km${depto ? `-${depto}` : ""}.csv`, csv([
-    ["id", "nombre", "departamento", "lat", "lng", "jugadores_a_la_vez", "personas_que_dependen", "turnos_por_semana", "practican_1_vez_por_semana_de_cada_100"],
-    ...fichas.map((f) => [f.espacio.id, f.espacio.nombre, f.espacio.departamento, f.espacio.lat, f.espacio.lng, f.jugadores, f.dependen, Math.round(turnos(f.jugadores, horas)), Number(alcanza(f.jugadores, f.dependen, horas).toFixed(1))]),
+    ["id", "nombre", "departamento", "lat", "lng", "jugadores_a_la_vez", "personas_que_dependen", "turnos_por_semana", "practican_1_vez_por_semana_de_cada_100", "fuente"],
+    ...fichas.map((f) => [f.espacio.id, f.espacio.nombre, f.espacio.departamento, f.espacio.lat, f.espacio.lng, f.jugadores, f.dependen, Math.round(turnos(f.jugadores, horas)), Number(alcanza(f.jugadores, f.dependen, horas).toFixed(1)), FUENTE]),
   ]), "text/csv;charset=utf-8");
 
   return (
@@ -88,8 +88,8 @@ function Territorios({ patrones, resumen, depto, deporte, radio }: { patrones: P
     : Object.entries(resumen.departamentos).map(([n, x]): Fila => [n, n, x[deporte], patrones.departamentos[n][deporte]]))
     .sort((a, b) => b[2][radio].pct_sin_espacio - a[2][radio].pct_sin_espacio);
   const bajar = () => descargar(`sin-espacio-${ver}-${deporte}${depto ? `-${depto}` : ""}.csv`, csv([
-    ["territorio", "departamento", "habitantes_censo_2024", ...RADIOS.flatMap((k) => [`sin_espacio_a_${k}km_por_calle`, `pct_a_${k}km_por_calle`, `pct_a_${k}km_en_linea_recta`, `pct_a_${k}km_si_fuera_al_azar`, `falta_a_${k}km`])],
-    ...filas.map(([n, d, v, z]) => [n, d, v[1].habitantes, ...RADIOS.flatMap((k) => [v[k].sin_espacio, v[k].pct_sin_espacio, v[k].pct_sin_espacio_recta, z[k][1], VEREDICTO[z[k][2]]])]),
+    ["territorio", "departamento", "habitantes_censo_2024", ...RADIOS.flatMap((k) => [`sin_espacio_a_${k}km_por_calle`, `pct_a_${k}km_por_calle`, `pct_a_${k}km_en_linea_recta`, `pct_a_${k}km_si_fuera_al_azar`, `falta_a_${k}km`]), "fuente"],
+    ...filas.map(([n, d, v, z]) => [n, d, v[1].habitantes, ...RADIOS.flatMap((k) => [v[k].sin_espacio, v[k].pct_sin_espacio, v[k].pct_sin_espacio_recta, z[k][1], VEREDICTO[z[k][2]]]), FUENTE]),
   ]), "text/csv;charset=utf-8");
   return (
     <section className="space-y-3 border-b border-linea p-4">

@@ -103,7 +103,7 @@ export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
   espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
   candidatos: { nombre: "Lugares por verificar", nota: "Los conoce otra fuente y nadie los ha dibujado. No cuentan en las cifras." },
   zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },
-  trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente viaja. En todo el país se ven los 80 mayores." },
+  trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente. El círculo es adonde llegan. En «Traslado» se elige cuáles ver." },
   ejes: { nombre: "Ejes con rutas de bus", nota: "Solo área metropolitana y calles principales. Lo dibuja el geoportal de la OPAMSS." },
   pico: { nombre: "Calles a 20 km/h en hora pico", nota: "Solo área metropolitana. Lo dibuja el geoportal de la OPAMSS." },
   paradas: { nombre: "Paradas de bus mapeadas", nota: "Incompleto: solo lo que alguien registró en OpenStreetMap. No dice qué rutas pasan." },

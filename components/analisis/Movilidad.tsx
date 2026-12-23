@@ -16,7 +16,8 @@ export function Trafico({ a, tema, encima, alTema, alEncima }: { a: NonNullable<
   const medio = (k: "libre" | "pico") => a.trabajo.reduce((s, f) => s + f[k] * f.personas, 0) / viajes;
   return (
     <section className="space-y-3 border-b border-linea p-4 text-sm">
-      <h2 className="font-titulo text-xl font-semibold">Tráfico y buses en el área metropolitana</h2>
+      <h2 className="font-titulo text-xl font-semibold">Tráfico y buses, solo en el área metropolitana</h2>
+      <p>Es la única zona del país con mapa oficial de tráfico y de rutas entre los documentos públicos que encontramos. En el resto, los minutos son sin tráfico.</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         {viajes > 0 && <Cifra valor={deA(medio("libre"), medio("pico"))} texto="viaje al trabajo en carro, sin tráfico y en hora pico" />}
         {t.estadio && <Cifra valor={deA(t.estadio.libre.media, t.estadio.pico.media)} texto="en carro al estadio, sin tráfico y en hora pico" />}
@@ -30,7 +31,7 @@ export function Trafico({ a, tema, encima, alTema, alEncima }: { a: NonNullable<
 
       {viajes > 0 && (
         <table className="w-full">
-          <caption className="pb-1 text-left font-semibold">Viajes al trabajo más numerosos, en carro</caption>
+          <caption className="pb-1 text-left font-semibold">Viajes al trabajo dentro de esta zona, en carro</caption>
           <thead><tr className="text-right text-tenue"><th scope="col" className="py-1 text-left font-normal">Trayecto</th><th scope="col" className="pl-2 font-normal">Personas</th><th scope="col" className="pl-2 font-normal">Sin tráfico</th><th scope="col" className="pl-2 font-normal">Hora pico</th></tr></thead>
           <tbody>{a.trabajo.slice(0, 6).map((f) => (
             <tr key={`${f.origen}-${f.destino}`} className="border-t border-linea text-right tabular-nums"><th scope="row" className="py-1.5 text-left font-medium">{f.origen} → {f.destino}</th><td className="pl-2">{entero(f.personas)}</td><td className="pl-2">{duracion(f.libre)}</td><td className="pl-2 font-semibold">{duracion(f.pico)}</td></tr>))}</tbody>
@@ -66,7 +67,7 @@ export function Rutas({ r }: { r: NonNullable<Movilidad["amss"]>["rutas"] }) {
   const [antes, ahora] = r.unidades;
   return (
     <section className="space-y-3 border-b border-linea p-4 text-sm">
-      <h2 className="font-titulo text-xl font-semibold">Rutas de bus del área metropolitana</h2>
+      <h2 className="font-titulo text-xl font-semibold">Rutas de bus, solo del área metropolitana</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Cifra valor={`${entero(antes)} → ${entero(ahora)}`} texto={`unidades en circulación, 2019 y 2026 (${signo(cambio({ antes, ahora }))})`} />
         <Cifra valor={`cada ${r.cada_min} min o menos`} texto="pasa la mitad de las rutas urbanas, 2026" />

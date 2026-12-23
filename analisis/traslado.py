@@ -8,7 +8,7 @@ Escribe en datos/analisis/<pais>/:
   accesos.json           por dónde se entra a cada espacio desde la red, para que el servidor trace rutas
   gente.json             personas que entran a la red por cada nodo, para contar a quién alcanza un punto
   paradas.json           paradas de bus que alguien mapeó en OpenStreetMap (incompleto; no dice qué rutas pasan)
-  traslado_resumen.json  promedios, mediana y percentil 90 por departamento y municipio; zonas propuestas; flujos de trabajo
+  traslado_resumen.json  promedios, mediana y percentil 90 por departamento y municipio; zonas propuestas
 
 SUPUESTOS: velocidades por tipo de vía y sin tráfico (red.py). El tráfico y los buses van aparte, en movilidad.py.
 """
@@ -26,7 +26,7 @@ from scipy.spatial import cKDTree
 from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, estadios, leer_censo, oferta, poblacion
 from red import A_PIE_KMH, cargar
 
-ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP, FLUJOS = 15, 8, 500, 20, 200
+ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP = 15, 8, 500, 20
 GENTE_DUDOSA = 3  # con más del triple de personas por edificio que el promedio del país, la página pide confirmar cuánta gente vive en una zona
 MISMA_ZONA_M = 2000  # dos formas de calcular coinciden si sus zonas quedan a esta distancia o menos
 
@@ -198,41 +198,16 @@ def main():
         indices = np.array([lugar[k] for k in cand])
         salida["zonas"].setdefault(g, {})[str(r)] = {"pais": lista(indices, ZONAS), **{n: lista(indices[dep_c[cand] == n], ZONAS_DEP, n) for n in nombres if (dep_c[cand] == n).any()}}
 
-    # ── Viajes al trabajo entre distritos, sobre la red ─────────────────────
-    f = pd.read_csv(a.censo / f"{pais}_trabajo.csv", dtype={"origen": str, "destino": str})
-    personas = int(f["personas"].sum())
-    di = di[di["codigo"].notna()].to_crs(utm)
-    pts = gpd.GeoDataFrame(c[["hab", "x", "y"]], geometry=gpd.points_from_xy(c.x, c.y), crs=utm)
-    en = gpd.sjoin(pts, di[["codigo", "geometry"]], predicate="within")
-    w = en.assign(x=en.x * en.hab, y=en.y * en.hab).groupby("codigo")[["x", "y", "hab"]].sum()
-    centros = pd.DataFrame({"x": w.x / w.hab, "y": w.y / w.hab})
-    nodo = pd.Series(red.enganchar(centros.to_numpy(), "carro")[0], index=centros.index)
-    f = f[f["origen"].isin(centros.index) & f["destino"].isin(centros.index)].copy()
-    salen, matriz = sorted(f["origen"].unique()), red.matriz("carro_m")
-    km = np.vstack([dijkstra(matriz, indices=nodo[salen[k:k + 32]].to_numpy())[:, nodo.to_numpy()] for k in range(0, len(salen), 32)]) / 1000
-    fila, col = {k: n for n, k in enumerate(salen)}, {k: n for n, k in enumerate(nodo.index)}
-    f["km"] = [km[fila[o], col[t]] for o, t in zip(f["origen"], f["destino"])]
-    f = f[np.isfinite(f["km"])]
-    cen_ll = gpd.GeoSeries(gpd.points_from_xy(centros.x, centros.y), crs=utm, index=centros.index).to_crs(4326)
-    nom = censo.set_index("codigo")
-    mejores = f.sort_values("personas", ascending=False).head(FLUJOS)
-    salida["trabajo"] = {
-        "personas": personas, "con_distancia": int(f["personas"].sum()), "km_medio": round(float(np.average(f["km"], weights=f["personas"])), 1),
-        "km_mediana": round(cuantil(f["km"].to_numpy(), f["personas"].to_numpy(), .5), 1),
-        "flujos": [{"origen": nom.loc[o, "distrito"], "destino": nom.loc[t, "distrito"], "dep_origen": nom.loc[o, "departamento"], "dep_destino": nom.loc[t, "departamento"],
-                    "personas": int(n), "km": round(x, 1), "de": [round(cen_ll[o].y, 4), round(cen_ll[o].x, 4)], "a": [round(cen_ll[t].y, 4), round(cen_ll[t].x, 4)]}
-                   for o, t, n, x in mejores[["origen", "destino", "personas", "km"]].itertuples(index=False)]}
     escribir(destino / "traslado_resumen.json", salida)
 
     t = salida["total"]
     for k in v:
         print(k, t[k])
-    print("sin vehículo", t["pct_hogares_sin_vehiculo"], "· estadios", len(est), "· trabajo", {k: x for k, x in salida["trabajo"].items() if k != "flujos"})
+    print("sin vehículo", t["pct_hogares_sin_vehiculo"], "· estadios", len(est))
     print("municipios, metros a pie (media):", sorted(((x["pie-todos"]["media"], x["nombre"]) for x in salida["municipios"].values()))[::6])
     dudosas = {(z["municipio"], z["lat"], z["lng"]) for x in salida["zonas"].values() for y in x.values() for l in y.values() for z in l if z["gente_dudosa"]}
     print("zonas con muchas personas por edificio:", sorted(dudosas))
     print("zonas todos 2 km:", [(z["municipio"], z["gana"], z["privados_cerca"], z["por_verificar_cerca"], f"{z['coinciden']} de 9") for z in salida["zonas"]["todos"]["2"]["pais"]])
-    print("flujos:", [(x["origen"], x["destino"], x["personas"], x["km"]) for x in salida["trabajo"]["flujos"][:5]])
     print("KB:", {x.name: x.stat().st_size // 1024 for x in sorted(destino.iterdir())})
 
 
