@@ -165,3 +165,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Sonzacate y Tamanique, que quedaban sin ubicar o sin ruta, ya entran. El tráfico metropolitano se movió apenas (10.8 a 10.5 min) porque Cuscatancingo quedó mejor ubicado.
   De paso: la portada muestra el mapa antes que la población y resiste una falla de red; los títulos no brincan; «Cifras» dice que mide en línea recta y qué tan completo está el mapa; leyenda y tabla
   corregidas para lectores de pantalla y teclado; las tablas que se descargan llevan la atribución. **Sin dato**: rutas de bus y tráfico fuera del área metropolitana. En la rama; no se tocó Supabase ni `main`.
+- **23 dic (publicación de los viajes de todo el país), con autorización del responsable.** `main` avanzó de `4f3a5ff` a `639a578`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; los
+  viajes responden 401 sin sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `4f3a5ff`, o revertir en `main`.
