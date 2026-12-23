@@ -26,9 +26,10 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
 | 23 dic | Territorio genérico multi-país; límites provisionales. ✅ Población: Censo 2024 por distrito, usada como base | ✅ 262 de 262 coinciden con el tabulado oficial; cada límite marcado como provisional |
-| 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
+| 23 dic ✅ | Adelantado: una sola regla de conteo en todo el sitio, sin doble dibujo ni piezas sueltas; estadios reclasificados; instalaciones del INDES de su lista de 2019 | mapa, cifras y análisis dan 2,076 espacios y 102 estadios |
+| 24 dic | Lo que falta de la oferta: nivel de cada espacio, universidades | cada espacio con nivel o marcado «sin clasificar» |
 | 23 dic ✅ | Adelantado: red vial, distancias por calle, trazado de rutas, vista multicapa y zonas donde actuar | servidor y Python coinciden en 90 de 90 rutas; calle contra línea recta en todo el país |
-| 25 dic | Distancias a los niveles municipal y nacional (hoy: comunitario y estadio) | depende de la clasificación del 24 |
+| 25 dic | Distancias a los niveles municipal y nacional. ✅ Aproximadas ya con estadios y con la lista del INDES | depende de la clasificación del 24 |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
 | 26 dic | Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
@@ -169,3 +170,10 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; los
   viajes responden 401 sin sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
   Para volver atrás: en Vercel, promover el despliegue de producción de `4f3a5ff`, o revertir en `main`.
+- **23 dic (una sola regla de conteo, instalaciones del INDES y enlaces para compartir).** A pedido del responsable, otra revisión del sitio. En la rama; no se tocó Supabase ni `main`.
+  **Error propio hallado y corregido:** el sitio daba totales distintos según la página (2,264, 2,173 o 2,094 espacios; 70 u 111 estadios). Los 111 traían cinco repetidos y cuatro canchas pequeñas con la etiqueta equivocada, y 18
+  piezas de pistas de atletismo contaban como canchas. Ahora todo sale de `comun.marcar`: 2,076 espacios y 102 estadios. Las conclusiones no cambian: 38.8 % de la gente a más de 2 km por calle y las mismas zonas propuestas.
+  Cambia en el borde un municipio: Chalatenango Sur pasa a tener menos falta de la esperable.
+  Nuevo: 37 instalaciones de la lista del INDES de 2019 (35 ubicadas, 3 como probables; `datos/indes/`), con mapa, minutos en carro y rutas. En promedio, 22 minutos en carro sin tráfico; en Morazán, 57, porque la lista no trae ninguna ahí.
+  Nuevo: enlace que abre los mismos lugares, imagen al compartir la dirección, página de error en español, `robots.txt` y `sitemap.xml`, y enlace a Google Earth para verificar a ojo.
+  Google Earth queda igual que Google Maps: solo enlaces para mirar, no se copia nada. **Sin comprobar:** que ese enlace abra bien en Google Earth, porque desde el entorno de trabajo no se llega a ese sitio.

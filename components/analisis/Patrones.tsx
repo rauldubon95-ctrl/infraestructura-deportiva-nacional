@@ -3,7 +3,8 @@
 import { ExternalLink } from "lucide-react";
 import { entero } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
-import { type Candidato, type Patrones, enEditorOsm, enGoogleMaps } from "@/lib/patrones";
+import { enEditorOsm, enGoogleEarth, enGoogleMaps } from "@/lib/enlaces";
+import type { Candidato, Patrones } from "@/lib/patrones";
 import { DEPORTES_MODELO, type Deporte, aprox } from "@/lib/presion";
 import { Encabezado, boton } from "./comunes";
 
@@ -45,9 +46,10 @@ export function Verificar({ punto }: { punto: Punto }) {
       <h3 className="font-semibold">¿Hay una cancha aquí que no sale en el mapa?</h3>
       <div className="flex flex-wrap gap-2">
         <a className={enlace} href={enGoogleMaps(punto)} target="_blank" rel="noreferrer">Verlo en Google Maps<ExternalLink size={14} aria-hidden /></a>
+        <a className={enlace} href={enGoogleEarth(punto)} target="_blank" rel="noreferrer">Verlo en Google Earth<ExternalLink size={14} aria-hidden /></a>
         <a className={enlace} href={enEditorOsm(punto)} target="_blank" rel="noreferrer">Dibujarla en OpenStreetMap<ExternalLink size={14} aria-hidden /></a>
       </div>
-      <p className="text-xs text-tenue">Google sirve para mirar, pero sus condiciones no permiten copiar de ahí. El editor de OpenStreetMap trae su propia imagen satelital, con permiso para dibujar encima; pide una cuenta gratuita.</p>
+      <p className="text-xs text-tenue">Google sirve para mirar, y Google Earth guarda además imágenes de otros años; pero sus condiciones no permiten copiar de ahí. El editor de OpenStreetMap trae su propia imagen satelital, con permiso para dibujar encima; pide una cuenta gratuita.</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { CLASES, DEPORTES, type Entidad, titulo } from "./datos";
+import { CLASES, DEPORTES, type Entidad, FUERA, tipo, titulo } from "./datos";
 
 const LICENCIA = "© colaboradores de OpenStreetMap, Overture Maps Foundation. Licencia ODbL 1.0.";
 
@@ -27,10 +27,10 @@ export function aGeoJSON(es: Entidad[]) {
 
 export function aCSV(es: Entidad[]) {
   return csv([
-    ["id", "nombre", "clase", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng", "fuente"],
+    ["id", "nombre", "clase", "estadio", "no_se_cuenta_porque", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng", "fuente"],
     ...es.map((e) => {
       const p = e.properties;
-      return [p.id, p.nombre, CLASES[p.clase], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng, LICENCIA];
+      return [p.id, p.nombre, CLASES[p.clase], p.estadio ? "sí" : "no", p.fuera && FUERA[p.fuera], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng, LICENCIA];
     }),
   ]);
 }
@@ -44,7 +44,7 @@ export function aKML(es: Entidad[]) {
       g.type === "Polygon"
         ? `<Polygon>${g.coordinates.map((a, i) => { const b = i ? "innerBoundaryIs" : "outerBoundaryIs"; return `<${b}><LinearRing><coordinates>${linea(a)}</coordinates></LinearRing></${b}>`; }).join("")}</Polygon>`
         : `<LineString><coordinates>${linea(g.coordinates)}</coordinates></LineString>`;
-    const datos = Object.entries({ clase: CLASES[p.clase], deportes: deportes(e), departamento: p.departamento, area_m2: p.area_m2 })
+    const datos = Object.entries({ clase: tipo(p), deportes: deportes(e), departamento: p.departamento, area_m2: p.area_m2 })
       .filter(([, v]) => v != null && v !== "")
       .map(([k, v]) => `<Data name="${k}"><value>${xml(String(v))}</value></Data>`).join("");
     return `<Placemark><name>${xml(titulo(p))}</name><ExtendedData>${datos}</ExtendedData>${forma}</Placemark>`;

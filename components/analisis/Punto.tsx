@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Entidad, distancia, entero, titulo } from "@/lib/datos";
+import { type Entidad, type Ubicada, distancia, entero, titulo } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
 import { DEPORTES_MODELO, type Deporte, aprox } from "@/lib/presion";
-import { type Alcance, BUS, COLORES_ALCANCE, type ModoRuta, type RespuestaRuta, type Ruta, type Zona, duracion, minutosEnBus } from "@/lib/traslado";
+import { type Alcance, BUS, COLORES_ALCANCE, type Lejos, type ModoRuta, type RespuestaRuta, type Ruta, type Zona, duracion, minutosEnBus } from "@/lib/traslado";
 import { Verificar } from "./Patrones";
 import { Encabezado, Opciones } from "./comunes";
 
@@ -13,22 +13,22 @@ export type Escenario = { kmh: number; espera: number };
 const MEDIOS = [["pie", "A pie"], ["bus", "En bus"], ["carro", "En carro"]] as const;
 
 type Props = {
-  punto: Punto; zona: Zona | null; deporte: Deporte; radio: number; donde: string; espacios: Map<string, Entidad>;
+  punto: Punto; zona: Zona | null; deporte: Deporte; radio: number; donde: string; espacios: Map<string, Entidad>; indes: Ubicada[];
   cercania: { gente: number; sin: number } | null; bus: Escenario; alBus: (b: Escenario) => void;
   pedir: <T>(url: string) => Promise<T>; alTrazar: (linea: [number, number][] | null) => void; alAlcanzar: (a: Alcance | null) => void; cerrar: () => void;
 };
 
 /** Cómo llegar desde un punto a los espacios más cercanos por calle, y qué cambiaría con una cancha ahí. */
-export default function PanelPunto({ punto, zona, deporte, radio, donde, espacios, cercania, bus, alBus, pedir, alTrazar, alAlcanzar, cerrar }: Props) {
+export default function PanelPunto({ punto, zona, deporte, radio, donde, espacios, indes, cercania, bus, alBus, pedir, alTrazar, alAlcanzar, cerrar }: Props) {
   const [ver, setVer] = useState<"llegar" | "alcance">("llegar");
   const [medio, setMedio] = useState<Medio>("pie");
-  const [destino, setDestino] = useState<"espacio" | "estadio">("espacio");
+  const [destino, setDestino] = useState<"espacio" | Lejos>("espacio");
   const [r, setR] = useState<{ de: string; dato?: RespuestaRuta; error?: string } | null>(null);
   const [elegida, setElegida] = useState(0);
   const [al, setAl] = useState<{ de: string; dato?: Alcance; error?: string } | null>(null);
   const m = DEPORTES_MODELO[deporte];
   const modo: ModoRuta = medio === "pie" ? "pie" : "carro"; // el bus va por donde va un carro
-  const consulta = new URLSearchParams({ lat: punto.lat.toFixed(5), lng: punto.lng.toFixed(5), modo, destino: destino === "estadio" ? "estadio" : deporte }).toString();
+  const consulta = new URLSearchParams({ lat: punto.lat.toFixed(5), lng: punto.lng.toFixed(5), modo, destino: destino === "espacio" ? deporte : destino }).toString();
 
   const donde_ = new URLSearchParams({ lat: punto.lat.toFixed(5), lng: punto.lng.toFixed(5), modo: "pie", destino: deporte, que: "alcance" }).toString();
   useEffect(() => {
@@ -59,18 +59,18 @@ export default function PanelPunto({ punto, zona, deporte, radio, donde, espacio
       <Opciones nombre="Qué ver" valor={ver} opciones={[["llegar", "Cómo llegar"], ["alcance", "Hasta dónde se llega a pie"]]} alCambiar={setVer} />
       {ver === "alcance" ? <Alcanza r={al?.de === donde_ ? al : null} nombre={deporte === "todos" ? "espacios" : `espacios de ${m.nombre.toLowerCase()}`} /> : <>
       <Opciones nombre="Medio" valor={medio} opciones={MEDIOS} alCambiar={setMedio} />
-      <Opciones nombre="Destino" valor={destino} opciones={[["espacio", deporte === "todos" ? "Cualquier espacio" : m.nombre], ["estadio", "Estadio"]]} alCambiar={setDestino} />
+      <Opciones nombre="Destino" valor={destino} opciones={[["espacio", deporte === "todos" ? "Cualquier espacio" : m.nombre], ["estadio", "Estadio"], ["indes", "INDES"]]} alCambiar={setDestino} />
       {medio === "bus" && <EscenarioBus bus={bus} alBus={alBus} />}
       <div aria-live="polite">
         {!listo ? <p className="py-2 text-sm">Buscando el camino…</p>
           : listo.error ? <p className="py-2 text-sm">{listo.error}</p>
           : listo.dato!.rutas.length === 0 ? <p className="py-2 text-sm">No hay camino mapeado desde este punto. Puede ser una isla o una calle sin conectar.</p>
           : <ul>{listo.dato!.rutas.map((x, i) => {
-              const e = espacios.get(x.id)?.properties;
+              const e = espacios.get(x.id)?.properties, s = indes.find((i) => i.numero === x.id), departamento = e?.departamento ?? s?.departamento;
               return (
                 <li key={x.id}>
                   <button aria-pressed={i === elegida} onClick={() => { setElegida(i); alTrazar(x.linea); }} className={`flex min-h-12 w-full items-center gap-3 rounded px-2 text-left text-sm ${i === elegida ? "bg-white font-semibold" : "hover:bg-white/60"}`}>
-                    <span className="flex-1">{e ? titulo(e) : "Espacio sin nombre"}{e?.departamento && <span className="block text-xs font-normal text-tenue">{e.departamento}</span>}</span>
+                    <span className="flex-1">{e ? titulo(e) : s?.nombre ?? "Espacio sin nombre"}{departamento && <span className="block text-xs font-normal text-tenue">{departamento}</span>}</span>
                     <span className="text-right tabular-nums">{distancia(x.metros)}<span className="block text-xs font-normal text-tenue">{tiempo(x)}</span></span>
                   </button>
                 </li>);
@@ -78,6 +78,7 @@ export default function PanelPunto({ punto, zona, deporte, radio, donde, espacio
       </div>
       <p className="text-xs text-tenue">
         {medio === "pie" ? "Por calles y veredas mapeadas, a 4.5 km por hora. No dice si es seguro: puede ir por la orilla de una carretera." : medio === "carro" ? "Sin tráfico, con velocidades supuestas por tipo de vía." : "Solo ida, y sin contar lo que se camina hasta la parada."}
+        {destino === "indes" && " Son las instalaciones de la lista del INDES de 2019 que se pudieron ubicar; confirme que sigan abiertas."}
         {(listo?.dato?.acceso_m ?? 0) > 300 && ` La calle mapeada más cercana está a ${distancia(listo!.dato!.acceso_m)} del punto.`}
       </p>
       </>}

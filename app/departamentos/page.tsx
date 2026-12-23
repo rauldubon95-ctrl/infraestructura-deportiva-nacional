@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEPORTES, distancia, entero } from "@/lib/datos";
+import { DEPORTES, LISTA_INDES, distancia, entero } from "@/lib/datos";
 import { mapeo, pocoDibujados } from "@/lib/mapeo";
 import resumen from "@/public/datos/sv/resumen.json";
 
@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "Departamentos" };
 const filas = Object.entries(resumen.departamentos).sort((a, b) => b[1].pct_mas_2km - a[1].pct_mas_2km);
 const deportes = Object.entries(resumen.total.por_deporte).sort((a, b) => b[1] - a[1]);
 const maximo = deportes[0][1];
+const { indes, no_se_cuentan: fuera } = resumen, sinIndes = Object.entries(indes.por_departamento).filter(([, n]) => !n).map(([d]) => d);
 
 export default function Departamentos() {
   const t = resumen.total;
@@ -46,24 +47,37 @@ export default function Departamentos() {
       <section>
         <h2 className="mb-4 font-titulo text-2xl font-semibold">Cifras por departamento</h2>
         <div role="region" aria-label="Tabla de cifras por departamento" tabIndex={0} className="overflow-x-auto rounded border border-linea bg-white">
-          <table className="w-full min-w-[42rem] text-sm">
+          <table className="w-full min-w-[56rem] text-sm">
             <thead>
               <tr className="border-b border-linea text-left">
                 <th className="p-3 font-semibold">Departamento</th>
-                {["Habitantes", "Espacios", "Habitantes por espacio", "Distancia mediana", "A más de 2 km"].map((c) => <th key={c} className="p-3 text-right font-semibold">{c}</th>)}
+                {["Habitantes", "Espacios", "Habitantes por espacio", "Distancia mediana", "A más de 2 km", "Estadios", "INDES (2019)"].map((c) => <th key={c} className="p-3 text-right font-semibold">{c}</th>)}
               </tr>
             </thead>
             <tbody>
               {filas.map(([nombre, d]) => (
                 <tr key={nombre} className="border-b border-linea last:border-0">
                   <th scope="row" className="p-3 text-left font-medium">{nombre}</th>
-                  {[entero(d.habitantes), entero(d.espacios), entero(d.habitantes / d.espacios), distancia(d.distancia_mediana_m), `${d.pct_mas_2km.toFixed(1)} %`].map((v, i) => <td key={i} className="p-3 text-right tabular-nums">{v}</td>)}
+                  {[entero(d.habitantes), entero(d.espacios), entero(d.habitantes / d.espacios), distancia(d.distancia_mediana_m), `${d.pct_mas_2km.toFixed(1)} %`, entero(d.estadios), entero(indes.por_departamento[nombre as keyof typeof indes.por_departamento])].map((v, i) => <td key={i} className="p-3 text-right tabular-nums">{v}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="mt-2 text-sm text-tenue">Población del Censo 2024. Suma {entero(t.habitantes)}: el censo cuenta otras 107,055 personas sin decir en qué departamento viven, y aquí no se pueden ubicar. Límites departamentales provisionales.</p>
+        <p className="mt-2 max-w-3xl text-sm text-tenue">
+          Se cuentan {entero(t.espacios)} de los {entero(resumen.dibujados)} espacios dibujados. Quedan fuera {fuera.uso} parques, áreas de juegos y campos de golf, {fuera.acceso} marcados como privados,{" "}
+          {fuera.doble} que repiten canchas ya contadas y {fuera.pieza} partes sueltas de una pista.
+        </p>
+      </section>
+
+      <section className="max-w-3xl space-y-3">
+        <h2 className="font-titulo text-2xl font-semibold">Las instalaciones del INDES</h2>
+        <p>
+          En noviembre de 2019 el Instituto Nacional de los Deportes entregó una <a className="font-medium text-cancha underline underline-offset-2" href={LISTA_INDES} target="_blank" rel="noreferrer">lista de {indes.lista} instalaciones</a> con su dirección.{" "}
+          {indes.por_departamento["San Salvador"]} están en San Salvador{sinIndes.length > 0 && <> y ninguna en {sinIndes.join(" ni en ")}</>}. En el mapa ubicamos {indes.ubicadas}; de las otras {indes.lista - indes.ubicadas} la dirección no alcanza para saber dónde quedan.
+        </p>
+        <p className="text-tenue">Es una lista de hace años: pudo haber cambios, y no dice en qué estado está cada una. Una no aparece en la tabla porque la propia lista le pone el nombre de un lugar de Santa Ana y una dirección de Sonsonate.</p>
       </section>
 
       <section>

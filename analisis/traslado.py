@@ -23,7 +23,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, estadios, leer_censo, oferta, poblacion
+from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, estadios, instalaciones, leer_censo, oferta, poblacion
 from red import A_PIE_KMH, cargar
 
 ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP = 15, 8, 500, 20
@@ -56,6 +56,7 @@ def main():
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--capas", type=Path, default=Path("public/datos"))
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
+    ap.add_argument("--indes", type=Path, default=Path("datos/indes/instalaciones.csv"))
     ap.add_argument("--salida", type=Path, default=Path("datos/analisis"))
     a = ap.parse_args()
     caso_a_mano()
@@ -69,7 +70,7 @@ def main():
     nombres = sorted(censo["departamento"].unique())
     claves, base, ll = cuadricula(c, utm, nombres)
     red = cargar(a.datos, pais)
-    e, est = oferta(a.capas, pais, utm)[0], estadios(a.capas, pais, utm)
+    e, est, sedes = oferta(a.capas, pais, utm)[0], estadios(a.capas, pais, utm), instalaciones(a.indes, utm)
 
     # ── Distancias por celda de 100 m ───────────────────────────────────────
     casa, casa_c = red.enganchar(xy, "pie"), red.enganchar(xy, "carro")
@@ -79,9 +80,10 @@ def main():
         v[f"pie-{g}"] = red.al_mas_cercano(red.entradas(e.geometry[s], "pie"), "pie")[casa[0]] + casa[1]
         centro = e.geometry[s].representative_point()
         recta[f"pie-{g}"] = cKDTree(np.c_[centro.x, centro.y]).query(xy)[0]
-    entrada = red.entradas(est.geometry, "carro")
-    v["estadio-m"] = red.al_mas_cercano(entrada, "carro_m")[casa_c[0]] + casa_c[1]
-    v["estadio-min"] = red.al_mas_cercano(entrada, "carro")[casa_c[0]] + casa_c[1] / (A_PIE_KMH * 1000 / 60)
+    for k, lugares in (("estadio", est), ("indes", sedes)):
+        entrada = red.entradas(lugares.geometry, "carro")
+        v[f"{k}-m"] = red.al_mas_cercano(entrada, "carro_m")[casa_c[0]] + casa_c[1]
+        v[f"{k}-min"] = red.al_mas_cercano(entrada, "carro")[casa_c[0]] + casa_c[1] / (A_PIE_KMH * 1000 / 60)
     v = {k: np.where(np.isfinite(x), x, np.nan) for k, x in v.items()}  # islas sin espacio propio: no hay ruta, no es cero
 
     veh = censo.groupby("muni")[["hogares_responden_vehiculo", "hogares_sin_auto_ni_moto"]].sum()
@@ -91,11 +93,11 @@ def main():
         ok = np.isfinite(x)
         h = pd.Series(np.where(ok, hab, 0)).groupby(claves).sum()
         return (pd.Series(np.where(ok, x, 0) * hab).groupby(claves).sum() / h.where(h > 0)).to_numpy()
-    columnas = {k: por_celda(x).round(1 if k == "estadio-min" else -1) for k, x in v.items()}
+    columnas = {k: por_celda(x).round(1 if k.endswith("-min") else -1) for k, x in v.items()}
     columnas["sin-vehiculo"] = por_celda(c.muni.map(sin_veh).to_numpy()).round(1)
     escribir_celdas(destino / "traslado.json", base, ll, nombres, columnas)
 
-    todos = {**dict(zip(e["id"], e.geometry)), **dict(zip(est["id"], est.geometry))}
+    todos = {**dict(zip(e["id"], e.geometry)), **dict(zip(sedes["numero"], sedes.geometry))}
     def accesos(modo):
         lista = [[] for _ in todos]
         for p, n, m in zip(*red.entradas(list(todos.values()), modo)):
@@ -105,8 +107,8 @@ def main():
     nodo = pd.DataFrame({"n": casa[0], "h": hab, "m": casa[1] * hab}).groupby("n").sum()
     nodo = nodo[nodo.h >= 0.05]
     escribir(destino / "gente.json", {"nodos": np.diff(nodo.index.to_numpy(), prepend=0).tolist(), "decimas": np.round(nodo.h * 10).astype(int).tolist(), "metros": np.round(nodo.m / nodo.h).astype(int).tolist()})
-    son_estadio = set(est["id"])
-    escribir(destino / "accesos.json", {k: [p, q, int(k in son_estadio)] for k, p, q in zip(todos, accesos("pie"), accesos("carro"))})
+    tipo = {**dict.fromkeys(est["id"], 1), **dict.fromkeys(sedes["numero"], 2)}  # 1 estadio, 2 instalación del INDES
+    escribir(destino / "accesos.json", {k: [p, q, tipo.get(k, 0)] for k, p, q in zip(todos, accesos("pie"), accesos("carro"))})
     par = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="paradas_bus")
     p = par.representative_point()
     escribir(destino / "paradas.json", [[round(q.y, 5), round(q.x, 5), int(k == "bus_station"), n if isinstance(n, str) else None] for q, k, n in zip(p, par["class"], par["nombre"])])
@@ -116,7 +118,7 @@ def main():
         m = {"habitantes": int(round(hab[sel].sum()))}
         for k, x in v.items():
             ok = sel & np.isfinite(x)
-            d = 1 if k == "estadio-min" else None
+            d = 1 if k.endswith("-min") else None
             m[k] = {"media": round(float(np.average(x[ok], weights=hab[ok])), d), "mediana": round(cuantil(x[ok], hab[ok], .5), d),
                     "p90": round(cuantil(x[ok], hab[ok], .9), d), "sin_ruta": int(round(hab[sel & ~np.isfinite(x)].sum()))}
             if k in recta:
@@ -129,7 +131,7 @@ def main():
                     "pct_trabaja_en_otro_distrito": round(100 * f.trabaja_en_otro_distrito / f.ocupados, 1)}
     d_, m_ = c.dep.to_numpy(), c.muni.to_numpy()
     ficha = censo.groupby("muni").agg(nombre=("municipio", "first"), departamento=("departamento", "first"))
-    salida = {"estadios": len(est), "vias_km": round(float(red.largo.sum()) / 1000), "total": medir(np.ones(len(hab), bool), censo),
+    salida = {"estadios": len(est), "indes": len(sedes), "vias_km": round(float(red.largo.sum()) / 1000), "total": medir(np.ones(len(hab), bool), censo),
               "departamentos": {n: medir(d_ == n, censo[censo["departamento"] == n]) for n in nombres},
               "municipios": {k: {**f.to_dict(), **medir(m_ == k, censo[censo["muni"] == k])} for k, f in ficha.iterrows()}}
 

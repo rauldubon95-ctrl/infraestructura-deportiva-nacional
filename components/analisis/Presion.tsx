@@ -68,8 +68,8 @@ export default function PanelPresion({ firmeza, patrones, resumen, depto, deport
         <h2 className="font-titulo text-xl font-semibold text-tinta">Supuestos y límites</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>Los espacios y las calles vienen de OpenStreetMap. Donde nadie ha mapeado, la presión sale más alta de lo real.</li>
-          <li>Horas de uso, {SESION.toString()} horas por sesión y jugadores por cancha son supuestos. Mueva las horas y vea cuánto cambia.</li>
-          <li>Se quitaron {resumen.descartados_por_acceso_cerrado} espacios privados y {resumen.descartados_por_doble_dibujo} dibujados dos veces. De {entero(resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
+          <li>Horas de uso, {SESION.toString()} horas por sesión y jugadores por cancha son supuestos. Mueva las horas y vea cuánto cambia. Como referencia, el <a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=NjczNzYz&inst=673763" target="_blank" rel="noreferrer">manual de instalaciones del INDES</a> (2026) pide no usar una cancha de fútbol de grama natural más de 12 horas por semana. Es una pauta para cuidar la grama; no habla de las de tierra o cemento.</li>
+          <li>Se quitaron {resumen.descartados_por_acceso_cerrado} espacios privados, {resumen.descartados_por_doble_dibujo} dibujados dos veces y {resumen.descartados_por_ser_pieza} partes sueltas de una pista, como los círculos de lanzamiento. De {entero(resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
           <li>La población es la del Censo 2024 por municipio, repartida dentro de cada uno con la cuadrícula HRSL y los edificios que se ven desde satélite. Suma 5,922,921: quedan fuera 107,055 personas que el censo publica sin departamento.</li>
         </ul>
       </section>

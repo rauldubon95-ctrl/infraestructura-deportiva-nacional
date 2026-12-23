@@ -4,6 +4,10 @@ export type Espacio = {
   id: string;
   nombre: string | null;
   clase: Clase;
+  /** Por etiqueta o por nombre, una vez cada uno. La regla está en analisis/comun.py, `marcar` */
+  estadio: boolean;
+  /** Por qué se dibuja pero no se cuenta. Null: se cuenta */
+  fuera: "uso" | "acceso" | "pieza" | "doble" | null;
   deportes: string[];
   area_m2: number | null;
   superficie: string | null;
@@ -20,13 +24,21 @@ export type Entidad = {
   properties: Espacio;
 };
 
-/** lat, lng, habitantes, jóvenes 15-24 y distancia media (m) a: espacio, fútbol, baloncesto, estadio */
-export type Celda = [number, number, number, number, number, number, number, number];
+/** Una fila de la lista oficial del INDES (datos/indes/). Sin coordenadas cuando no se pudo ubicar */
+export type Instalacion = {
+  numero: string; nombre: string; departamento: string | null; distrito: string | null; direccion: string; tiene: string[];
+  lat: number | null; lng: number | null; ubicacion: "exacta" | "probable" | null; como: string;
+};
+export type Ubicada = Instalacion & { lat: number; lng: number };
+export const LISTA_INDES = "https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552";
 
-/** nombre, departamento, clase, lat, lng y las mismas cuatro distancias */
-export type Lugar = [string, string | null, string | null, number, number, number, number, number, number];
+/** lat, lng, habitantes, jóvenes 15-24 y distancia media (m) a: espacio, fútbol, baloncesto, estadio, instalación del INDES */
+export type Celda = [number, number, number, number, number, number, number, number, number];
 
-export type Datos = { espacios: Entidad[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection };
+/** nombre, departamento, clase, lat, lng y las mismas cinco distancias */
+export type Lugar = [string, string | null, string | null, number, number, number, number, number, number, number];
+
+export type Datos = { espacios: Entidad[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection; indes: Ubicada[] };
 
 export type Grupo = "futbol" | "baloncesto" | "otro" | "sin_dato";
 
@@ -79,6 +91,7 @@ export const DESTINOS = [
   { indice: 5, nombre: "Fútbol" },
   { indice: 6, nombre: "Baloncesto" },
   { indice: 7, nombre: "Estadio" },
+  { indice: 8, nombre: "Instalación del INDES" },
 ] as const;
 
 export const RADIOS = [2, 5, 10] as const;
@@ -89,10 +102,17 @@ export const grupoDe = (e: Espacio): Grupo => {
   return e.deportes.length ? "otro" : "sin_dato";
 };
 
-/** Donde se practica. Parques y campos recreativos se muestran, pero no se cuentan. */
-export const seCuenta = (e: Espacio) => e.clase === "pitch" || e.clase === "stadium" || e.clase === "track";
+/** Por qué un espacio dibujado no entra en ninguna cifra */
+export const FUERA: Record<NonNullable<Espacio["fuera"]>, string> = {
+  uso: "es un parque, un área de juegos o un campo de golf",
+  acceso: "está marcado como privado o solo para clientes",
+  pieza: "es parte de una pista, como un círculo de lanzamiento",
+  doble: "adentro ya tiene canchas que se cuentan una por una",
+};
 
-export const titulo = (e: Espacio) => e.nombre ?? `${CLASES[e.clase]} sin nombre`;
+export const tipo = (e: Espacio) => (e.estadio ? "Estadio" : CLASES[e.clase]);
+
+export const titulo = (e: Espacio) => e.nombre ?? `${tipo(e)} sin nombre`;
 
 export const superficie = (e: Espacio) => (e.superficie ? (SUPERFICIES[e.superficie] ?? e.superficie) : null);
 
@@ -117,6 +137,7 @@ export type Analisis = {
   radios: { km: number; habitantes: number; jovenes: number; espacios: number; m2PorHabitante: number | null }[];
   cercanos: Cercano[];
   estadio: Cercano | null;
+  indes: { instalacion: Ubicada; metros: number };
 };
 
 export function analizar(datos: Datos, celdas: Celda[], nombre: string, lat: number, lng: number): Analisis {
@@ -126,7 +147,7 @@ export function analizar(datos: Datos, celdas: Celda[], nombre: string, lat: num
     for (const r of radios) if (d <= r.km) { r.habitantes += c[2]; r.jovenes += c[3]; }
   }
   const orden = datos.espacios
-    .filter((e) => seCuenta(e.properties))
+    .filter((e) => !e.properties.fuera)
     .map(({ properties: e }) => ({ espacio: e, metros: metros(lat, lng, e.lat, e.lng) }))
     .sort((a, b) => a.metros - b.metros);
   for (const c of orden) for (const r of radios) if (c.metros <= r.km * 1000) { r.espacios++; r.area += c.espacio.area_m2 ?? 0; }
@@ -134,7 +155,8 @@ export function analizar(datos: Datos, celdas: Celda[], nombre: string, lat: num
     nombre, lat, lng,
     radios: radios.map(({ area, ...r }) => ({ ...r, m2PorHabitante: r.habitantes ? area / r.habitantes : null })),
     cercanos: orden.slice(0, 4),
-    estadio: orden.find((c) => c.espacio.clase === "stadium") ?? null,
+    estadio: orden.find((c) => c.espacio.estadio) ?? null,
+    indes: datos.indes.map((i) => ({ instalacion: i, metros: metros(lat, lng, i.lat, i.lng) })).reduce((a, b) => (b.metros < a.metros ? b : a)),
   };
 }
 
@@ -144,12 +166,14 @@ const pedir = async (archivo: string, priority: RequestPriority = "auto") => {
   return r.json();
 };
 
+const ubicadas = (l: Instalacion[]) => l.filter((i): i is Ubicada => i.lat != null);
+
 let carga: Promise<Datos> | null = null, poblacion: Promise<Celda[]> | null = null;
 
 /** Lo que hace falta para ver el mapa */
 export function cargarDatos(): Promise<Datos> {
-  carga ??= Promise.all(["espacios.geojson", "lugares.json", "departamentos.geojson"].map((x) => pedir(x)))
-    .then(([e, l, d]) => ({ espacios: e.features, lugares: l.filas, departamentos: d }))
+  carga ??= Promise.all(["espacios.geojson", "lugares.json", "departamentos.geojson", "indes.json"].map((x) => pedir(x)))
+    .then(([e, l, d, i]) => ({ espacios: e.features, lugares: l.filas, departamentos: d, indes: ubicadas(i) }))
     .catch((error) => { carga = null; throw error; });
   return carga;
 }
@@ -162,5 +186,6 @@ export function cargarCeldas(): Promise<Celda[]> {
 
 /** Solo los espacios: para el formulario, que se llena desde el teléfono */
 export const cargarEspacios = async (): Promise<Entidad[]> => (await pedir("espacios.geojson")).features;
+export const cargarIndes = async (): Promise<Ubicada[]> => ubicadas(await pedir("indes.json"));
 export const cargarLugares = async (): Promise<Lugar[]> => (await pedir("lugares.json")).filas;
 export const cargarDepartamentos = (): Promise<GeoJSON.FeatureCollection> => pedir("departamentos.geojson");

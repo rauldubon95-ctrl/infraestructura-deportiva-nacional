@@ -29,6 +29,25 @@ el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara p
 A Garita Palmera no se le pregunta por qué no tiene un estadio nacional, sino si tiene su nivel 1 y a qué distancia
 quedan el 2 y el 3. La separación por niveles sigue el 2SFCA jerárquico [1].
 
+Hoy el nivel 2 se aproxima con los estadios y el nivel 3 con la lista del INDES. **Es una aproximación**: ninguna de las dos fuentes dice el aforo ni el uso real, y la presión de población solo se calcula en el nivel 1.
+
+## Qué se cuenta (`marcar`, en `analisis/comun.py`)
+Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,076**.
+
+| No se cuenta | Cuántos | Por qué |
+|---|---:|---|
+| Uso | 91 | parques, juegos infantiles, campos recreativos y golf |
+| Acceso | 58 | marcados privados, de clientes o cerrados |
+| Doble dibujo | 21 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas |
+| Pieza | 18 | círculos de lanzamiento y carriles de menos de 200 m² (o 150 m si es línea). Antes cada uno contaba como 20 deportistas |
+
+**Estadios: 102.** Los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén como cancha o pista. Una marca sola no basta si mide menos de 1,000 m²: había canchas de tenis de 264 m². Si el estadio
+ya trae sus canchas adentro, cede el puesto y el nombre a la principal, para contar una vez. Los tres límites de tamaño son **supuestos nuestros**.
+
+## Instalaciones del INDES (`datos/indes/`)
+Lista oficial de noviembre de 2019: 37 instalaciones con dirección, sin coordenadas. Se ubicaron 35 en mapas abiertos, tres como «probable». No dice el estado de cada una, no trae ninguna en Morazán y no es un
+inventario de lo público. No se suman a los espacios, porque muchas ya están dibujadas. Las dos sin ubicar y las dudas están en `datos/indes/LEAME.md`.
+
 ## Presión de población
 Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2]:
 
@@ -55,9 +74,8 @@ Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimi
 | Supuesto | Valor |
 |---|---|
 | Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
-| Horas de uso | 42 por semana; la página permite moverlas de 14 a 84 |
-| Acceso | sin dato se cuenta como abierto (1,965 de 2,173 espacios); los marcados privados, de clientes o cerrados salen (58) |
-| Doble dibujo | sale el polígono que contiene canchas (22) |
+| Horas de uso | 42 por semana; la página permite moverlas de 14 a 84. El [manual del INDES](https://transparencia.gob.sv/descarga_archivo.php?id=NjczNzYz&inst=673763) pide no pasar de 12 en grama natural: 42 puede ser demasiado para esas canchas, y casi nunca se sabe de qué es el piso |
+| Acceso | sin dato se cuenta como abierto: 1,947 de los 2,076 espacios |
 
 | Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
@@ -116,10 +134,10 @@ El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana 
 | A pie, a cualquier espacio | 2.5 km | 1.3 km | 6.5 km |
 | A pie, a fútbol | 2.7 km | 1.5 km | 6.7 km |
 | A pie, a baloncesto | 7.4 km | 4.2 km | 18.8 km |
-| En carro, a un estadio | 9.6 km · 16 min | 7.5 km · 13 min | 20.0 km · 33 min |
+| En carro, a un estadio | 9.7 km · 16 min | 7.5 km · 13 min | 20.1 km · 33 min |
+| En carro, a una instalación del INDES | 13.6 km · 22 min | 10.5 km · 17 min | 28.9 km · 47 min |
 
-En línea recta el primer promedio sería 1.6 km. 6,317 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. Los 111 estadios son los
-que OpenStreetMap marca así o cuyo nombre empieza con «Estadio». El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
+En línea recta el primer promedio sería 1.6 km. 6,317 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
 
 Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve. Las 897 paradas mapeadas en OpenStreetMap son una referencia incompleta.
 
@@ -154,10 +172,10 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 
 | En carro y solo donde llega el mapa | Sin tráfico | Hora pico | A quién cubre |
 |---|---:|---:|---|
-| Al estadio más cercano, promedio | 7.3 min | 10.2 min | 61.3 % de la gente de los 14 distritos |
+| Al estadio más cercano, promedio | 7.5 min | 10.5 min | 61.3 % de la gente de los 14 distritos |
 | Al trabajo en otro distrito metropolitano, promedio | 10.5 min | 19.1 min | 148,457 de 288,691 personas |
 
-- Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. Con 10 m la demora media al estadio es 2.4 min; con 30 m, 3.0.
+- Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. Con 10 m la demora media al estadio es 2.5 min; con 30 m, 3.0.
 - Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
   gente cubierta no lleva cifra.
 - Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
@@ -210,8 +228,8 @@ mapa. En los demás no se ve diferencia, pero hay pocos casos: de 0 a 44 por dep
 **¿Es un patrón o es azar?** Los mismos sitios se reparten 1,998 veces al azar, en proporción a la gente, y se mide lo mismo. Se corrige por hacer muchas comparaciones a la vez (Benjamini-Hochberg, 5 %).
 - **En el país, pesa más cuántas canchas hay que dónde están.** Al azar quedaría sin espacio a 2 km entre 32.1 % y 38.7 % de la gente; hoy es el 38.8 %. El rango es amplio porque depende de si las canchas a
   50, 100 o 250 m se cuentan como un solo sitio. Con 100 m la diferencia parecía clara; con 250 m desaparece. Por eso solo se señala lo que sale igual en los tres casos. La página toma como igual una diferencia nacional menor de 1 punto.
-- **Por municipio sí hay diferencias.** A 2 km falta más de lo esperable en 4 (Ahuachapán Centro, Santa Ana Centro, San Salvador Centro y Cuscatlán Norte) y menos en 6 (los tres de Sonsonate con centro, este y
-  oeste, San Miguel Norte y los dos de Morazán). «Más de lo esperable» no es «peor»: en San Salvador Centro falta al 8.8 % y al azar sería 1.6 %.
+- **Por municipio sí hay diferencias.** A 2 km falta más de lo esperable en 4 (Ahuachapán Centro, Santa Ana Centro, San Salvador Centro y Cuscatlán Norte) y menos en 7 (los tres de Sonsonate con centro, este y
+  oeste, Chalatenango Sur, San Miguel Norte y los dos de Morazán). Chalatenango Sur está en el borde: con la regla de conteo anterior no salía. «Más de lo esperable» no es «peor»: en San Salvador Centro falta al 8.8 % y al azar sería 1.6 %.
 - Se probó por bloques de 5 km y ninguno se distinguió: son 867 comparaciones con muy pocos sitios en cada una.
 - No se usa el índice de Moran sobre las distancias: dos vecinos comparten la cancha más cercana, así que siempre saldría agrupado.
 
@@ -229,8 +247,8 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 - Las calles y veredas sin mapear alargan el recorrido calculado, sobre todo en lo rural.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
   coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda; se presentan por municipio y departamento, con límites provisionales, y no por distrito.
-- El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). El mapa público cuenta ambos y sus metros cuadrados salen inflados un 5.1 %; el análisis de presión quita los exteriores que contienen canchas.
-- La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
+- «Estadio» es lo que alguien etiquetó o nombró así en OpenStreetMap. No dice aforo ni graderías.
+- La lista del INDES es de 2019: puede haber cierres, aperturas o cambios de nombre.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
 - Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
 

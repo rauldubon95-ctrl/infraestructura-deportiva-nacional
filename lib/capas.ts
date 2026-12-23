@@ -3,9 +3,9 @@ import { TRAMOS, distancia } from "./datos";
 import { duracion, minutosAPie } from "./traslado";
 
 /** Lo que se puede pintar sobre el territorio. Uno a la vez: dos colores encimados no se leen. */
-export type Tema = "presion" | "patron" | "pie" | "estadio" | "demora" | "vehiculo" | "cruce" | "nada";
+export type Tema = "presion" | "patron" | "pie" | "estadio" | "indes" | "demora" | "vehiculo" | "cruce" | "nada";
 /** Lo que se puede encimar sobre el tema */
-export type Encima = "satelite" | "espacios" | "candidatos" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
+export type Encima = "satelite" | "espacios" | "indes" | "candidatos" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
 /** Lo que solo existe para el área metropolitana de San Salvador, y dónde mirarlo */
 export const SOLO_AMSS: ReadonlySet<Tema | Encima> = new Set(["demora", "ejes", "pico"]);
 export const AMSS = { lat: 13.7, lng: -89.24, zoom: 11.5 };
@@ -78,6 +78,11 @@ export const TEMAS: Record<Tema, Definicion> = {
     nota: "Velocidades supuestas por tipo de vía. No incluye demoras por tráfico.", fuente: "Red vial de OpenStreetMap",
     columnas: () => ["estadio-min"], tramos: TRAMOS_CARRO, color: ([v]) => enTramo(TRAMOS_CARRO, v), leer: ([v]) => (v == null ? "Sin ruta mapeada" : `${duracion(v)} en carro al estadio, sin tráfico`),
   },
+  indes: {
+    nombre: "Minutos en carro al INDES", pregunta: "Viaje en carro, sin tráfico, hasta la instalación del INDES más cercana",
+    nota: "Las de la lista de 2019 que se pudieron ubicar; no sabemos cuáles siguen abiertas. Velocidades supuestas por tipo de vía.", fuente: "INDES, memorando DI-M-189-2019; red vial de OpenStreetMap",
+    columnas: () => ["indes-min"], tramos: TRAMOS_CARRO, color: ([v]) => enTramo(TRAMOS_CARRO, v), leer: ([v]) => (v == null ? "Sin ruta mapeada" : `${duracion(v)} en carro a una instalación del INDES, sin tráfico`),
+  },
   demora: {
     nombre: "Demora en hora pico", pregunta: "Minutos de más, en carro y en hora pico, hasta el estadio más cercano",
     nota: "Solo área metropolitana. Cuenta las calles que el mapa oficial marca a 20 km/h; en las demás no hay dato, así que la demora real es probablemente mayor.", fuente: "OPAMSS con datos del Ministerio de Obras Públicas, sin fecha; red vial de OpenStreetMap",
@@ -101,6 +106,7 @@ export const TEMAS: Record<Tema, Definicion> = {
 export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
   satelite: { nombre: "Imagen satelital", nota: "De 2016, con 10 metros por punto: muestra ciudad, cultivo y bosque, no canchas." },
   espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
+  indes: { nombre: "Instalaciones del INDES", nota: "Las de su lista de 2019 que se pudieron ubicar." },
   candidatos: { nombre: "Lugares por verificar", nota: "Los conoce otra fuente y nadie los ha dibujado. No cuentan en las cifras." },
   zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },
   trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente. El círculo es adonde llegan. En «Traslado» se elige cuáles ver." },

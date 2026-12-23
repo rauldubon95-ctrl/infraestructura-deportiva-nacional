@@ -2,21 +2,23 @@
 
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, grupoDe } from "@/lib/datos";
-import { type Punto, capaHexagonos, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
+import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, type Ubicada, grupoDe } from "@/lib/datos";
+import { type Punto, capaHexagonos, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
   /** Null mientras llega: el mapa se ve antes que la población */
   celdas: Celda[] | null;
   visibles: Entidad[];
+  instalaciones: Ubicada[];
   destino: number | null;
-  seleccion: Espacio | null;
+  seleccion: Punto | null;
   lugar: Punto | null;
   enfoque: { punto: Punto; zoom: number } | null;
   midiendo: boolean;
   medida: Punto[];
   alElegir: (e: Espacio) => void;
+  alElegirInstalacion: (i: Ubicada) => void;
   alTocar: (p: Punto) => void;
 };
 
@@ -56,14 +58,14 @@ export default function Mapa(props: Props) {
     const dibujar = () => {
       grupo.clearLayers();
       const cerca = m.getZoom() >= ZOOM_FORMA, vista = m.getBounds().pad(0.2);
-      const orden = [...props.visibles].sort((a, b) => Number(a.properties.clase === "stadium") - Number(b.properties.clase === "stadium"));
+      const orden = [...props.visibles].sort((a, b) => Number(a.properties.estadio) - Number(b.properties.estadio));
       for (const f of orden) {
         const e = f.properties, color = GRUPOS[grupoDe(e)].color;
         if (cerca) {
           if (vista.contains([e.lat, e.lng]))
             L.geoJSON(f.geometry, { style: { color, weight: 2, fillColor: color, fillOpacity: 0.3 } }).on("click", elegir(e)).addTo(grupo);
         } else {
-          const estadio = e.clase === "stadium", lejos = m.getZoom() < 10;
+          const { estadio } = e, lejos = m.getZoom() < 10;
           L.circleMarker([e.lat, e.lng], { radius: (estadio ? 6 : 4) - (lejos ? 1.5 : 0), color: estadio ? "#14201b" : "#ffffff", weight: estadio && !lejos ? 2 : 1, fillColor: color, fillOpacity: 1 })
             .on("click", elegir(e)).addTo(grupo);
         }
@@ -73,6 +75,13 @@ export default function Mapa(props: Props) {
     m.on("moveend", dibujar);
     return () => { m.off("moveend", dibujar); grupo.remove(); };
   }, [props.visibles]);
+
+  useEffect(() => {
+    const g = L.layerGroup().addTo(mapa.current!);
+    // Al medir se quitan: un marcador atrapa el toque y no dejaría poner el punto
+    if (!props.midiendo) dibujarInstalaciones(g, props.instalaciones, (i) => actual.current.alElegirInstalacion(i));
+    return () => { g.remove(); };
+  }, [props.instalaciones, props.midiendo]);
 
   useEffect(() => {
     const m = mapa.current!, g = L.layerGroup().addTo(m);

@@ -13,7 +13,7 @@ type Por<M> = Record<Deporte, Record<string, M>>;
 type PorDeporte = Por<Medida>;
 export type ResumenPresion = {
   total: PorDeporte; departamentos: Record<string, PorDeporte>; municipios: Record<string, Por<MedidaBase> & { nombre: string; departamento: string }>; poblacion: number; espacios_mapeados: number; espacios_usados: number;
-  descartados_por_doble_dibujo: number; descartados_por_acceso_cerrado: number; sin_dato_de_acceso: number;
+  descartados_por_doble_dibujo: number; descartados_por_ser_pieza: number; descartados_por_acceso_cerrado: number; sin_dato_de_acceso: number;
 };
 export type Deporte = "todos" | "futbol" | "baloncesto";
 export type Ficha = { espacio: Espacio; jugadores: number; dependen: number };

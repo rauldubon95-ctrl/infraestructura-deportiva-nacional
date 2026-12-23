@@ -21,6 +21,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden; lo común está en `comun.py` |
 | `datos/analisis/sv/` | resultado de `presion.py`, `patrones.py`, `traslado.py`, `viajes.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
 | `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
+| `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. Dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
 | `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
@@ -44,11 +45,13 @@ bash supabase/pruebas/probar.sh
 Después, abrir la página en navegador a 390 px y en escritorio.
 
 ## Convenciones
+- Qué se cuenta: solo `marcar`, en `analisis/comun.py`, lo decide y lo deja en `fuera` y `estadio` de cada espacio. La página y los cálculos lo leen; no se vuelve a filtrar en otro lado.
+- Instalaciones del INDES: siempre con «lista de 2019». Ubicación probable va en blanco. No se suman a los espacios.
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
 - Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
 - Lo que «falta más de lo esperable» solo se señala si sale igual con las tres formas de contar sitios (`patrones.py`). Los lugares por verificar no cuentan en ninguna cifra.
 - Viajes al trabajo: por defecto, el destino principal de cada distrito. Los «más numerosos» son casi todos metropolitanos y esconden al resto del país. Lo que solo cubre el área metropolitana se rotula así.
-- Google Maps: solo enlaces para mirar. No se copia nada de ahí, ni a OpenStreetMap. La imagen satelital es la de EOX de 2016; las de 2018 en adelante no permiten uso comercial.
+- Google Maps y Google Earth: solo enlaces para mirar. No se copia nada de ahí, ni a OpenStreetMap. La imagen satelital es la de EOX de 2016; las de 2018 en adelante no permiten uso comercial.
 - Buses: los minutos en bus son un escenario y se rotulan así. Hay dato oficial de inscritos y permisos por departamento (VMT) y, solo en el área metropolitana, de rutas (VMT) y tráfico (OPAMSS). Que una ruta no salga en una lista no prueba que se cerró.
 - Los trazos de la OPAMSS no indican licencia: no van al repositorio ni a las descargas; el mapa los pide a su servidor. Donde ese mapa no llega, «Sin dato».
 - Toda cifra lleva unidad y sus límites a la vista: línea recta o por calle, dónde vive la gente es estimado, OpenStreetMap incompleto.

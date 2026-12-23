@@ -74,6 +74,37 @@ div.leaflet-container {
   display: none;
 }
 
+div.instalacion {
+  display: grid;
+  place-items: center;
+}
+
+div.instalacion span {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff;
+  background: var(--color-tinta);
+  box-shadow: 0 0 0 1px var(--color-tinta);
+}
+
+div.instalacion-probable span {
+  background: #fff;
+  border: 2.5px solid var(--color-tinta);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+@media (max-width: 640px) {
+  div.instalacion span {
+    width: 7px;
+    height: 7px;
+    border-width: 1px;
+  }
+
+  div.instalacion-probable span {
+    border-width: 2px;
+  }
+}
+
 div.zona {
   display: grid;
   place-items: center;

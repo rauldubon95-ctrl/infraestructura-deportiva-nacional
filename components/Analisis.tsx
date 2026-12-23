@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Aporte } from "@/lib/aportes";
 import { AMSS, type Encima, SOLO_AMSS, TEMAS, type Tema } from "@/lib/capas";
-import { type Entidad, type Lugar, cargarDepartamentos, cargarEspacios, cargarLugares, metros } from "@/lib/datos";
+import { type Entidad, type Lugar, type Ubicada, cargarDepartamentos, cargarEspacios, cargarIndes, cargarLugares, metros } from "@/lib/datos";
 import { irA } from "@/lib/ir";
 import type { Punto } from "@/lib/mapa";
 import { type CeldaValor, DEPORTES_MODELO, type Deporte, type EspacioPresion, type Ficha, HORAS, type ResumenPresion } from "@/lib/presion";
 import type { Candidato, Patrones } from "@/lib/patrones";
 import { type Alcance, BUS, type Movilidad, type Parada, type ResumenTraslado, type Zona } from "@/lib/traslado";
 import Capas, { Clave } from "./analisis/Capas";
+import FichaInstalacion from "./FichaInstalacion";
 import Firmeza, { FichaCandidato, PorVerificar } from "./analisis/Patrones";
 import PanelPresion, { FichaAporte, FichaEspacio, RADIOS } from "./analisis/Presion";
 import PanelPunto, { type Escenario } from "./analisis/Punto";
@@ -28,14 +29,14 @@ type Vista = "presion" | "traslado" | "zonas";
 /** Cada vista abre con el mapa que responde su pregunta; después la persona cambia las capas que quiera */
 const VISTAS: Record<Vista, { nombre: string; tema: Tema; encima: Encima[] }> = {
   presion: { nombre: "Presión", tema: "presion", encima: ["espacios"] },
-  traslado: { nombre: "Traslado", tema: "pie", encima: [] },
+  traslado: { nombre: "Traslado", tema: "pie", encima: ["indes"] },
   zonas: { nombre: "Dónde actuar", tema: "pie", encima: ["zonas", "candidatos"] },
 };
 const NINGUNA: never[] = [], OPACIDAD = 0.8;
 
-type Base = { espacios: Map<string, Entidad>; departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; nombres: string[]; aportes: Aporte[]; conectada: boolean; fallo?: boolean };
+type Base = { espacios: Map<string, Entidad>; indes: Ubicada[]; departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; nombres: string[]; aportes: Aporte[]; conectada: boolean; fallo?: boolean };
 type Territorio = { depto: string; resumen: ResumenPresion; traslado: ResumenTraslado; movilidad: Movilidad; patrones: Patrones; candidatos: Candidato[]; modelo: Record<string, EspacioPresion> };
-type Seleccion = { espacio?: string; aporte?: string; punto?: Punto; zona?: Zona; candidato?: Candidato };
+type Seleccion = { espacio?: string; aporte?: string; punto?: Punto; zona?: Zona; candidato?: Candidato; sede?: Ubicada };
 
 async function pedir<T>(url: string): Promise<T> {
   const r = await fetch(url);
@@ -88,8 +89,8 @@ export default function Analisis() {
   const mapa = useRef<HTMLElement>(null), panel = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    Promise.all([cargarEspacios(), cargarDepartamentos(), cargarLugares(), pedir<{ conectada: boolean; filas: Aporte[] }>("/api/aportes?estado=aceptado").catch(() => ({ conectada: false, fallo: true, filas: [] }))])
-      .then(([e, d, l, a]) => setBase({ espacios: new Map(e.map((x) => [x.properties.id, x])), departamentos: d, lugares: l, nombres: d.features.map((f) => String(f.properties?.nombre)).sort((x, y) => x.localeCompare(y, "es")), conectada: a.conectada, fallo: "fallo" in a, aportes: a.filas }))
+    Promise.all([cargarEspacios(), cargarDepartamentos(), cargarLugares(), cargarIndes(), pedir<{ conectada: boolean; filas: Aporte[] }>("/api/aportes?estado=aceptado").catch(() => ({ conectada: false, fallo: true, filas: [] }))])
+      .then(([e, d, l, i, a]) => setBase({ espacios: new Map(e.map((x) => [x.properties.id, x])), indes: i, departamentos: d, lugares: l, nombres: d.features.map((f) => String(f.properties?.nombre)).sort((x, y) => x.localeCompare(y, "es")), conectada: a.conectada, fallo: "fallo" in a, aportes: a.filas }))
       .catch((e: Error) => setError(e.message));
   }, []);
 
@@ -141,6 +142,7 @@ export default function Analisis() {
     }).sort((a, b) => a.dependen - b.dependen);
   }, [base, terr, deporte, radio]);
   const aportes = useMemo(() => (base?.aportes ?? []).filter((a) => !depto || celdas.some((c) => metros(a.lat, a.lng, c[0], c[1]) < 1000)), [base, depto, celdas]);
+  const sedes = useMemo(() => (base?.indes ?? NINGUNA).filter((i: Ubicada) => !depto || i.departamento === depto), [base, depto]);
   const espacio = fichas.find((f) => f.espacio.id === sel.espacio) ?? null, reporte = aportes.find((a) => a.id === sel.aporte) ?? null;
   const susViajes = viajes && viajes.depto === terr?.depto ? viajes.datos : null;
   const flujos = useMemo(() => (susViajes ? trazos(susViajes, terr!.depto, modoViajes, distrito) : NINGUNA), [susViajes, terr, modoViajes, distrito]);
@@ -200,8 +202,8 @@ export default function Analisis() {
       <div className="flex flex-col lg:h-[calc(100dvh-6rem)] lg:flex-row-reverse">
         <section ref={mapa} className="relative isolate h-[55dvh] min-h-80 shrink-0 lg:h-auto lg:flex-1" aria-label="Mapa">
           <MapaCapas departamentos={base.departamentos} lugares={base.lugares} territorio={terr.depto} tema={pintado.tema} celdas={pintado.celdas} horas={horas} opacidad={opacidad} encima={encima}
-            fichas={fichas} aportes={aportes} zonas={zonas} flujos={flujos} paradas={paradas} candidatos={terr.candidatos} radio={radio} centro={sel.punto ?? sel.candidato ?? reporte ?? espacio?.espacio ?? null} ruta={ruta} alcance={alcance} enfoque={enfoque}
-            alElegir={(f) => elegir({ espacio: f.espacio.id })} alElegirAporte={(a) => elegir({ aporte: a.id })} alElegirZona={alElegirZona} alElegirCandidato={(c) => elegir({ candidato: c })} alTocar={(p) => elegir({ punto: p })} alFallarOficial={() => setError("El geoportal de la OPAMSS no respondió. Sus capas pueden verse incompletas.")} alFallarSatelite={() => setError("La imagen satelital no cargó completa. El resto del mapa sigue funcionando.")} />
+            fichas={fichas} aportes={aportes} zonas={zonas} flujos={flujos} paradas={paradas} candidatos={terr.candidatos} indes={sedes} radio={radio} centro={sel.punto ?? sel.candidato ?? sel.sede ?? reporte ?? espacio?.espacio ?? null} ruta={ruta} alcance={alcance} enfoque={enfoque}
+            alElegir={(f) => elegir({ espacio: f.espacio.id })} alElegirAporte={(a) => elegir({ aporte: a.id })} alElegirZona={alElegirZona} alElegirCandidato={(c) => elegir({ candidato: c })} alElegirIndes={(i) => elegir({ sede: i })} alTocar={(p) => elegir({ punto: p })} alFallarOficial={() => setError("El geoportal de la OPAMSS no respondió. Sus capas pueden verse incompletas.")} alFallarSatelite={() => setError("La imagen satelital no cargó completa. El resto del mapa sigue funcionando.")} />
           <Capas metropolitano={terr.movilidad.amss != null} tema={tema} alTema={pintar} encima={encima} alEncima={alternar} opacidad={opacidad} alOpacidad={setOpacidad} aportes={aportes.length > 0} distrito={nombreDistrito} />
         </section>
 
@@ -217,11 +219,12 @@ export default function Analisis() {
             {vista === "presion" && <label>Uso posible: {horas} horas a la semana<input type="range" className="mt-3 w-full accent-cancha" min={HORAS.min} max={HORAS.max} step={7} value={horas} onChange={(e) => setHoras(Number(e.target.value))} /></label>}
           </div>
 
-          {sel.punto && <PanelPunto punto={sel.punto} zona={sel.zona ?? null} deporte={deporte} radio={radio} donde={terr.depto} espacios={base.espacios} cercania={cercania} bus={bus} alBus={setBus} pedir={pedir} alTrazar={setRuta} alAlcanzar={setAlcance} cerrar={cerrar} />}
+          {sel.punto && <PanelPunto punto={sel.punto} zona={sel.zona ?? null} deporte={deporte} radio={radio} donde={terr.depto} espacios={base.espacios} indes={base.indes} cercania={cercania} bus={bus} alBus={setBus} pedir={pedir} alTrazar={setRuta} alAlcanzar={setAlcance} cerrar={cerrar} />}
           {sel.candidato && <FichaCandidato c={sel.candidato} cerrar={cerrar} />}
+          {sel.sede && <FichaInstalacion i={sel.sede} cerrar={cerrar}><button className={boton} onClick={() => elegir({ punto: { lat: sel.sede!.lat, lng: sel.sede!.lng } })}>Ver qué hay alrededor</button></FichaInstalacion>}
           {espacio && <FichaEspacio f={espacio} horas={horas} radio={radio} aportes={aportes.filter((a) => a.espacio_mapa === espacio.espacio.id)} cerrar={cerrar} />}
           {reporte && <FichaAporte a={reporte} vecinos={vecinos} radio={radio} depto={terr.depto} cerrar={cerrar} />}
-          {!sel.punto && !sel.candidato && !espacio && !reporte && <p className="border-b border-linea p-4 text-sm">Toque cualquier punto del mapa para trazar el camino a los espacios más cercanos, ver hasta dónde se llega a pie y qué cambiaría con uno nuevo. Al acercarse, toque un círculo para ver su presión.</p>}
+          {!sel.punto && !sel.candidato && !sel.sede && !espacio && !reporte && <p className="border-b border-linea p-4 text-sm">Toque cualquier punto del mapa para trazar el camino a los espacios más cercanos, ver hasta dónde se llega a pie y qué cambiaría con uno nuevo. Al acercarse, toque un círculo para ver su presión.</p>}
 
           {vista === "presion" && <PanelPresion firmeza={<Firmeza p={terr.patrones} depto={terr.depto} deporte={deporte} radio={radio} viendo={tema === "patron"} alVer={() => pintar(tema === "patron" ? "presion" : "patron")} />} patrones={terr.patrones} resumen={terr.resumen} depto={terr.depto} deporte={deporte} radio={radio} horas={horas} fichas={fichas} aportes={aportes} conectada={base.conectada} fallo={base.fallo}
             alElegir={(id, p) => elegir({ espacio: id }, p)} alElegirAporte={(id, p) => elegir({ aporte: id }, p)} />}

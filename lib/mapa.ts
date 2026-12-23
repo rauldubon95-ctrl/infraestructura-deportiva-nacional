@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Lugar } from "./datos";
+import type { Lugar, Ubicada } from "./datos";
 
 export type Punto = { lat: number; lng: number };
 export const PAIS: L.LatLngBoundsLiteral = [[13.15, -90.13], [14.45, -87.69]];
@@ -103,6 +103,13 @@ export function dibujarNombres(m: L.Map, departamentos: GeoJSON.FeatureCollectio
   dibujar();
   m.on("moveend", dibujar);
   return () => { m.off("moveend", dibujar); g.remove(); };
+}
+
+/** Cuadros oscuros para las instalaciones del INDES. Los de ubicación probable llevan el borde punteado. */
+export function dibujarInstalaciones(g: L.LayerGroup, instalaciones: Ubicada[], alElegir: (i: Ubicada) => void) {
+  for (const i of instalaciones)
+    L.marker([i.lat, i.lng], { icon: L.divIcon({ className: `instalacion ${i.ubicacion === "probable" ? "instalacion-probable" : ""}`, html: "<span></span>", iconSize: [26, 26] }), title: i.nombre, alt: `${i.nombre}, instalación del INDES` })
+      .on("click", (e) => { L.DomEvent.stop(e); alElegir(i); }).addTo(g);
 }
 
 /** Ancho del hexágono en km según el acercamiento. La celda original mide 0.5 km: por debajo de eso no hay más detalle. */

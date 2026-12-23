@@ -7,6 +7,7 @@ Escribe en public/datos/<pais>/:
   departamentos.geojson  límites simplificados, solo para orientar
   lugares.json           lugares poblados con su distancia a cada tipo de espacio
   celdas.json            población en cuadrícula con las mismas distancias
+  indes.json             instalaciones de la lista oficial del INDES (datos/indes/)
   resumen.json           totales y procedencia
 
 Distancias en línea recta. La población es la del censo 2024 por municipio, repartida con la cuadrícula HRSL. Los límites y los espacios
@@ -24,7 +25,7 @@ import pandas as pd
 from pyproj import Geod
 from scipy.spatial import cKDTree
 
-from comun import cuantil, leer_censo, poblacion
+from comun import cuantil, instalaciones, leer_censo, marcar, poblacion
 
 GEOD = Geod(ellps="WGS84")
 CELDA_M = 500
@@ -35,7 +36,6 @@ DEPORTES = {
     "beachvolleyball": "voleibol", "athletics": "atletismo", "running": "atletismo", "baseball": "beisbol", "softball": "beisbol",
     "skateboard": "patinaje", "patinaje": "patinaje",
 }
-USABLES = ["pitch", "stadium", "track"]  # donde se practica; parques y campos de recreo se muestran, no se cuentan
 
 
 def deportes(texto):
@@ -53,6 +53,7 @@ def main():
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
+    ap.add_argument("--indes", type=Path, default=Path("datos/indes/instalaciones.csv"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     pais, destino = a.pais.lower(), a.salida / a.pais.lower()
@@ -74,6 +75,9 @@ def main():
     esp["deportes"] = [deportes(e.get("sport")) for e in etiquetas]
     for campo, clave in (("superficie", "surface"), ("iluminacion", "lit"), ("acceso", "access")):
         esp[campo] = etiquetas.map(lambda e, k=clave: e.get(k))
+    esp = esp.rename(columns={"class": "clase"})
+    esp[["fuera", "estadio", "nombre"]] = marcar(esp.to_crs(utm))
+    contados = esp["fuera"].isna()
 
     def coords(g):
         return json.loads(gpd.GeoSeries([g.simplify(0.000005)]).to_json(drop_id=True))["features"][0]["geometry"]
@@ -86,7 +90,7 @@ def main():
         geo = coords(f.geometry)
         geo["coordinates"] = redondear(geo["coordinates"])
         p = centro.geometry[i]
-        props = {"id": f["id"], "nombre": f["nombre"], "clase": f["class"], "deportes": f["deportes"], "area_m2": f["area_m2"],
+        props = {"id": f["id"], "nombre": f["nombre"], "clase": f["clase"], "estadio": bool(f["estadio"]), "fuera": f["fuera"], "deportes": f["deportes"], "area_m2": f["area_m2"],
                  "superficie": f["superficie"], "iluminacion": f["iluminacion"], "acceso": f["acceso"],
                  "departamento": f["departamento"], "lat": round(p.y, 6), "lng": round(p.x, 6)}
         props = {k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in props.items()}
@@ -104,10 +108,15 @@ def main():
 
     # Distancia de cada celda habitada (~30 m) al espacio más cercano de cada tipo
     xy = np.c_[centro.to_crs(utm).geometry.x, centro.to_crs(utm).geometry.y]
-    usable = esp["class"].isin(USABLES).to_numpy()
-    con = lambda d: usable & esp["deportes"].map(lambda x: d in x).to_numpy()
-    grupos = {"espacio": usable, "futbol": con("futbol"), "baloncesto": con("baloncesto"), "estadio": (esp["class"] == "stadium").to_numpy()}
+    con = lambda d: (contados & esp["deportes"].map(lambda x: d in x)).to_numpy()
+    grupos = {"espacio": contados.to_numpy(), "futbol": con("futbol"), "baloncesto": con("baloncesto"), "estadio": esp["estadio"].to_numpy(bool)}
     arboles = {k: cKDTree(xy[m]) for k, m in grupos.items()}
+    sede = instalaciones(a.indes, utm)
+    arboles["indes"] = cKDTree(np.c_[sede.geometry.x, sede.geometry.y])
+    lista = pd.read_csv(a.indes).astype(object)
+    lista = lista.where(lista.notna(), None)
+    lista["tiene"] = lista["tiene"].str.split("; ")
+    escribir(destino / "indes.json", lista.to_dict("records"))
 
     # Población del censo 2024 repartida en celdas de 100 m; los jóvenes se ajustan con su propio total
     censo = leer_censo(a.censo / f"{pais}_distritos.csv")
@@ -143,14 +152,15 @@ def main():
 
     def medir(p, e):
         h, d = p["hab"].to_numpy(), p["espacio"].to_numpy()
-        u = e[e["class"].isin(USABLES)]
-        return {"habitantes": int(round(h.sum())), "jovenes_15_24": int(round(p["jov"].sum())), "espacios": len(u), "area_m2": int(u["area_m2"].fillna(0).sum()),
+        u = e[e["fuera"].isna()]
+        return {"habitantes": int(round(h.sum())), "jovenes_15_24": int(round(p["jov"].sum())), "espacios": len(u), "estadios": int(u["estadio"].sum()), "area_m2": int(u["area_m2"].fillna(0).sum()),
                 "distancia_mediana_m": int(cuantil(d, h, .5)), "distancia_p90_m": int(cuantil(d, h, .9)),
                 "pct_mas_2km": round(100 * float(h[d > 2000].sum() / h.sum()), 1),
                 "por_deporte": {k: int(v) for k, v in u.explode("deportes")["deportes"].fillna("sin_dato").value_counts().items()}}
 
     resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "total": medir(pts, esp),
-               "clases": {k: int(v) for k, v in esp["class"].value_counts().items()}, "sin_departamento": int(esp["departamento"].isna().sum()),
+               "dibujados": len(esp), "no_se_cuentan": {k: int(v) for k, v in esp["fuera"].value_counts().items()}, "sin_departamento": int(esp["departamento"].isna().sum()),
+               "indes": {"lista": len(lista), "ubicadas": len(sede), "por_departamento": {d: int((lista["departamento"] == d).sum()) for d in sorted(deptos["nombre"])}},
                "departamentos": {d: medir(pts[pts["depto"] == d], esp[esp["departamento"] == d]) for d in sorted(deptos["nombre"])}}
     escribir(destino / "resumen.json", resumen)
     print(json.dumps(resumen["total"], ensure_ascii=False))

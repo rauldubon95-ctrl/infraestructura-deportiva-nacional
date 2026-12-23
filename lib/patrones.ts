@@ -18,5 +18,3 @@ export type Patrones = {
 /** Instalación que conoce Overture Places y que nadie ha dibujado en OpenStreetMap a menos de 150 m */
 export type Candidato = Punto & { nombre: string; departamento: string; sin_espacio_cerca: number };
 
-export const enGoogleMaps = ({ lat, lng }: Punto) => `https://www.google.com/maps/@?${new URLSearchParams({ api: "1", map_action: "map", center: `${lat.toFixed(5)},${lng.toFixed(5)}`, zoom: "18", basemap: "satellite" })}`;
-export const enEditorOsm = ({ lat, lng }: Punto) => `https://www.openstreetmap.org/edit?editor=id#map=18/${lat.toFixed(5)}/${lng.toFixed(5)}`;

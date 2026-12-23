@@ -19,6 +19,9 @@ JUGADORES = {"futsal": 10, "futbol_playa": 10, "baloncesto": 10, "voleibol": 12,
              "atletismo": 20, "patinaje": 15, "otros": 10, "sin_dato": 10}  # (*) atletismo, patinaje, otros, sin_dato
 PESO_EDIFICIOS, BLOQUE_M = 0.5, 1000  # cuánto se le cree al conteo de edificios frente a la cuadrícula, por bloque de 1 km (contraste_poblacion.py)
 CERRADOS = {"private", "customers", "no"}
+USABLES = ["pitch", "stadium", "track"]  # donde se practica; parques, juegos infantiles y campos de golf se dibujan, no se cuentan
+ESTADIO_MIN_M2 = 1000  # supuesto: lo etiquetado como estadio y más chico que esto es una cancha (hay de tenis, de 264 m²)
+PIEZA_M2, PIEZA_M = 200, 150  # atletismo por debajo de esto, en área o en largo si es una línea, es una pieza (círculo de lanzamiento, foso, carril de salto) y no una pista
 # Los distritos del área metropolitana de San Salvador, según la OPAMSS
 AMSS = {"San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
         "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]}
@@ -170,42 +173,70 @@ def escribir_celdas(ruta, base, ll, nombres, columnas):
                               for q, h, d, vs in zip(ll, base, base.index.get_level_values(2), np.c_[tuple(columnas.values())]) if h >= 0.5]})
 
 
+def marcar(e):
+    """La única regla de conteo del proyecto. `e`: espacios proyectados, con clase, nombre, deportes, area_m2, acceso y geometry.
+
+    Devuelve `fuera` (por qué no se cuenta: «uso», «acceso», «pieza», «doble»; None si se cuenta), `estadio` y `nombre`.
+    Un estadio que ya trae sus canchas dibujadas adentro cede el puesto, y el nombre si hace falta, a la principal: cada lugar cuenta una vez.
+    La principal es la cancha más grande que se cuenta; si ninguna pasa de ESTADIO_MIN_M2, la pista.
+    """
+    e = e.reset_index(drop=True)
+    nombre, area = e["nombre"].astype(object).where(e["nombre"].notna(), ""), e["area_m2"].fillna(0)
+    llamado = nombre.str.strip().str.lower().str.startswith("estadio")
+    usable, cerrado = e["clase"].isin(USABLES), e["acceso"].isin(CERRADOS)
+    pieza = e["deportes"].map(lambda d: list(d) == ["atletismo"]) & np.where(e.geom_type == "Polygon", area < PIEZA_M2, e.length < PIEZA_M)
+    estadio = usable & ~cerrado & (llamado | ((e["clase"] == "stadium") & (area >= ESTADIO_MIN_M2)))
+    forma = e[usable & (e.geom_type == "Polygon")].copy()
+    forma["geometry"] = forma.make_valid()
+    dentro = forma.set_geometry(forma.representative_point())
+    par = gpd.sjoin(dentro[["geometry"]], forma.loc[forma["clase"] != "track", ["geometry"]], predicate="within").reset_index(names="hijo").rename(columns={"index_right": "padre"})
+    par = par[(par["hijo"] != par["padre"]) & (area[par["padre"]].to_numpy() > area[par["hijo"]].to_numpy())]
+    fuera = pd.Series(np.select([~usable, cerrado, pieza, e.index.isin(par["padre"])], ["uso", "acceso", "pieza", "doble"], ""), index=e.index)
+    for padre, hijos in par.groupby("padre")["hijo"]:
+        if not estadio[padre] or fuera[padre] != "doble":
+            continue
+        estadio[padre] = False
+        hijos = [h for h in hijos if not fuera[h]]
+        if hijos and not estadio[hijos].any():
+            h = max(hijos, key=lambda h: (area[h] >= ESTADIO_MIN_M2, e["clase"][h] != "track", area[h]))
+            estadio[h], nombre[h] = True, nombre[h] or nombre[padre]
+    assert not (estadio & (fuera != "")).any(), "un estadio quedó fuera del conteo"
+    return pd.DataFrame({"fuera": fuera.where(fuera != "", None), "estadio": estadio, "nombre": nombre.where(nombre != "", None)})
+
+
 def _espacios(capas, pais, utm):
     ruta = capas / pais / "espacios.geojson"
     e = gpd.read_file(ruta)
-    e["deportes"] = [f["properties"]["deportes"] for f in json.loads(ruta.read_text(encoding="utf-8"))["features"]]
-    return e[e["clase"].isin(["pitch", "stadium", "track"])].reset_index(drop=True).to_crs(utm)
+    for campo in ("deportes", "fuera", "estadio"):
+        e[campo] = [f["properties"][campo] for f in json.loads(ruta.read_text(encoding="utf-8"))["features"]]
+    return e[e["fuera"] != "uso"].reset_index(drop=True).to_crs(utm)
 
 
 def cerrados(capas: Path, pais: str, utm):
     """Espacios que existen pero están marcados como privados, solo para clientes o sin acceso."""
     e = _espacios(capas, pais, utm)
-    return e[e["acceso"].isin(CERRADOS)].reset_index(drop=True)
+    return e[e["fuera"] == "acceso"].reset_index(drop=True)
 
 
 def oferta(capas: Path, pais: str, utm):
-    """Espacios donde se practica, sin los cerrados ni los dibujados dos veces."""
+    """Espacios donde se practica, sin los cerrados ni los dibujados dos veces. La marca la pone `marcar` al publicar las capas."""
     e = _espacios(capas, pais, utm)
-    total = len(e)
-    # Un estadio o un predio que ya tiene sus canchas dibujadas adentro no se cuenta otra vez
-    forma = e[e.geom_type == "Polygon"].copy()
-    forma["geometry"] = forma.make_valid()
-    dentro = forma.copy()
-    dentro["geometry"] = forma.representative_point()
-    par = gpd.sjoin(dentro[["area_m2", "geometry"]], forma.loc[forma["clase"] != "track", ["area_m2", "geometry"]], predicate="within")
-    fuera = set(par[(par.index != par["index_right"]) & (par["area_m2_right"] > par["area_m2_left"])]["index_right"])
-    cerrado = e["acceso"].isin(CERRADOS)
-    usados = e[~e.index.isin(fuera) & ~cerrado].reset_index(drop=True)
-    return usados, {"espacios_mapeados": total, "descartados_por_doble_dibujo": len(fuera), "descartados_por_acceso_cerrado": int(cerrado.sum()),
+    usados = e[e["fuera"].isna()].reset_index(drop=True)
+    return usados, {"espacios_mapeados": len(e), "descartados_por_doble_dibujo": int((e["fuera"] == "doble").sum()), "descartados_por_ser_pieza": int((e["fuera"] == "pieza").sum()), "descartados_por_acceso_cerrado": int((e["fuera"] == "acceso").sum()),
                     "sin_dato_de_acceso": int(usados["acceso"].isna().sum()), "espacios_usados": len(usados)}
 
 
 def estadios(capas: Path, pais: str, utm):
-    """Estadios por etiqueta o por nombre: la etiqueta sola de OpenStreetMap deja fuera 43 llamados «Estadio»."""
-    e = gpd.read_file(capas / pais / "espacios.geojson").to_crs(utm)
-    nombre = e["nombre"].fillna("").str.strip().str.lower()
-    si = (e["clase"] == "stadium") | (e["clase"].isin(["pitch", "track"]) & nombre.str.startswith("estadio"))
-    return e[si & ~e["acceso"].isin(CERRADOS)].reset_index(drop=True)
+    """Estadios por etiqueta o por nombre, una vez cada uno. Son parte de la oferta."""
+    e = oferta(capas, pais, utm)[0]
+    return e[e["estadio"]].reset_index(drop=True)
+
+
+def instalaciones(ruta: Path, utm):
+    """Las de la lista del INDES que se pudieron ubicar, como puntos."""
+    t = pd.read_csv(ruta)
+    t = t[t["lat"].notna()].reset_index(drop=True)
+    return gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t["lng"], t["lat"]), crs=4326).to_crs(utm)
 
 
 def jugadores_futbol(area):

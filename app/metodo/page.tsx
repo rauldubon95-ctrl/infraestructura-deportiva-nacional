@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { LISTA_INDES, entero } from "@/lib/datos";
 import { mapeo } from "@/lib/mapeo";
+import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Método" };
 
+const { no_se_cuentan: fuera, total, indes } = resumen;
 const ENLACE = "font-medium text-cancha underline underline-offset-2";
 
 const FUENTES = [
   ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Instalaciones nacionales, con dirección", "INDES, memorando DI-M-189-2019, del 12 de noviembre de 2019", null, LISTA_INDES],
   ["Red de calles y paradas de bus", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
   ["Población, hogares con vehículo y lugar de trabajo", "Censo de Población y Vivienda 2024, Banco Central de Reserva", null, "https://censo2024.bcr.gob.sv/"],
   ["Calles lentas en hora pico y ejes con rutas de bus", "Geoportal de la OPAMSS, con datos del Ministerio de Obras Públicas", null, "https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer"],
@@ -58,7 +62,29 @@ export default function Metodo() {
           Las rutas, sus unidades y su frecuencia vienen de respuestas del Viceministerio de Transporte a solicitudes de información, de 2019 y 2026. Los buses por departamento salen
           de sus padrones, que dicen dónde está inscrito el vehículo y no dónde trabaja. Con estos datos no se puede saber qué rutas se redujeron.
         </p>
-        <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
+      </section>
+      <section>
+        <h2>Qué se cuenta</h2>
+        <p>
+          Canchas, estadios y pistas, cada lugar una sola vez: {entero(total.espacios)} de los {entero(resumen.dibujados)} espacios dibujados. La misma regla vale para el mapa, las cifras y el análisis. No se cuentan:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>{fuera.uso} parques, áreas de juegos infantiles y campos de golf.</li>
+          <li>{fuera.acceso} espacios marcados como privados o solo para clientes.</li>
+          <li>{fuera.doble} predios que ya tienen sus canchas dibujadas adentro. Cuentan esas canchas, no el predio.</li>
+          <li>{fuera.pieza} partes sueltas de una pista, como los círculos de lanzamiento.</li>
+        </ul>
+        <p>
+          Hay {total.estadios} estadios: los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén registrados como cancha. Si solo tienen la marca y miden menos de 1,000 metros cuadrados, no
+          se toman como estadio, porque suelen ser canchas mal etiquetadas. Ese límite es nuestro.
+        </p>
+      </section>
+      <section>
+        <h2>Instalaciones del INDES</h2>
+        <p>
+          Vienen de una lista oficial de 2019 con {indes.lista} instalaciones y su dirección. Para ubicarlas buscamos el nombre y las calles en mapas abiertos: {indes.ubicadas} aparecieron, tres de ellas solo con ubicación probable.
+          No es un inventario completo de lo público, no dice el estado de cada una y pudo haber cambios desde entonces. Tampoco se suman a los {entero(total.espacios)} espacios: muchas ya están entre ellos.
+        </p>
       </section>
       <section>
         <h2>Presión sobre los espacios</h2>
@@ -71,7 +97,7 @@ export default function Metodo() {
           dependen de cada cancha. Luego se compara con los turnos que caben en una semana: jugadores a la vez, por horas de uso, entre una hora y media por sesión.
         </p>
         <p>
-          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Se dejaron fuera los espacios marcados como privados y los dibujados dos veces.
+          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Los estadios y las canchas de barrio se miden con la misma regla.
         </p>
       </section>
       <section>
@@ -103,8 +129,7 @@ export default function Metodo() {
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. De {mapeo.referencia} canchas y estadios que conoce otra fuente, el {Math.round(mapeo.coinciden["150"].pct)} % está dibujado. Un vacío en el mapa no prueba que falte una cancha.</li>
-          <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
-          <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
+          <li>«Estadio» es lo que alguien etiquetó o nombró así. No dice cuánta gente cabe ni si tiene graderías.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
           <li>Dentro de cada municipio, dónde vive la gente es una estimación. El total del municipio sí es el del censo.</li>
           <li>Las calles y veredas sin mapear alargan el camino calculado, sobre todo en lo rural.</li>

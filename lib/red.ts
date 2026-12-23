@@ -16,8 +16,8 @@ type Grafo = {
   inicio: Int32Array; hacia: Int32Array; metros: Float32Array; minutos: Float32Array; permiso: Uint8Array;
   cuadros: Map<number, number[]>;
 };
-/** Entradas a pie, entradas en carro (nodo, metros, nodo, metros…) y 1 si es estadio */
-export type Accesos = Record<string, [number[], number[], 0 | 1]>;
+/** Entradas a pie, entradas en carro (nodo, metros, nodo, metros…) y 1 si es estadio, 2 si es una instalación del INDES */
+export type Accesos = Record<string, [number[], number[], 0 | 1 | 2]>;
 
 const cuadro = (lat: number, lng: number) => Math.floor(lat * 100) * 100_000 + Math.floor((lng + 180) * 100);
 

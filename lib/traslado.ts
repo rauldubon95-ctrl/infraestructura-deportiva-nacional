@@ -8,9 +8,11 @@ export const MINUTOS_ALCANCE = [15, 30, 45] as const;
 export const COLORES_ALCANCE = ["#8a1c50", "#d6336c", "#f2a3bd"];
 export type RespuestaRuta = { acceso_m: number; rutas: Ruta[] };
 
+/** Destinos a los que se va en carro o en bus */
+export type Lejos = "estadio" | "indes";
 export type Tramo = { media: number; mediana: number; p90: number; sin_ruta: number };
 export type TramoPie = Tramo & { recta_media: number; pct_mas_1km: number; pct_mas_2km: number; pct_mas_5km: number };
-export type MedidaTraslado = Record<`pie-${Deporte}`, TramoPie> & Record<"estadio-m" | "estadio-min", Tramo> & {
+export type MedidaTraslado = Record<`pie-${Deporte}`, TramoPie> & Record<`${Lejos}-${"m" | "min"}`, Tramo> & {
   habitantes: number; pct_hogares_sin_vehiculo: number; pct_rural: number; camina_con_mucha_dificultad: number; edad_5_24: number; ocupados: number; pct_trabaja_en_otro_distrito: number;
 };
 export type Zona = { lat: number; lng: number; gana: number; pct: number; municipio: string; departamento: string; privados_cerca: number;
@@ -21,7 +23,7 @@ export type Zona = { lat: number; lng: number; gana: number; pct: number; munici
   /** De las 9 formas de calcular (3 radios × 3 grupos de gente), en cuántas sale una zona a 2 km o menos de esta */
   coinciden: number };
 export type ResumenTraslado = {
-  estadios: number; vias_km: number; total: MedidaTraslado; departamentos: Record<string, MedidaTraslado>;
+  estadios: number; indes: number; vias_km: number; total: MedidaTraslado; departamentos: Record<string, MedidaTraslado>;
   municipios: Record<string, MedidaTraslado & { nombre: string; departamento: string }>;
   /** deporte → km → «pais» o departamento */
   zonas: Record<Deporte, Record<string, Record<string, Zona[]>>>;

@@ -4,7 +4,7 @@ import { Crosshair } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ACCESO, BARRERAS, DEPORTES_APORTE, ESTADOS, HORARIOS, INFRAESTRUCTURA, MUJERES, claves } from "@/lib/aportes";
-import { CLASES, DEPORTES, type Entidad, cargarEspacios, entero, titulo } from "@/lib/datos";
+import { DEPORTES, type Entidad, cargarEspacios, entero, tipo, titulo } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
 
 const MapaPunto = dynamic(() => import("./MapaPunto"), { ssr: false });
@@ -97,7 +97,7 @@ export default function Formulario() {
         <div className="relative isolate h-80 overflow-hidden rounded border border-linea"><MapaPunto espacios={espacios} punto={punto} alElegir={elegir} /></div>
         <button type="button" onClick={ubicarme} className="inline-flex min-h-11 items-center gap-2 rounded border border-linea bg-white px-4 font-medium hover:border-cancha"><Crosshair size={18} aria-hidden /> Estoy ahí ahora</button>
         <p role="status" className="text-sm">
-          {aviso || (espacio ? `Eligió: ${titulo(espacio.properties)} (${CLASES[espacio.properties.clase].toLowerCase()}${espacio.properties.deportes.length ? `, ${espacio.properties.deportes.map((x) => DEPORTES[x].toLowerCase()).join(", ")}` : ""})`
+          {aviso || (espacio ? `Eligió: ${titulo(espacio.properties)} (${tipo(espacio.properties).toLowerCase()}${espacio.properties.deportes.length ? `, ${espacio.properties.deportes.map((x) => DEPORTES[x].toLowerCase()).join(", ")}` : ""})`
             : punto ? "Lugar marcado. Si no quedó bien, toque de nuevo." : "Todavía no ha marcado el lugar.")}
         </p>
         <label className="block font-medium">¿Cómo le dicen? <span className="font-normal text-tenue">(opcional)</span>

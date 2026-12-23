@@ -4,9 +4,9 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import type { Aporte } from "@/lib/aportes";
 import { type Encima, type Tema, TEMAS, leerHexagono } from "@/lib/capas";
-import { type Lugar, entero } from "@/lib/datos";
+import { type Lugar, type Ubicada, entero } from "@/lib/datos";
 import type { Candidato } from "@/lib/patrones";
-import { type Punto, capaHexagonos, capaOpamss, capaSatelital, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
+import { type Punto, capaHexagonos, capaOpamss, capaSatelital, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 import { type CeldaValor, type Ficha, aprox } from "@/lib/presion";
 import { COLORES_VIAJE, type Trazo } from "@/lib/viajes";
 import { type Alcance, COLORES_ALCANCE, type Parada, type Zona } from "@/lib/traslado";
@@ -14,9 +14,9 @@ import { type Alcance, COLORES_ALCANCE, type Parada, type Zona } from "@/lib/tra
 type Props = {
   departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; territorio: string;
   tema: Tema; celdas: CeldaValor[]; horas: number; opacidad: number; encima: ReadonlySet<Encima>;
-  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Trazo[]; paradas: Parada[]; candidatos: Candidato[]; radio: number;
+  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Trazo[]; paradas: Parada[]; candidatos: Candidato[]; indes: Ubicada[]; radio: number;
   centro: Punto | null; ruta: [number, number][] | null; alcance: Alcance | null; enfoque: (Punto & { zoom?: number }) | null;
-  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
+  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alElegirIndes: (i: Ubicada) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
 };
 
 const ZOOM_ESPACIOS = 11;
@@ -31,7 +31,7 @@ function curva([a, b]: [number, number], [c, d]: [number, number]): L.LatLngTupl
 export default function MapaCapas(props: Props) {
   const caja = useRef<HTMLDivElement>(null), mapa = useRef<L.Map | null>(null), hexagonos = useRef<ReturnType<typeof capaHexagonos> | null>(null);
   const actual = useRef(props);
-  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, candidatos, radio, centro, ruta, alcance, enfoque } = props;
+  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, candidatos, indes, radio, centro, ruta, alcance, enfoque } = props;
   useEffect(() => { actual.current = props; });
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function MapaCapas(props: Props) {
   }, [tema, celdas, horas]);
   useEffect(() => { hexagonos.current?.capa.setOpacity(opacidad); }, [opacidad, tema, celdas, horas]);
 
-  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico"), verSatelite = encima.has("satelite"), verCandidatos = encima.has("candidatos");
+  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico"), verSatelite = encima.has("satelite"), verCandidatos = encima.has("candidatos"), verIndes = encima.has("indes");
 
   useEffect(() => {
     if (!verSatelite) return;
@@ -82,6 +82,13 @@ export default function MapaCapas(props: Props) {
       .bindTooltip(`${c.nombre}. Por verificar`, { className: "lectura", opacity: 1 }).on("click", (ev) => { L.DomEvent.stop(ev); actual.current.alElegirCandidato(c); }).addTo(g);
     return () => { g.remove(); };
   }, [verCandidatos, candidatos]);
+
+  useEffect(() => {
+    if (!verIndes) return;
+    const g = L.layerGroup().addTo(mapa.current!);
+    dibujarInstalaciones(g, indes, (i) => actual.current.alElegirIndes(i));
+    return () => { g.remove(); };
+  }, [verIndes, indes]);
 
   useEffect(() => {
     if (!verTrabajo) return;
