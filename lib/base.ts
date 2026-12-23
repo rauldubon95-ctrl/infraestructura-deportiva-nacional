@@ -6,13 +6,13 @@ const llave = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
 export const baseConfigurada = () => llave() !== "";
 
-/** Tabla de aportes. Solo la usa el servidor: la clave no sale de aquí. */
-export async function aportes(metodo: "GET" | "POST" | "PATCH", filtro: Record<string, string> = {}, cuerpo?: unknown) {
-  const url = new URL("/rest/v1/aportes_publicos", URL_BASE);
+/** Solo la usa el servidor: la clave no sale de aquí. */
+export async function tabla(nombre: "aportes_publicos" | "solicitudes_acceso", metodo: "GET" | "POST" | "PATCH" | "DELETE", filtro: Record<string, string> = {}, cuerpo?: unknown) {
+  const url = new URL(`/rest/v1/${nombre}`, URL_BASE);
   for (const [k, v] of Object.entries(filtro)) url.searchParams.set(k, v);
   return fetch(url, {
     method: metodo,
-    headers: { apikey: llave(), Authorization: `Bearer ${llave()}`, "Content-Type": "application/json", Prefer: metodo === "PATCH" ? "return=representation" : "return=minimal" },
+    headers: { apikey: llave(), Authorization: `Bearer ${llave()}`, "Content-Type": "application/json", Prefer: metodo === "POST" ? "return=minimal" : "return=representation" },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),

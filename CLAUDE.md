@@ -20,14 +20,15 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
 | `analisis/` | descarga de datos abiertos y cálculos (Python) |
 | `datos/analisis/sv/` | resultado de `analisis/presion.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/` |
-| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005`: aportes sin cuenta, no depende de las otras y **sí está aplicada** desde el 23 dic 2026 |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
-El mapa, las cifras y el método son estáticos. `/aportar`, `/revision` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
+El mapa, las cifras y el método son estáticos. `/aportar`, `/solicitar`, `/revision`, `/solicitudes` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
 finge que guardó. La sesión es una contraseña única que **simula** la vista de una institución: no es el sistema de cuentas, que va en las migraciones `0001` a `0004`.
-Las opciones del formulario viven en `lib/aportes.ts` y deben coincidir con las reglas de `0005`.
+Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005` y `0006`.
+`solicitudes_acceso` guarda nombres y correos: no llevarla a mapas, descargas, registros ni capturas.
 
 ## Comprobar antes de subir
 ```bash

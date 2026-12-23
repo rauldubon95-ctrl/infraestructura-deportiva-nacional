@@ -29,10 +29,11 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
+| 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
 | 26 dic | Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
 | 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |
 | 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
-| 29 dic | Flujo institucional 1: solicitud y aprobación | una solicitud se aprueba y se rechaza de punta a punta |
+| 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
 | 1 ene | Integración y prueba completa; segundo país de demostración | mismo comando, otro país |
@@ -75,7 +76,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo.
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
-4. Edad mínima para colaborar y texto de consentimiento.
+4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
 5. Activar el acceso a `/analisis` y `/revision`: poner `ADMIN_PASSWORD` en Vercel (12 caracteres o más) y volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
 
@@ -113,3 +114,6 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Ensayo en la base real, deshecho al terminar: sin cuenta y con cuenta no se lee ni se escribe, el servidor guarda siempre como «recibido» y no puede borrar.
   La rama se publicó en la dirección principal. La autorización fue para esta publicación. Comprobado en vivo: páginas en 200, análisis y revisión cerrados sin sesión,
   formulario conectado a la base (rechaza un aporte inválido; no se envió ninguno válido para no meter datos falsos). El acceso con contraseña todavía no está habilitado.
+- **23 dic (solicitudes), con autorización del responsable.** `/solicitar` recibe solicitudes de instituciones y `/solicitudes` las muestra al equipo. Aplicada en Supabase la
+  migración `0006_solicitudes_acceso`, sola. Guarda nombre y correo: exige aceptar el aviso, no se lee sin sesión y se puede borrar. Aprobar todavía no crea cuenta ni avisa por
+  correo; el responsable escribe a la persona. Las pantallas de aportes y solicitudes comparten `lib/bandeja.ts` y `components/Bandeja.tsx`.

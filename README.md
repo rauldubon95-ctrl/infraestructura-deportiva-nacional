@@ -13,10 +13,10 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 | [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
 
 ## Carpetas
-- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, método, formulario de aportes, revisión y análisis para instituciones.
+- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, método, formulario de aportes, solicitud de acceso, revisión y análisis para instituciones.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
 - `datos/analisis/`: resultados del modelo de presión. Los entrega el servidor solo con sesión.
-- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y tabla de aportes sin cuenta (`0005`, aplicada).
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y las tablas de aportes sin cuenta y de solicitudes de acceso (`0005` y `0006`, aplicadas).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales.

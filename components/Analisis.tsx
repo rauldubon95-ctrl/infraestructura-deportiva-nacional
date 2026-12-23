@@ -49,8 +49,8 @@ export default function Analisis() {
   const [enfoque, setEnfoque] = useState<Punto | null>(null);
 
   useEffect(() => {
-    Promise.all([cargarEspacios(), cargarDepartamentos(), pedir<{ conectada: boolean; aportes: Aporte[] }>("/api/aportes?estado=aceptado").catch(() => ({ conectada: false, fallo: true, aportes: [] }))])
-      .then(([e, d, a]) => setBase({ espacios: new Map(e.map((x) => [x.properties.id, x])), departamentos: d, nombres: d.features.map((f) => String(f.properties?.nombre)).sort((x, y) => x.localeCompare(y, "es")), ...a }))
+    Promise.all([cargarEspacios(), cargarDepartamentos(), pedir<{ conectada: boolean; filas: Aporte[] }>("/api/aportes?estado=aceptado").catch(() => ({ conectada: false, fallo: true, filas: [] }))])
+      .then(([e, d, a]) => setBase({ espacios: new Map(e.map((x) => [x.properties.id, x])), departamentos: d, nombres: d.features.map((f) => String(f.properties?.nombre)).sort((x, y) => x.localeCompare(y, "es")), ...a, aportes: a.filas }))
       .catch((e: Error) => setError(e.message));
   }, []);
 
@@ -102,7 +102,7 @@ export default function Analisis() {
     <main>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-aviso-fondo px-4 py-2 text-sm text-aviso">
         <p><strong>Simulación.</strong> Así vería la página una institución suscrita a {terr.depto || "todo el país"}.</p>
-        <div className="flex gap-4 font-medium"><Link href="/revision" className="underline underline-offset-2">Revisar aportes</Link><button onClick={salir} className="underline underline-offset-2">Salir</button></div>
+        <div className="flex flex-wrap gap-x-4 font-medium"><Link href="/revision" className="underline underline-offset-2">Revisar aportes</Link><Link href="/solicitudes" className="underline underline-offset-2">Solicitudes</Link><button onClick={salir} className="underline underline-offset-2">Salir</button></div>
       </div>
       <div className="flex flex-col lg:h-[calc(100dvh-6rem)] lg:flex-row-reverse">
         <section className="relative isolate h-[55dvh] min-h-80 shrink-0 lg:h-auto lg:flex-1" aria-label="Mapa">

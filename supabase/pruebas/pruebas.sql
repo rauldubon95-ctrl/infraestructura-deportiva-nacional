@@ -173,4 +173,34 @@ select prueba.aporte() from generate_series(1, 18);
 select prueba.espera_error('select prueba.aporte()', 'limite_diario');
 select prueba.aporte('{"huella":"00000000000000000000000000000002"}');
 reset role;
+
+-- 8. Solicitudes de acceso: datos personales, cerradas a toda cuenta
+create function prueba.solicitud(p jsonb default '{}') returns void language sql set search_path = public as $f$
+  insert into solicitudes_acceso (institucion, tipo, contacto_nombre, contacto_correo, territorio, uso, acepto_en, huella, estado)
+  select v->>'institucion', v->>'tipo', 'PRUEBA Persona', v->>'correo', v->>'territorio', v->>'uso', now(), v->>'huella', coalesce(v->>'estado','recibida')
+  from (select '{"institucion":"PRUEBA Alcaldía","tipo":"municipalidad","correo":"prueba@example.org","territorio":"San Miguel","uso":"PRUEBA de solicitud","huella":"00000000000000000000000000000001"}'::jsonb || p as v) x
+$f$;
+grant execute on function prueba.solicitud to anon, authenticated, service_role;
+set role anon;
+select prueba.espera_error('select prueba.solicitud()', 'permission denied');
+select prueba.espera_error('select * from solicitudes_acceso', 'permission denied');
+reset role; set role authenticated;
+select prueba.espera_error('select prueba.solicitud()', 'permission denied');
+select prueba.espera_error('select * from solicitudes_acceso', 'permission denied');
+reset role; set role gis_equipo;
+select prueba.espera_error('select * from public.solicitudes_acceso', 'permission denied');
+reset role; set role service_role;
+select prueba.solicitud('{"estado":"aprobada"}');
+do $$ begin assert (select estado from solicitudes_acceso) = 'recibida', 'nadie se aprueba solo'; end $$;
+select prueba.espera_error($q$select prueba.solicitud('{"correo":"sin-arroba"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.solicitud('{"correo":"a@b.org, c@d.org"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.solicitud('{"territorio":"Madrid"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.solicitud('{"uso":"corto"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.solicitud('{"tipo":null}')$q$, 'null value');
+select prueba.espera_error($q$update solicitudes_acceso set contacto_correo = 'x@y.org'$q$, 'permission denied');
+update solicitudes_acceso set estado = 'aprobada', revisado_en = now();
+select prueba.solicitud() from generate_series(1, 4);
+select prueba.espera_error('select prueba.solicitud()', 'limite_diario');
+delete from solicitudes_acceso;
+reset role;
 \echo TODAS LAS PRUEBAS PASARON

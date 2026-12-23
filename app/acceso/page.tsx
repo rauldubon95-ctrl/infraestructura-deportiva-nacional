@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import Entrada from "@/components/Entrada";
 import { haySesion } from "@/lib/sesion";
@@ -18,9 +19,13 @@ export default async function Acceso() {
           <li>Qué cambiaría si se construye una cancha en un punto.</li>
           <li>Cuánta gente llega, según quienes practican ahí.</li>
         </ul>
-        <p className="text-tenue">Las solicitudes de suscripción todavía no están abiertas. Por ahora entra solo el equipo.</p>
+        <Link href="/solicitar" className="inline-flex min-h-12 items-center rounded bg-cancha px-6 text-lg font-semibold text-white">Solicitar acceso</Link>
+        <p className="text-tenue">Está en preparación: hoy trabaja con datos abiertos. Al solicitarlo, el equipo revisa su caso y le responde por correo.</p>
       </section>
-      <Entrada />
+      <section className="space-y-3">
+        <h2 className="font-titulo text-2xl font-semibold">Ya tengo contraseña</h2>
+        <Entrada />
+      </section>
     </main>
   );
 }
