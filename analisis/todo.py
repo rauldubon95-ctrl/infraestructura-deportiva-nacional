@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 
 AQUI, DATOS = Path(__file__).parent, "analisis/datos"
-PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["traslado.py", DATOS]]
+PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["traslado.py", DATOS], ["movilidad.py", DATOS]]
 
 if "--descargar" in sys.argv:
-    PASOS.insert(0, ["obtener_datos.py", "--salida", DATOS])
+    PASOS[:0] = [["obtener_datos.py", "--salida", DATOS], ["obtener_opamss.py", "--salida", DATOS]]
 for programa, *argumentos in PASOS:
     print(f"── {programa}", flush=True)
     subprocess.run([sys.executable, str(AQUI / programa), *argumentos], check=True)

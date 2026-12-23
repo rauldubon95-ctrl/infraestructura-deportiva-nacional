@@ -3,9 +3,12 @@ import { TRAMOS, distancia } from "./datos";
 import { duracion, minutosAPie } from "./traslado";
 
 /** Lo que se puede pintar sobre el territorio. Uno a la vez: dos colores encimados no se leen. */
-export type Tema = "presion" | "pie" | "estadio" | "vehiculo" | "cruce" | "nada";
+export type Tema = "presion" | "pie" | "estadio" | "demora" | "vehiculo" | "cruce" | "nada";
 /** Lo que se puede encimar sobre el tema */
-export type Encima = "espacios" | "zonas" | "trabajo" | "paradas";
+export type Encima = "espacios" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
+/** Lo que solo existe para el área metropolitana de San Salvador, y dónde mirarlo */
+export const SOLO_AMSS: ReadonlySet<Tema | Encima> = new Set(["demora", "ejes", "pico"]);
+export const AMSS = { lat: 13.7, lng: -89.24, zoom: 11.5 };
 
 type Escalon = { hasta: number; texto: string; color: string };
 type Definicion = {
@@ -27,6 +30,13 @@ const TRAMOS_VEHICULO: Escalon[] = [
   { hasta: 45, texto: "Menos de 45 %", color: "#e0f2ef" }, { hasta: 55, texto: "45 a 55 %", color: "#a6d8d0" }, { hasta: 65, texto: "55 a 65 %", color: "#5fb3a9" },
   { hasta: 75, texto: "65 a 75 %", color: "#24807a" }, { hasta: Infinity, texto: "75 % o más", color: "#0b4a4a" },
 ];
+
+const TRAMOS_DEMORA: Escalon[] = [
+  { hasta: 1, texto: "Menos de 1 min", color: "#fbeecb" }, { hasta: 3, texto: "1 a 3 min", color: "#f0c777" }, { hasta: 5, texto: "3 a 5 min", color: "#d6943a" },
+  { hasta: 10, texto: "5 a 10 min", color: "#a05a17" }, { hasta: Infinity, texto: "10 min o más", color: "#562a09" },
+];
+/** Colores y clases del Mapa 11 de la OPAMSS, tal como los dibuja su servicio */
+export const CLASES_EJES = [["#8959fc", "0 a 10 rutas"], ["#a7a7a7", "10 a 20 rutas"], ["#73c14c", "20 a 30 rutas"], ["#fce05d", "30 a 40 rutas"], ["#fe6a5d", "40 a 50 rutas"]] as const;
 
 /** Cruce: columnas = distancia a pie; filas = hogares sin carro ni moto en el municipio */
 export const CRUCE = {
@@ -54,8 +64,13 @@ export const TEMAS: Record<Tema, Definicion> = {
   },
   estadio: {
     nombre: "Minutos en carro al estadio", pregunta: "Viaje en carro, sin tráfico, hasta el estadio más cercano",
-    nota: "Velocidades supuestas por tipo de vía. No incluye demoras por tráfico: no hay dato público.", fuente: "Red vial de OpenStreetMap",
+    nota: "Velocidades supuestas por tipo de vía. No incluye demoras por tráfico.", fuente: "Red vial de OpenStreetMap",
     columnas: () => ["estadio-min"], tramos: TRAMOS_CARRO, color: ([v]) => enTramo(TRAMOS_CARRO, v), leer: ([v]) => (v == null ? "Sin ruta mapeada" : `${duracion(v)} en carro al estadio, sin tráfico`),
+  },
+  demora: {
+    nombre: "Demora en hora pico", pregunta: "Minutos de más, en carro y en hora pico, hasta el estadio más cercano",
+    nota: "Solo área metropolitana. Cuenta las calles que el mapa oficial marca a 20 km/h; en las demás no hay dato, así que la demora real es probablemente mayor.", fuente: "OPAMSS con datos del Ministerio de Obras Públicas, sin fecha; red vial de OpenStreetMap",
+    columnas: () => ["demora"], tramos: TRAMOS_DEMORA, color: ([v]) => enTramo(TRAMOS_DEMORA, v), leer: ([v]) => (v == null ? "El mapa oficial de tráfico no llega aquí: sin dato" : v < 1 ? "Menos de 1 min más en hora pico" : `${duracion(v)} más en hora pico para llegar al estadio en carro`),
   },
   vehiculo: {
     nombre: "Hogares sin carro ni moto", pregunta: "Hogares que no tienen automóvil ni motocicleta",
@@ -76,6 +91,8 @@ export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
   espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
   zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },
   trabajo: { nombre: "Viajes al trabajo entre distritos", nota: "Censo 2024. Más gruesa, más gente viaja. En todo el país se ven los 80 mayores." },
+  ejes: { nombre: "Ejes con rutas de bus", nota: "Solo área metropolitana y calles principales. Lo dibuja el geoportal de la OPAMSS." },
+  pico: { nombre: "Calles a 20 km/h en hora pico", nota: "Solo área metropolitana. Lo dibuja el geoportal de la OPAMSS." },
   paradas: { nombre: "Paradas de bus mapeadas", nota: "Incompleto: solo lo que alguien registró en OpenStreetMap. No dice qué rutas pasan." },
 };
 

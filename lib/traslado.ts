@@ -18,6 +18,24 @@ export type ResumenTraslado = {
   zonas: Record<Deporte, Record<string, Record<string, Zona[]>>>;
   trabajo: { personas: number; con_distancia: number; km_medio: number; km_mediana: number; flujos: Flujo[] };
 };
+type Medida = { media: number; p90: number };
+type Ejes = Record<"cualquiera" | "20 rutas o más", number>;
+/** `estadio` es null donde el mapa oficial de hora pico cubre a menos de la cuarta parte de la gente */
+export type MedidaMovilidad = {
+  habitantes: number; pct_con_dato: number; estadio: { libre: Medida; pico: Medida; demora: Medida; pct_mas_5: number } | null;
+  espacios: number; pct_cerca_eje: Ejes; espacios_cerca_eje: Ejes;
+};
+export type FlujoPico = { origen: string; destino: string; dep_origen: string; dep_destino: string; personas: number; libre: number; pico: number };
+export type Padron = { antes: number; ahora: number; buses: [number, number]; microbuses: [number, number]; por_10000: number };
+export type Movilidad = {
+  /** Null fuera de San Salvador y La Libertad: los mapas oficiales son del área metropolitana */
+  amss: {
+    distritos: string[]; km_mapa_pico: number; km_ejes: number; total: MedidaMovilidad; departamentos: Record<string, MedidaMovilidad>;
+    municipios: Record<string, MedidaMovilidad & { nombre: string; departamento: string }>; trabajo: FlujoPico[]; trabajo_sin_dato: string[];
+  } | null;
+  /** Autobuses y microbuses inscritos en octubre de 2015 y en abril de 2026 */
+  padron: Record<string, Padron>;
+};
 /** lat, lng, 1 si es terminal, nombre */
 export type Parada = [number, number, 0 | 1, string | null];
 

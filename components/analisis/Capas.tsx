@@ -2,16 +2,17 @@
 
 import { Layers } from "lucide-react";
 import { useState } from "react";
-import { CRUCE, ENCIMA, type Encima, SIN_DATO, TEMAS, type Tema } from "@/lib/capas";
+import { CLASES_EJES, CRUCE, ENCIMA, type Encima, SIN_DATO, SOLO_AMSS, TEMAS, type Tema } from "@/lib/capas";
 
 type Props = {
   tema: Tema; alTema: (t: Tema) => void; encima: ReadonlySet<Encima>; alEncima: (e: Encima) => void;
-  opacidad: number; alOpacidad: (n: number) => void; aportes: boolean;
+  opacidad: number; alOpacidad: (n: number) => void; aportes: boolean; metropolitano: boolean;
 };
 
 /** Control de capas y leyenda, sobre el mapa. La leyenda siempre está a la vista: un color sin clave no dice nada. */
 export default function Capas(p: Props) {
   const [abierto, setAbierto] = useState(false);
+  const hay = (k: Tema | Encima) => p.metropolitano || !SOLO_AMSS.has(k);
   return (
     <>
       <div className="absolute right-3 top-3 z-[1000] w-64 max-w-[calc(100%-1.5rem)] text-sm">
@@ -20,7 +21,7 @@ export default function Capas(p: Props) {
           <div className="mt-2 max-h-[calc(55dvh-5rem)] space-y-3 overflow-y-auto rounded bg-white p-3 shadow-md lg:max-h-[70dvh]">
             <fieldset>
               <legend className="mb-1 font-semibold">Pintar el territorio</legend>
-              {(Object.keys(TEMAS) as Tema[]).map((t) => (
+              {(Object.keys(TEMAS) as Tema[]).filter(hay).map((t) => (
                 <label key={t} className="flex min-h-9 items-center gap-2"><input type="radio" name="tema" className="size-4 accent-cancha" checked={p.tema === t} onChange={() => p.alTema(t)} />{TEMAS[t].nombre}</label>
               ))}
             </fieldset>
@@ -28,7 +29,7 @@ export default function Capas(p: Props) {
             <fieldset className="border-t border-linea pt-2">
               <legend className="sr-only">Poner encima</legend>
               <p className="mb-1 font-semibold" aria-hidden>Poner encima</p>
-              {(Object.keys(ENCIMA) as Encima[]).map((k) => (
+              {(Object.keys(ENCIMA) as Encima[]).filter(hay).map((k) => (
                 <label key={k} className="flex items-start gap-2 py-1.5"><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-cancha" checked={p.encima.has(k)} onChange={() => p.alEncima(k)} /><span>{ENCIMA[k].nombre}<span className="block text-xs text-tenue">{ENCIMA[k].nota}</span></span></label>
               ))}
             </fieldset>
@@ -61,13 +62,19 @@ export function Clave({ tema, encima, aportes }: Pick<Props, "tema" | "encima" |
         <ul className="space-y-0.5">{t.tramos.map((x) => <Muestra key={x.texto} color={x.color} texto={x.texto} />)}</ul>
       )}
       {tema !== "nada" && <>
-        {tema !== "presion" && tema !== "vehiculo" && <Muestra color={SIN_DATO} texto="Sin ruta mapeada" />}
+        {tema !== "presion" && tema !== "vehiculo" && <Muestra color={SIN_DATO} texto={tema === "demora" ? "Sin dato: el mapa oficial no llega" : "Sin ruta mapeada"} />}
         <p className="text-tenue">{t.nota} Hexágono pequeño: vive poca gente.</p>
         <p className="text-tenue">Fuente: {t.fuente}.</p>
       </>}
       {encima.has("espacios") && <Muestra redondo color="#f2a600" texto="Espacio deportivo: más grande, más gente depende" />}
       {encima.has("zonas") && <Muestra redondo color="#14201b" texto="Zona donde rendiría más una cancha" />}
       {encima.has("trabajo") && <Muestra color="#b5460f" texto="Viajes al trabajo entre distritos" />}
+      {encima.has("pico") && <Muestra color="#e60000" texto="Calle a 20 km/h en hora pico (OPAMSS, sin fecha)" />}
+      {encima.has("ejes") && <>
+        <p className="pt-1 font-medium">Rutas de bus que pasan por el eje</p>
+        <ul className="space-y-0.5">{CLASES_EJES.map(([color, texto]) => <Muestra key={texto} color={color} texto={texto} />)}</ul>
+        <p className="text-tenue">Fuente: OPAMSS con datos del Ministerio de Obras Públicas, sin fecha. Una calle sin color puede tener buses.</p>
+      </>}
       {encima.has("paradas") && <Muestra redondo color="#ffffff" texto="Parada de bus mapeada" />}
       {aportes && <Muestra redondo color="#0b5d43" texto="Asistencia reportada" />}
     </div>

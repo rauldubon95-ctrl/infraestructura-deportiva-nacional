@@ -117,10 +117,36 @@ El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana 
 En línea recta el primer promedio sería 1.6 km. 6,495 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. Los 111 estadios son los
 que OpenStreetMap marca así o cuyo nombre empieza con «Estadio». El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
 
-**Buses: sin dato.** No se encontró una fuente pública del VMT con recorridos, frecuencias, demoras ni unidades por ruta, y OpenStreetMap tiene 6 recorridos en todo el país.
-No se puede decir dónde bajaron las rutas ni cuánto tarda un viaje. Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve.
-Las 897 paradas mapeadas se muestran como referencia incompleta. Lo más cercano a la demanda de transporte es el censo: 790,944 personas trabajan en otro distrito; de las
-752,608 que se pudieron ubicar, el recorrido promedio es 23.2 km y la mediana 15.4 km entre centros de población.
+Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve. Las 897 paradas mapeadas en OpenStreetMap son una referencia incompleta.
+El censo aporta la demanda: 790,944 personas trabajan en otro distrito; de las 752,608 que se pudieron ubicar, el recorrido promedio es 23.2 km y la mediana 15.4 km entre
+centros de población.
+
+## Tráfico y buses
+`analisis/movilidad.py` usa dos fuentes oficiales. Lo que no cubren queda como «Sin dato».
+
+**Hora pico en el área metropolitana.** La OPAMSS publica en su [geoportal](https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer), con datos del
+Ministerio de Obras Públicas y **sin indicar la fecha**, las calles que van a 20 km/h en hora pico (250 km) y cuántas rutas de bus pasan por cada eje principal (195 km).
+Los trazos no indican licencia: no se copian al repositorio y la página los muestra desde el servidor de la OPAMSS.
+
+| En carro y solo donde llega el mapa | Sin tráfico | Hora pico | A quién cubre |
+|---|---:|---:|---|
+| Al estadio más cercano, promedio | 7.3 min | 10.1 min | 58.6 % de la gente de los 14 distritos |
+| Al trabajo en otro distrito metropolitano, promedio | 11.1 min | 19.5 min | 148,457 de 288,691 personas |
+
+- Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. Con 10 m la demora media al estadio es 2.4 min; con 30 m, 3.0.
+- Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
+  gente cubierta no lleva cifra.
+- Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
+- Al menos el 43.1 % de la gente y 351 de 637 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
+  Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
+
+**Buses inscritos.** Dos padrones del VMT, transcritos en `datos/vmt/`: 10,514 autobuses y microbuses en octubre de 2015 y 9,510 en abril de 2026, 9.5 % menos. Bajaron en 10 de 14
+departamentos; la mayor caída en unidades es San Salvador (600 menos) y la mayor en proporción, Cuscatlán (22.3 %). Cuentan dónde está inscrito el vehículo, no por dónde circula, y
+**no equivalen a rutas canceladas**. Una nota de prensa que cita al VMT da otra cuenta, 9,092 permisos al inicio de 2026
+([elsalvador.com](https://www.elsalvador.com/dinero-y-negocios/transporte-autobuses-viceministerio-de-el-salvador/1277676/2026/)): padrón y permisos no son lo mismo y aquí no se mezclan.
+
+**Sin dato todavía:** recorrido y paradas de cada ruta (en 2019 el VMT confirmó por escrito que no tenía ese registro en mapa,
+[resolución 207-2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306)), frecuencias, y unidades por ruta y por año. Por eso no se puede decir qué rutas bajaron.
 
 ## Dónde rendiría más una cancha
 Cobertura máxima paso a paso: se elige el punto que daría un espacio, dentro del radio y por calle, a más personas que hoy no lo tienen; se apartan y se repite. A 2 km y para

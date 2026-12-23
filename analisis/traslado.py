@@ -9,7 +9,7 @@ Escribe en datos/analisis/<pais>/:
   paradas.json           paradas de bus que alguien mapeó en OpenStreetMap (incompleto; no dice qué rutas pasan)
   traslado_resumen.json  promedios, mediana y percentil 90 por departamento y municipio; zonas propuestas; flujos de trabajo
 
-SUPUESTOS: velocidades por tipo de vía y sin tráfico (red.py). NO hay datos de buses: ni recorridos, ni horarios, ni demoras.
+SUPUESTOS: velocidades por tipo de vía y sin tráfico (red.py). El tráfico y los buses van aparte, en movilidad.py.
 """
 import argparse
 from pathlib import Path

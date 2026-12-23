@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Aporte } from "@/lib/aportes";
 import { type Encima, type Tema, TEMAS, leerHexagono } from "@/lib/capas";
 import { type Lugar, entero } from "@/lib/datos";
-import { type Punto, capaHexagonos, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
+import { type Punto, capaHexagonos, capaOpamss, crearMapa, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 import { type CeldaValor, type Ficha, aprox } from "@/lib/presion";
 import type { Flujo, Parada, Zona } from "@/lib/traslado";
 
@@ -13,8 +13,8 @@ type Props = {
   departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; territorio: string;
   tema: Tema; celdas: CeldaValor[]; horas: number; opacidad: number; encima: ReadonlySet<Encima>;
   fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Flujo[]; paradas: Parada[]; radio: number;
-  centro: Punto | null; ruta: [number, number][] | null; enfoque: Punto | null;
-  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alTocar: (p: Punto) => void;
+  centro: Punto | null; ruta: [number, number][] | null; enfoque: (Punto & { zoom?: number }) | null;
+  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void;
 };
 
 const ZOOM_ESPACIOS = 11;
@@ -65,7 +65,7 @@ export default function MapaCapas(props: Props) {
   }, [tema, celdas, horas]);
   useEffect(() => { hexagonos.current?.capa.setOpacity(opacidad); }, [opacidad, tema, celdas, horas]);
 
-  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas");
+  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico");
 
   useEffect(() => {
     if (!verTrabajo) return;
@@ -75,6 +75,12 @@ export default function MapaCapas(props: Props) {
       .bindTooltip(`${f.origen} → ${f.destino}: ${entero(f.personas)} personas, ${f.km.toFixed(1)} km por calle`, { sticky: true, className: "lectura", opacity: 1 }).addTo(g);
     return () => { g.remove(); };
   }, [verTrabajo, flujos]);
+
+  useEffect(() => {
+    // Los números son los de las capas del servicio de la OPAMSS
+    const capas = [...(verPico ? [11] : []), ...(verEjes ? [16] : [])].map((n) => capaOpamss(n, () => actual.current.alFallarOficial()).addTo(mapa.current!));
+    return () => capas.forEach((c) => c.remove());
+  }, [verEjes, verPico]);
 
   useEffect(() => {
     if (!verParadas) return;
@@ -130,7 +136,7 @@ export default function MapaCapas(props: Props) {
     return () => { g.remove(); };
   }, [ruta]);
 
-  useEffect(() => { if (enfoque) mapa.current!.setView([enfoque.lat, enfoque.lng], 13.5, { animate: false }); }, [enfoque]);
+  useEffect(() => { if (enfoque) mapa.current!.setView([enfoque.lat, enfoque.lng], enfoque.zoom ?? 13.5, { animate: false }); }, [enfoque]);
 
   return <div className="h-full"><div ref={caja} role="application" aria-label={`Mapa: ${TEMAS[tema].nombre}`} /></div>;
 }

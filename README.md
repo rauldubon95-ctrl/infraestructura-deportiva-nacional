@@ -42,7 +42,7 @@ pip install -r analisis/requirements.txt
 python analisis/todo.py --descargar
 ```
 
-`todo.py` ejecuta en orden la descarga, las capas públicas, la red de calles, la presión y el traslado. Sin `--descargar` usa lo ya descargado.
+`todo.py` ejecuta en orden la descarga, las capas públicas, la red de calles, la presión, el traslado y el tráfico. Sin `--descargar` usa lo ya descargado.
 Aparte quedan `exploracion_inicial.py`, `contraste_limites.py` y `censo.py`, que solo se repite si el BCR publica una versión nueva de las bases.
 
 Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` y `datos/analisis/` que derivan de OpenStreetMap se comparten bajo

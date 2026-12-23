@@ -13,7 +13,7 @@ L.Canvas.include({ _redraw(this: { _ctx?: unknown }) { if (this._ctx) _redraw.ca
 export function crearMapa(caja: HTMLElement, atribucion: string) {
   const m = L.map(caja, { zoomControl: false, preferCanvas: true, minZoom: 7, zoomSnap: 0.25, maxBounds: [[11.5, -92], [16, -86]] });
   // De abajo hacia arriba: base, dato pintado, vecinos apagados y límites, símbolos, nombres
-  for (const [nombre, z] of [["celdas", 250], ["limites", 300], ["rotulos", 610]] as const) {
+  for (const [nombre, z] of [["celdas", 250], ["limites", 300], ["oficial", 350], ["rotulos", 610]] as const) {
     const p = m.createPane(nombre);
     p.style.zIndex = String(z);
     p.style.pointerEvents = "none";
@@ -36,6 +36,19 @@ export function crearMapa(caja: HTMLElement, atribucion: string) {
   const ajuste = new ResizeObserver(() => m.invalidateSize());
   ajuste.observe(caja);
   return { mapa: m, desmontar: () => { ajuste.disconnect(); m.remove(); } };
+}
+
+/** Dibujo del geoportal de la OPAMSS, servido por ellos: no indican una licencia que permita copiar sus trazos aquí. */
+export function capaOpamss(numero: number, alFallar: () => void) {
+  const lado = 512, medio = 20037508.342789244;
+  const Capa = L.TileLayer.extend({
+    getTileUrl({ x, y, z }: L.Coords) {
+      const paso = (2 * medio * lado) / (256 * 2 ** z), x0 = x * paso - medio, y1 = medio - y * paso;
+      const q = new URLSearchParams({ bbox: [x0, y1 - paso, x0 + paso, y1].join(","), bboxSR: "3857", imageSR: "3857", size: `${lado},${lado}`, layers: `show:${numero}`, format: "png32", transparent: "true", f: "image" });
+      return `https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer/export?${q}`;
+    },
+  }) as unknown as new (url: string, o: L.TileLayerOptions) => L.TileLayer;
+  return new Capa("", { tileSize: lado, minZoom: 8, pane: "oficial", bounds: [[13.55, -89.42], [13.87, -88.98]], attribution: "Tráfico y ejes de bus: OPAMSS" }).once("tileerror", alFallar);
 }
 
 const anillos = (g: GeoJSON.Geometry): L.LatLngTuple[][] =>

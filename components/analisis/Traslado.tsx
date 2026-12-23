@@ -5,16 +5,18 @@ import { useState } from "react";
 import { distancia, entero } from "@/lib/datos";
 import { csv, descargar } from "@/lib/exportar";
 import { type Deporte, aprox } from "@/lib/presion";
-import { type Flujo, type MedidaTraslado, type ResumenTraslado, duracion, minutosAPie, minutosEnBus } from "@/lib/traslado";
+import type { Encima, Tema } from "@/lib/capas";
+import { type Flujo, type MedidaTraslado, type Movilidad, type ResumenTraslado, duracion, minutosAPie, minutosEnBus } from "@/lib/traslado";
 import { type Escenario, EscenarioBus } from "./Punto";
+import { Buses, Trafico } from "./Movilidad";
 import { Cifra, Opciones, boton } from "./comunes";
 
 type Orden = "pie" | "estadio" | "vehiculo";
-type Props = { t: ResumenTraslado; depto: string; deporte: Deporte; bus: Escenario; alBus: (b: Escenario) => void; viendoTrabajo: boolean; alVerTrabajo: () => void };
+type Props = { t: ResumenTraslado; mov: Movilidad; tema: Tema; encima: ReadonlySet<Encima>; alTema: (t: Tema) => void; alEncima: (e: Encima) => void; depto: string; deporte: Deporte; bus: Escenario; alBus: (b: Escenario) => void; viendoTrabajo: boolean; alVerTrabajo: () => void };
 const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
 /** Promedios de recorrido por territorio. En todo el país compara departamentos o municipios; en uno, sus municipios. */
-export default function PanelTraslado({ t, depto, deporte, bus, alBus, viendoTrabajo, alVerTrabajo }: Props) {
+export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, depto, deporte, bus, alBus, viendoTrabajo, alVerTrabajo }: Props) {
   const [nivel, setNivel] = useState<"departamentos" | "municipios">("departamentos");
   const [orden, setOrden] = useState<Orden>("pie");
   const [medio, setMedio] = useState<"carro" | "bus">("carro");
@@ -65,14 +67,15 @@ export default function PanelTraslado({ t, depto, deporte, bus, alBus, viendoTra
 
       <Trabajo t={t} depto={depto} viendo={viendoTrabajo} alVer={alVerTrabajo} />
 
+      {mov.amss && <Trafico a={mov.amss} tema={tema} encima={encima} alTema={alTema} alEncima={alEncima} />}
+      <Buses padron={mov.padron} depto={depto} />
+
       <section className="space-y-2 p-4 text-sm">
-        <h2 className="font-titulo text-xl font-semibold">Buses y tráfico: sin dato</h2>
-        <p>No encontramos una fuente pública con los recorridos, las frecuencias ni las demoras de los buses. OpenStreetMap tiene 6 recorridos de todo el país, muy pocos para analizar.</p>
-        <p>Para medirlo hace falta que el VMT entregue:</p>
+        <h2 className="font-titulo text-xl font-semibold">Lo que sigue sin dato</h2>
         <ul className="list-disc space-y-1 pl-5">
-          <li>recorrido y paradas de cada ruta;</li>
-          <li>unidades autorizadas por ruta y por año, para ver dónde bajaron;</li>
-          <li>horario y frecuencia, o el GPS de las unidades, para medir demoras.</li>
+          <li><strong>Recorrido y paradas de cada ruta.</strong> En 2019 el VMT respondió por escrito que no tenía ese registro en mapa (<a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306" target="_blank" rel="noreferrer">resolución 207-2019</a>).</li>
+          <li><strong>Horarios y frecuencias.</strong> Por eso los minutos en bus son un escenario que usted ajusta.</li>
+          <li><strong>Unidades por ruta y por año,</strong> para saber qué rutas perdieron servicio.</li>
         </ul>
       </section>
     </>
