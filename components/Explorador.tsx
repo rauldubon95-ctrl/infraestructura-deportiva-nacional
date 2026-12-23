@@ -8,7 +8,7 @@ import {
   analizar, cargarDatos, distancia, entero, grupoDe, metros, superficie, titulo,
 } from "@/lib/datos";
 import { aCSV, aGeoJSON, aKML, descargar } from "@/lib/exportar";
-import type { Punto } from "./Mapa";
+import type { Punto } from "@/lib/mapa";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false });
 

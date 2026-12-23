@@ -13,6 +13,9 @@ const celda = (v: unknown) => {
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
+/** Tabla a CSV, con marca BOM para que Excel respete las tildes */
+export const csv = (filas: unknown[][]) => "\ufeff" + filas.map((f) => f.map(celda).join(",")).join("\r\n");
+
 const deportes = (e: Entidad) => e.properties.deportes.map((d) => DEPORTES[d] ?? d).join("; ");
 
 export function aGeoJSON(es: Entidad[]) {
@@ -20,11 +23,13 @@ export function aGeoJSON(es: Entidad[]) {
 }
 
 export function aCSV(es: Entidad[]) {
-  const filas = es.map((e) => {
-    const p = e.properties;
-    return [p.id, p.nombre, CLASES[p.clase], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng].map(celda).join(",");
-  });
-  return "\ufeff" + ["id,nombre,clase,deportes,departamento,area_m2,superficie_osm,iluminacion_osm,acceso_osm,lat,lng", ...filas].join("\r\n");
+  return csv([
+    ["id", "nombre", "clase", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng"],
+    ...es.map((e) => {
+      const p = e.properties;
+      return [p.id, p.nombre, CLASES[p.clase], deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng];
+    }),
+  ]);
 }
 
 export function aKML(es: Entidad[]) {

@@ -19,12 +19,15 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `app/`, `components/`, `lib/` | página web: Next.js, TypeScript estricto, Tailwind v4, Leaflet directo (sin `react-leaflet`) |
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
 | `analisis/` | descarga de datos abiertos y cálculos (Python) |
-| `supabase/migrations/` | esquema PostGIS nuevo, `0001` a `0004`. **No aplicado en producción** |
+| `datos/analisis/sv/` | resultado de `analisis/presion.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/` |
+| `supabase/migrations/` | esquema PostGIS nuevo, `0001` a `0004`, y `0005` (aportes sin cuenta), que no depende de las otras. **Nada aplicado en producción** |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
-La página de hoy es estática: no usa cuentas, base de datos ni variables de entorno.
+El mapa, las cifras y el método son estáticos. `/aportar`, `/revision` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
+finge que guardó. La sesión es una contraseña única que **simula** la vista de una institución: no es el sistema de cuentas, que va en las migraciones `0001` a `0004`.
+Las opciones del formulario viven en `lib/aportes.ts` y deben coincidir con las reglas de `0005`.
 
 ## Comprobar antes de subir
 ```bash

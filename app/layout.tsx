@@ -13,22 +13,24 @@ export const metadata: Metadata = {
 
 const enlaces = [
   ["/", "Mapa"],
-  ["/departamentos", "Departamentos"],
+  ["/departamentos", "Cifras"],
   ["/metodo", "Método"],
+  ["/aportar", "Aportar"],
+  ["/analisis", "Instituciones"],
 ];
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${texto.variable} ${titulo.variable}`}>
       <body className="font-sans antialiased">
-        <header className="flex h-14 items-center justify-between gap-4 bg-cancha px-4 text-white">
-          <Link href="/" className="flex items-baseline gap-2">
+        <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 bg-cancha px-4 text-white">
+          <Link href="/" className="flex items-baseline gap-2 pt-2 sm:pt-0">
             <span className="font-titulo text-2xl font-bold">ONID</span>
-            <span className="hidden text-sm text-white/85 sm:inline">Infraestructura deportiva de El Salvador</span>
+            <span className="text-sm text-white/85">Infraestructura deportiva de El Salvador</span>
           </Link>
-          <nav aria-label="Principal" className="flex gap-1 text-sm font-medium sm:text-base">
+          <nav aria-label="Principal" className="-mx-2 flex text-sm font-medium sm:mx-0 sm:gap-1 sm:text-base">
             {enlaces.map(([ruta, nombre]) => (
-              <Link key={ruta} href={ruta} className="rounded px-2 py-2 hover:bg-white/15 sm:px-3">
+              <Link key={ruta} href={ruta} prefetch={ruta === "/analisis" ? false : undefined} className="rounded px-2 py-2.5 hover:bg-white/15 sm:px-3">
                 {nombre}
               </Link>
             ))}

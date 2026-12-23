@@ -18,6 +18,8 @@ const csp = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: __dirname },
+  // Las capas del análisis se leen en el servidor; no están en public/
+  outputFileTracingIncludes: { "/api/analisis/[capa]": ["./datos/analisis/**"] },
   async headers() {
     return [
       {

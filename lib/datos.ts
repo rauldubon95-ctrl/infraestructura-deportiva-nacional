@@ -138,16 +138,21 @@ export function analizar(datos: Datos, nombre: string, lat: number, lng: number)
   };
 }
 
+const pedir = async (archivo: string) => {
+  const r = await fetch(`/datos/sv/${archivo}`);
+  if (!r.ok) throw new Error(`No se pudo cargar ${archivo} (${r.status})`);
+  return r.json();
+};
+
 let carga: Promise<Datos> | null = null;
 
 export function cargarDatos(): Promise<Datos> {
-  const pedir = async (archivo: string) => {
-    const r = await fetch(`/datos/sv/${archivo}`);
-    if (!r.ok) throw new Error(`No se pudo cargar ${archivo} (${r.status})`);
-    return r.json();
-  };
   carga ??= Promise.all(["espacios.geojson", "celdas.json", "lugares.json", "departamentos.geojson"].map(pedir))
     .then(([e, c, l, d]) => ({ espacios: e.features, celdas: c.filas, lugares: l.filas, departamentos: d }))
     .catch((error) => { carga = null; throw error; });
   return carga;
 }
+
+/** Solo los espacios: para el formulario, que se llena desde el teléfono */
+export const cargarEspacios = async (): Promise<Entidad[]> => (await pedir("espacios.geojson")).features;
+export const cargarDepartamentos = (): Promise<GeoJSON.FeatureCollection> => pedir("departamentos.geojson");

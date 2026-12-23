@@ -44,6 +44,46 @@ duración son supuestos por escenario. Cuando haya levantamiento se reemplazan p
 **El radio pesa.** En comparaciones de variantes del método, el tamaño del área de captación es el componente más crítico a escala
 pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
 
+### Lo que ya se calcula (`analisis/presion.py`)
+Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaussiano. La población se ajusta por departamento a los totales del censo 2024.
+
+- **Personas que dependen** de cada espacio: la población se reparte según cercanía y jugadores simultáneos. La suma de los espacios es igual a la
+  población con al menos una opción; el programa lo comprueba en cada corrida, junto con un caso resuelto a mano.
+- **Turnos por semana** = jugadores simultáneos × horas de uso ÷ 1.5 h por sesión.
+- **De cada 100 personas, cuántas podrían practicar una vez por semana** = 100 × turnos ÷ personas que dependen, con tope en 100.
+
+| Supuesto | Valor |
+|---|---|
+| Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
+| Horas de uso | 42 por semana; la página permite moverlas de 14 a 84 |
+| Acceso | sin dato se cuenta como abierto (1,965 de 2,173 espacios); los marcados privados, de clientes o cerrados salen (58) |
+| Doble dibujo | sale el polígono que contiene canchas (22) |
+
+| Población sin ningún espacio mapeado a su alcance | 1 km | 2 km | 3 km |
+|---|---:|---:|---:|
+| Cualquier deporte | 45.7 % | 28.1 % | 17.5 % |
+| Fútbol y futsal | 48.8 % | 29.7 % | 18.5 % |
+| Baloncesto | 71.0 % | 57.3 % | 49.0 % |
+
+El porcentaje depende mucho del radio. El orden entre departamentos es más estable: su concordancia (Spearman) entre radios va de 0.85 a 1.0.
+Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
+
+**Base censal sin resolver.** Los totales por departamento suman 5,922,921 y el total nacional publicado es 6,029,976. No se encontró la explicación de las
+107,055 personas de diferencia. Se usan los departamentales sin repartir la diferencia.
+
+## Derecho a practicar deporte
+La Carta Internacional de la Educación Física, la Actividad Física y el Deporte (UNESCO, revisada en 2015) lo reconoce en su artículo 1. Aquí se miden dos
+condiciones mínimas para ejercerlo: que haya un espacio cerca y que alcance. Seguridad, costo, horarios y participación de mujeres no salen del mapa; los pregunta
+el formulario. Un porcentaje bajo señala una limitación probable, no prueba una violación del derecho. Falta leer la Ley General de los Deportes antes de citarla.
+
+## Aportes de quienes practican
+`/aportar` recoge lugar, deporte, instalación, personas en un día normal y días por semana. **Asistencias por semana** = personas × días. Se comparan con:
+- los turnos posibles del espacio, cuando el aporte señala uno que ya está en el mapa;
+- la población que vive dentro del radio, en todos los casos.
+
+Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
+aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
+
 ## Distancias
 Por la red vial, no en línea recta, desde cada lugar poblado hasta el espacio más cercano de cada nivel y deporte.
 No hay una capa oficial de cantones a mano: se usan los lugares poblados de Overture y se dice así.
@@ -60,10 +100,10 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 
 ## Límites que hay que decir siempre
 - **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
-- La cuadrícula de población es un modelo; suma 6.49 millones contra 6.03 del censo 2024 y se calibrará por departamento.
+- La cuadrícula de población es un modelo y suma 6.49 millones, contra 6.03 del censo 2024. El análisis de presión la ajusta por departamento; el mapa público todavía no.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
   coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
-- El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). Hoy se cuentan ambos: los metros cuadrados salen inflados un 5.1 %.
+- El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). El mapa público cuenta ambos y sus metros cuadrados salen inflados un 5.1 %; el análisis de presión quita los exteriores que contienen canchas.
 - La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
 - Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
@@ -76,4 +116,6 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 5. Reimers et al. (2014), *PLOS ONE*. [Cercanía y práctica en Alemania](https://scispace.com/papers/proximity-to-sports-facilities-and-sports-participation-for-5ekb7v1ed9)
 6. Prins et al. (2012), *IJBNPA*. [Disponibilidad y práctica en Países Bajos](https://scispace.com/papers/are-neighbourhood-social-capital-and-availability-of-sports-4ceha9zoe0)
 
-Consultadas por resumen, no a texto completo. Leerlas completas es tarea del 28 de diciembre, antes de citar detalles.
+7. UNESCO (2015). [Carta Internacional de la Educación Física, la Actividad Física y el Deporte](https://webarchive.unesco.org/web/20160808125225/http://unesdoc.unesco.org/images/0023/002354/235409s.pdf)
+
+Consultadas por resumen o por buscador, no a texto completo. Leerlas completas es tarea del 27 de diciembre, antes de citar detalles.

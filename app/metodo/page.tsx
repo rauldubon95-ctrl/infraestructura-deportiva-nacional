@@ -28,6 +28,28 @@ export default function Metodo() {
         <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
       </section>
       <section>
+        <h2>Presión sobre los espacios</h2>
+        <p>
+          La carta de la UNESCO sobre educación física, actividad física y deporte (2015) reconoce la práctica como un derecho fundamental para todos. Para ejercerlo
+          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros.
+        </p>
+        <p>
+          La población de cada celda se reparte entre los espacios que tiene cerca: más para los cercanos y para los que admiten más jugadores. Así se estima cuántas personas
+          dependen de cada cancha. Luego se compara con los turnos que caben en una semana: jugadores a la vez, por horas de uso, entre una hora y media por sesión.
+        </p>
+        <p>
+          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Se dejaron fuera los espacios marcados como privados y los dibujados dos veces.
+          Aquí la población sí se ajusta al censo de 2024, departamento por departamento. Esos totales suman 5,922,921 y el total nacional publicado es 6,029,976; no encontramos la explicación de la diferencia.
+        </p>
+      </section>
+      <section>
+        <h2>Lo que aporta la gente</h2>
+        <p>
+          El formulario pregunta dónde se practica, qué deporte y cuántas personas llegan. El equipo revisa cada aporte antes de usarlo. Las asistencias por semana son
+          las personas de un día normal por los días de uso: quien va tres veces cuenta tres. Son cálculos de quienes practican ahí, no conteos, y se muestran aparte de las cifras del modelo.
+        </p>
+      </section>
+      <section>
         <h2>Por qué no basta con metros por habitante</h2>
         <p>
           Garita Palmera, un caserío en la costa de Ahuachapán, sale mejor que el entorno del Estadio Mágico González en metros por habitante. Tiene pocas canchas,
@@ -45,7 +67,7 @@ export default function Metodo() {
           <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
           <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
-          <li>La población es una estimación y suma 6.50 millones, contra 6.03 del censo de 2024. Falta calibrarla.</li>
+          <li>En el mapa y en las cifras por departamento, la población es una estimación sin ajustar: suma 6.50 millones, contra 6.03 del censo de 2024.</li>
           <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>
           <li>La distancia mide oportunidad de practicar. No mide cuánta gente practica.</li>
         </ul>

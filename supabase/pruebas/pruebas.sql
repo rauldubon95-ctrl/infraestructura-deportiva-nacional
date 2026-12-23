@@ -141,4 +141,36 @@ select prueba.como('00000000-0000-0000-0000-000000000003'); set role authenticat
 insert into aportes (nombre, tipo, distrito, punto, precision_gps_m, punto_origen) values ('PRUEBA Cancha A bis','otro','san-miguel-centro.san-miguel','SRID=4326;POINT(-88.1802 13.4801)', 120,'gps');
 do $$ begin assert (select alertas from aportes where nombre like '%bis') = array['gps_impreciso','posible_duplicado']; end $$;
 reset role;
+
+-- 7. Aportes sin cuenta: solo el servidor escribe y lee; las reglas viven en la base
+create function prueba.aporte(p jsonb default '{}') returns void language sql set search_path = public as $f$
+  insert into aportes_publicos (lat, lng, punto_origen, deportes, infraestructura, personas_dia, dias_semana, huella, estado, comentario)
+  select coalesce((v->>'lat')::numeric, 13.48), -88.18, 'mapa', array(select jsonb_array_elements_text(v->'deportes')), 'cancha',
+         (v->>'personas')::int, (v->>'dias')::smallint, v->>'huella', coalesce(v->>'estado','recibido'), v->>'comentario'
+  from (select '{"deportes":["futbol"],"personas":40,"dias":3,"huella":"00000000000000000000000000000001"}'::jsonb || p as v) x
+$f$;
+grant usage on schema prueba to service_role; grant execute on all functions in schema prueba to anon, authenticated, service_role;
+set role anon;
+select prueba.espera_error('select prueba.aporte()', 'permission denied');
+select prueba.espera_error('select * from aportes_publicos', 'permission denied');
+reset role; select prueba.como('00000000-0000-0000-0000-000000000003'); set role authenticated;
+select prueba.espera_error('select prueba.aporte()', 'permission denied');
+select prueba.espera_error('select * from aportes_publicos', 'permission denied');
+reset role; set role service_role;
+select prueba.aporte('{"estado":"aceptado"}');
+do $$ begin assert (select estado from aportes_publicos) = 'recibido', 'nadie se aprueba solo'; end $$;
+select prueba.aporte('{"personas":0,"dias":0}');
+select prueba.espera_error($q$select prueba.aporte('{"personas":0}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.aporte('{"lat":40.4}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.aporte('{"personas":-5}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.aporte('{"deportes":["inventado"]}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.aporte('{"deportes":[]}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.aporte('{"huella":"190.86.1.1"}')$q$, 'check constraint');
+select prueba.espera_error('update aportes_publicos set personas_dia = 9999', 'permission denied');
+select prueba.espera_error('delete from aportes_publicos', 'permission denied');
+update aportes_publicos set estado = 'aceptado', revisado_en = now();
+select prueba.aporte() from generate_series(1, 18);
+select prueba.espera_error('select prueba.aporte()', 'limite_diario');
+select prueba.aporte('{"huella":"00000000000000000000000000000002"}');
+reset role;
 \echo TODAS LAS PRUEBAS PASARON

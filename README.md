@@ -2,8 +2,9 @@
 
 Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. País piloto: El Salvador.
 
-> **Estado (22 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
-> La base geográfica y el flujo con QGIS funcionan en local. Todavía no hay cuentas ni se reciben aportes.
+> **Estado (23 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
+> La base geográfica y el flujo con QGIS funcionan en local. El formulario de aportes y la vista para
+> instituciones están programados y probados en local; falta activarlos en producción. Todavía no hay cuentas.
 
 | Documento | Para qué |
 |---|---|
@@ -12,15 +13,16 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 | [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
 
 ## Carpetas
-- `app/`, `components/`, `lib/`: página web (Next.js): mapa, departamentos y método.
+- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, método, formulario de aportes, revisión y análisis para instituciones.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
+- `datos/analisis/`: resultados del modelo de presión. Los entrega el servidor solo con sesión.
 - `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio. **No se han aplicado en producción.**
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales.
 
 ## Comandos
-Página web (no necesita variables de entorno):
+Página web. El mapa no necesita variables; los aportes y el análisis usan las de [`.env.example`](./.env.example):
 
 ```bash
 npm ci && npm run dev
@@ -40,7 +42,8 @@ python analisis/obtener_datos.py --pais SV --salida analisis/datos
 python analisis/exploracion_inicial.py analisis/datos
 python analisis/contraste_limites.py analisis/datos
 python analisis/publicar_capas.py analisis/datos --salida public/datos
+python analisis/presion.py analisis/datos
 ```
 
-Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` que derivan de OpenStreetMap se comparten bajo
+Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` y `datos/analisis/` que derivan de OpenStreetMap se comparten bajo
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: HRSL, de Meta y CIESIN (CC BY).
