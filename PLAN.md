@@ -140,3 +140,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Error propio hallado y corregido: la primera versión mostraba demora casi cero en Nejapa y Apopa, porque el mapa oficial no los cubre. Ahora dicen «Sin dato».
   Las rutas salieron de los anexos que el VMT enlaza con direcciones que ya no abren; siguen en el portal, en la categoría «Anexos de resolución de solicitudes».
   No se tocó Supabase ni `main`.
+- **23 dic (publicación del censo, traslado y buses), con autorización del responsable.** `main` avanzó de `607ad58` a `7c55f0e`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin
+  sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `607ad58`, o revertir en `main`.
