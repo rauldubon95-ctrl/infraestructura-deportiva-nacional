@@ -8,7 +8,7 @@ import { type Deporte, aprox } from "@/lib/presion";
 import type { Encima, Tema } from "@/lib/capas";
 import { type Flujo, type MedidaTraslado, type Movilidad, type ResumenTraslado, duracion, minutosAPie, minutosEnBus } from "@/lib/traslado";
 import { type Escenario, EscenarioBus } from "./Punto";
-import { Buses, Trafico } from "./Movilidad";
+import { Buses, Rutas, Trafico } from "./Movilidad";
 import { Cifra, Opciones, boton } from "./comunes";
 
 type Orden = "pie" | "estadio" | "vehiculo";
@@ -68,14 +68,16 @@ export default function PanelTraslado({ t, mov, tema, encima, alTema, alEncima, 
       <Trabajo t={t} depto={depto} viendo={viendoTrabajo} alVer={alVerTrabajo} />
 
       {mov.amss && <Trafico a={mov.amss} tema={tema} encima={encima} alTema={alTema} alEncima={alEncima} />}
+      {mov.amss && <Rutas r={mov.amss.rutas} />}
       <Buses padron={mov.padron} depto={depto} />
 
       <section className="space-y-2 p-4 text-sm">
         <h2 className="font-titulo text-xl font-semibold">Lo que sigue sin dato</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Recorrido y paradas de cada ruta.</strong> En 2019 el VMT respondió por escrito que no tenía ese registro en mapa (<a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306" target="_blank" rel="noreferrer">resolución 207-2019</a>).</li>
-          <li><strong>Horarios y frecuencias.</strong> Por eso los minutos en bus son un escenario que usted ajusta.</li>
-          <li><strong>Unidades por ruta y por año,</strong> para saber qué rutas perdieron servicio.</li>
+          <li><strong>Velocidad y demora medidas.</strong> En marzo de 2026 el VMT respondió que las direcciones consultadas no tienen ese dato y que está instalando GPS en las unidades (<a className="underline underline-offset-2" href="https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336" target="_blank" rel="noreferrer">respuesta 10-2026</a>).</li>
+          <li><strong>Frecuencias fuera del área metropolitana.</strong> Por eso los minutos en bus son un escenario que usted ajusta.</li>
+          <li><strong>Unidades por ruta después de 2019,</strong> para saber cuáles perdieron servicio.</li>
         </ul>
       </section>
     </>

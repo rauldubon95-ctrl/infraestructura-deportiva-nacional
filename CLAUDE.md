@@ -21,7 +21,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden; lo común está en `comun.py` |
 | `datos/analisis/sv/` | resultado de `presion.py`, `traslado.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
 | `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
-| `datos/vmt/` | buses inscritos por departamento, transcritos a mano de dos padrones del VMT; las sumas se comprueban en `movilidad.py` |
+| `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
 | `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
@@ -46,7 +46,7 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 ## Convenciones
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
 - Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
-- Buses: los minutos en bus son un escenario y se rotulan así. Dato oficial solo hay de buses inscritos (VMT) y, en el área metropolitana, de tráfico y ejes con rutas (OPAMSS).
+- Buses: los minutos en bus son un escenario y se rotulan así. Hay dato oficial de inscritos y permisos por departamento (VMT) y, solo en el área metropolitana, de rutas (VMT) y tráfico (OPAMSS). Que una ruta no salga en una lista no prueba que se cerró.
 - Los trazos de la OPAMSS no indican licencia: no van al repositorio ni a las descargas; el mapa los pide a su servidor. Donde ese mapa no llega, «Sin dato».
 - Toda cifra lleva unidad y sus límites a la vista: línea recta o por calle, dónde vive la gente es estimado, OpenStreetMap incompleto.
 - La atribución a OpenStreetMap y Overture no se quita del mapa ni de las descargas: la licencia ODbL la exige.

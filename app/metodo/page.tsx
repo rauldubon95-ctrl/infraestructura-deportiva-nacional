@@ -9,6 +9,8 @@ const FUENTES = [
   ["Red de calles y paradas de bus", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
   ["Población, hogares con vehículo y lugar de trabajo", "Censo de Población y Vivienda 2024, Banco Central de Reserva", null, "https://censo2024.bcr.gob.sv/"],
   ["Calles lentas en hora pico y ejes con rutas de bus", "Geoportal de la OPAMSS, con datos del Ministerio de Obras Públicas", null, "https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer"],
+  ["Rutas de bus: unidades de 2019", "Viceministerio de Transporte, respuesta 207-2019", null, "https://transparencia.gob.sv/descarga_archivo.php?id=MzU2NDA5&inst=356409"],
+  ["Rutas de bus: frecuencia de 2026", "Viceministerio de Transporte, respuesta 10-2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336"],
   ["Autobuses y microbuses inscritos", "Viceministerio de Transporte, padrón del 16 de abril de 2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU1MDg3&inst=655087"],
   ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
 ] as const;
@@ -41,15 +43,16 @@ export default function Metodo() {
           pegada a él. En carro usa velocidades supuestas por tipo de vía, sin tráfico. No dice si el camino es seguro.
         </p>
         <p>
-          Los minutos en bus que muestra la vista institucional son un escenario que la persona ajusta, no una medición: no hay recorridos ni frecuencias publicados.
+          Los minutos en bus que muestra la vista institucional son un escenario que la persona ajusta, no una medición: los recorridos no están publicados en mapa y la frecuencia solo se conoce para rutas
+          urbanas del área metropolitana.
         </p>
         <p>
           La demora por tráfico se calcula solo en el área metropolitana de San Salvador y solo donde llega el mapa oficial de calles lentas en hora pico. Ese mapa no indica su
           fecha. En las demás calles se deja la velocidad sin tráfico, así que la demora real es probablemente mayor.
         </p>
         <p>
-          Los buses y microbuses inscritos por departamento vienen de dos padrones del Viceministerio de Transporte, de 2015 y 2026. Dicen dónde está inscrito el vehículo, no por
-          dónde circula, y no permiten saber qué rutas se redujeron.
+          Las rutas, sus unidades y su frecuencia vienen de respuestas del Viceministerio de Transporte a solicitudes de información, de 2019 y 2026. Los buses por departamento salen
+          de sus padrones, que dicen dónde está inscrito el vehículo y no dónde trabaja. Con estos datos no se puede saber qué rutas se redujeron.
         </p>
         <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
       </section>

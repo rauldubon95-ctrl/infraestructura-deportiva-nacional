@@ -70,7 +70,7 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
 | Censo 2024 (BCR) | población por distrito, hogares con vehículo, lugar de trabajo | bases públicas; los archivos no indican licencia: se atribuye y conviene confirmarla con el BCR |
 | HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
-| VMT, por transparencia.gob.sv | autobuses y microbuses inscritos por departamento, 2015 y 2026 | documentos públicos: citar. **Sin dato**: recorridos, frecuencias y unidades por ruta y año |
+| VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades y unidades por ruta después de 2019 |
 | OPAMSS, geoportal | calles a 20 km/h en hora pico y ejes con rutas de bus, solo área metropolitana | no indica licencia ni fecha: los trazos **no se copian**; la página los muestra desde su servidor. Conviene pedir permiso escrito |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
@@ -84,8 +84,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
 5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
-7. **Pedir al VMT**, por acceso a la información pública: unidades autorizadas por ruta y por año (ya entregó la lista de 2019 en la resolución 207-2019), y horario, frecuencia o
-   GPS de las unidades. En 2019 respondió que no tiene recorridos ni paradas en mapa. Sin eso no se puede decir qué rutas bajaron.
+7. **Pedir al VMT**, por acceso a la información pública: unidades por ruta hoy, con el mismo formato que entregó en 2019 (respuesta 207-2019), para saber qué rutas bajaron; y
+   datos del GPS que está instalando en las unidades, cuando existan. En 2019 respondió que no tiene recorridos ni paradas en mapa.
 8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
 
 ## Bitácora
@@ -135,7 +135,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   **Buses y tráfico siguen sin dato**: el responsable tampoco lo encontró en el sitio del VMT. OpenStreetMap tiene 6 recorridos, muy pocos para analizar.
   `analisis/todo.py` repite todos los cálculos. No se tocó Supabase ni `main`.
 - **23 dic (tráfico y buses).** Corrige lo anterior: sí hay dato oficial, aunque parcial. No estaba en el sitio del VMT sino en transparencia.gob.sv y en el geoportal de la OPAMSS.
-  Nuevo en `/analisis`: demora en hora pico, ejes con rutas de bus y calles lentas del área metropolitana, viajes al trabajo con y sin tráfico, y buses inscritos por departamento
-  en 2015 y 2026. Un viaje al trabajo en carro entre distritos metropolitanos pasa de 11.1 a 19.5 minutos en promedio, donde el mapa oficial llega.
+  Nuevo en `/analisis`: demora en hora pico, ejes con rutas de bus y calles lentas del área metropolitana, viajes al trabajo con y sin tráfico, buscador de 235 rutas
+  con unidades de 2019 y frecuencia de 2026, y buses inscritos y con permiso por departamento. Un viaje al trabajo en carro entre distritos metropolitanos pasa de 11.1 a 19.5 minutos en promedio, donde el mapa oficial llega.
   Error propio hallado y corregido: la primera versión mostraba demora casi cero en Nejapa y Apopa, porque el mapa oficial no los cubre. Ahora dicen «Sin dato».
+  Las rutas salieron de los anexos que el VMT enlaza con direcciones que ya no abren; siguen en el portal, en la categoría «Anexos de resolución de solicitudes».
   No se tocó Supabase ni `main`.

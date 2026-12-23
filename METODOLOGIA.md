@@ -140,13 +140,22 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 - Al menos el 43.1 % de la gente y 351 de 637 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
   Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
 
-**Buses inscritos.** Dos padrones del VMT, transcritos en `datos/vmt/`: 10,514 autobuses y microbuses en octubre de 2015 y 9,510 en abril de 2026, 9.5 % menos. Bajaron en 10 de 14
-departamentos; la mayor caída en unidades es San Salvador (600 menos) y la mayor en proporción, Cuscatlán (22.3 %). Cuentan dónde está inscrito el vehículo, no por dónde circula, y
-**no equivalen a rutas canceladas**. Una nota de prensa que cita al VMT da otra cuenta, 9,092 permisos al inicio de 2026
-([elsalvador.com](https://www.elsalvador.com/dinero-y-negocios/transporte-autobuses-viceministerio-de-el-salvador/1277676/2026/)): padrón y permisos no son lo mismo y aquí no se mezclan.
+**Rutas del área metropolitana.** Dos respuestas del VMT a solicitudes de información, transcritas en `datos/vmt/`:
+- [septiembre de 2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzU2NDA5&inst=356409): 217 rutas con su código, por dónde pasan y sus unidades, 3,967 en total;
+- [marzo de 2026](https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336): 3,481 unidades en circulación, 12.3 % menos, y la frecuencia de 193 rutas urbanas. La mitad pasa cada 6 minutos o menos.
 
-**Sin dato todavía:** recorrido y paradas de cada ruta (en 2019 el VMT confirmó por escrito que no tenía ese registro en mapa,
-[resolución 207-2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306)), frecuencias, y unidades por ruta y por año. Por eso no se puede decir qué rutas bajaron.
+La frecuencia es la del registro, no una medición en la calle. 42 rutas de 2019 no salen en la lista de 2026, pero **eso no prueba que se cerraran**: la de 2026 trae solo las
+principales rutas urbanas. Los totales pueden no cubrir exactamente la misma zona. El VMT cuenta 28 distritos al estimar usuarios; el análisis de tráfico usa los 14 de la OPAMSS.
+
+**Buses por departamento.** Hay dos cuentas distintas y no se mezclan:
+- *Inscritos*, según el padrón: 10,514 autobuses y microbuses en octubre de 2015 y 9,510 en abril de 2026, 9.5 % menos. Bajaron en 10 de 14 departamentos; San Salvador perdió 600.
+  Dice dónde está inscrito el vehículo, no dónde trabaja.
+- *Permisos de línea vigentes* en enero de 2026: 9,092 ([respuesta 04-2026](https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzMw&inst=657330)). Se acercan más al servicio:
+  Cuscatlán tiene 226 unidades inscritas y 417 con permiso. No hay la misma cuenta por departamento para años anteriores.
+
+**Sin dato todavía:** recorridos y paradas en mapa (en 2019 el VMT confirmó por escrito que no los tenía,
+[resolución 207-2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306)); velocidades y tiempos medidos (en marzo de 2026 las direcciones consultadas
+respondieron que no los tienen; el GPS de las unidades está en instalación); unidades por ruta después de 2019; y frecuencias fuera del área metropolitana.
 
 ## Dónde rendiría más una cancha
 Cobertura máxima paso a paso: se elige el punto que daría un espacio, dentro del radio y por calle, a más personas que hoy no lo tienen; se apartan y se repite. A 2 km y para

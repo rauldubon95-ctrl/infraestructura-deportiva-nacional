@@ -74,10 +74,10 @@ export default function PanelPunto({ punto, zona, deporte, radio, donde, espacio
 export function EscenarioBus({ bus, alBus }: { bus: Escenario; alBus: (b: Escenario) => void }) {
   return (
     <div className="space-y-2 rounded bg-aviso-fondo p-3 text-sm text-aviso">
-      <p><strong>Escenario, no dato.</strong> Supone que un bus hace ese camino completo. No tenemos los recorridos ni las demoras reales.</p>
+      <p><strong>Escenario, no dato.</strong> Supone que un bus hace ese camino completo. No tenemos los recorridos ni las demoras reales. Referencia para la espera: la mitad de las rutas urbanas del área metropolitana pasa cada 6 minutos o menos, según el VMT (2026).</p>
       <div className="grid grid-cols-2 gap-3 font-medium">
         <label>Velocidad: {bus.kmh} km/h<input type="range" className="mt-1 w-full accent-cancha" min={BUS.kmh.min} max={BUS.kmh.max} value={bus.kmh} onChange={(e) => alBus({ ...bus, kmh: Number(e.target.value) })} /></label>
-        <label>Espera: {bus.espera} min<input type="range" className="mt-1 w-full accent-cancha" min={BUS.espera.min} max={BUS.espera.max} step={5} value={bus.espera} onChange={(e) => alBus({ ...bus, espera: Number(e.target.value) })} /></label>
+        <label>Espera: {bus.espera} min<input type="range" className="mt-1 w-full accent-cancha" min={BUS.espera.min} max={BUS.espera.max} step={1} value={bus.espera} onChange={(e) => alBus({ ...bus, espera: Number(e.target.value) })} /></label>
       </div>
     </div>
   );

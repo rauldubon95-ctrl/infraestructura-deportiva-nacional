@@ -4,8 +4,8 @@
 
 Escribe en datos/analisis/<pais>/:
   pico.json       por celda del área metropolitana: minutos de más, en carro y en hora pico, hasta el estadio
-  movilidad.json  promedios del área metropolitana y sus municipios, viajes al trabajo dentro de ella, y buses inscritos
-                  por departamento en 2015 y 2026
+  movilidad.json  promedios del área metropolitana y sus municipios, viajes al trabajo dentro de ella, sus rutas de bus, y
+                  buses inscritos y con permiso por departamento
 
 De la OPAMSS (obtener_opamss.py) sale qué calles van a 20 km/h en hora pico y por dónde pasan buses. Son mapas de la red
 principal y no llegan a toda el área metropolitana: la demora se calcula solo para quien vive a menos de 1 km de una calle
@@ -32,6 +32,7 @@ JUNTO_M, ANGULO = 20, 30  # un tramo es la misma calle que la del mapa de la OPA
 EJE_M = 60                # los ejes vienen dibujados a grandes trazos
 CAMINATA_M = 500
 CUBRE_M, CUBRE_PCT = 1000, 25  # sin una calle del mapa a 1 km no hay dato; con menos de la cuarta parte de su gente, un municipio no lleva cifra
+UNIDADES_2026 = 3481  # las que circulan en el área metropolitana según el VMT, 17 de marzo de 2026 (datos/vmt/LEAME.md)
 CORTES = {"cualquiera": 0, "20 rutas o más": 20}
 
 
@@ -158,14 +159,22 @@ def main():
     f = f[f["origen"].isin(w.index) & f["destino"].isin(w.index)]
     en_tabla = [pd.DataFrame(dijkstra(r.matriz("carro"), indices=centros)[:, centros], index=w.index, columns=w.index) for r in (red, pico)]
     amss["trabajo"] = [{"origen": codigos[o].distrito, "destino": codigos[d].distrito, "dep_origen": codigos[o].departamento, "dep_destino": codigos[d].departamento, "personas": int(n),
-                        "libre": round(en_tabla[0].at[o, d], 1), "pico": round(en_tabla[1].at[o, d], 1)} for o, d, n in f.sort_values("personas", ascending=False)[["origen", "destino", "personas"]].itertuples(index=False)]
+                        "libre": round(float(en_tabla[0].at[o, d]), 1), "pico": round(float(en_tabla[1].at[o, d]), 1)} for o, d, n in f.sort_values("personas", ascending=False)[["origen", "destino", "personas"]].itertuples(index=False)]
 
-    # ── Buses y microbuses inscritos ────────────────────────────────────────
+    # ── Rutas de bus: unidades de 2019 y frecuencia de 2026 ─────────────────
+    r = pd.read_csv(a.vmt / f"{pais}_rutas_amss.csv")
+    antes, ahora = r["unidades_2019"].notna(), r["frecuencia_min_2026"].notna()
+    assert r["codigo"].is_unique and (antes.sum(), int(r["unidades_2019"].sum()), ahora.sum()) == (217, 3967, 193), "las rutas no cuadran con los listados del VMT"
+    amss["rutas"] = {"unidades": [int(r["unidades_2019"].sum()), UNIDADES_2026], "cada_min": float(r["frecuencia_min_2026"].median()), "fuera_de_lista": int((antes & ~ahora).sum()),
+                     "lista": [[c, None if pd.isna(d) else d, None if pd.isna(u) else int(u), None if pd.isna(m) else m] for c, d, u, m in r.itertuples(index=False)]}
+
+    # ── Buses y microbuses por departamento ─────────────────────────────────
     v = pd.read_csv(a.vmt / f"{pais}_padron.csv").set_index("departamento")
-    assert v.sum().tolist() == [7016, 3498, 6334, 3176] and set(v.index) == set(censo["departamento"]), "el padrón no cuadra con los totales del VMT"
+    assert v.sum().tolist() == [7016, 3498, 6334, 3176, 6008, 3084] and set(v.index) == set(censo["departamento"]), "el padrón no cuadra con los totales del VMT"
     gente = censo.groupby("departamento")["habitantes"].sum()
     padron = {d: {"antes": int(x.autobuses_2015 + x.microbuses_2015), "ahora": int(x.autobuses_2026 + x.microbuses_2026), "buses": [int(x.autobuses_2015), int(x.autobuses_2026)],
-                  "microbuses": [int(x.microbuses_2015), int(x.microbuses_2026)], "por_10000": round(1e4 * (x.autobuses_2026 + x.microbuses_2026) / gente[d], 1)} for d, x in v.iterrows()}
+                  "microbuses": [int(x.microbuses_2015), int(x.microbuses_2026)], "permisos": int(x.permisos_autobus_2026 + x.permisos_microbus_2026),
+                  "por_10000": round(float(1e4 * (x.permisos_autobus_2026 + x.permisos_microbus_2026) / gente[d]), 1)} for d, x in v.iterrows()}
 
     escribir(destino / "movilidad.json", {"amss": amss, "padron": padron})
     nombres = sorted(censo["departamento"].unique())
@@ -173,7 +182,7 @@ def main():
     escribir_celdas(destino / "pico.json", base, ll, nombres, {"demora": (pd.Series(np.where(con_ruta, demora, 0) * hab).groupby(claves).sum() / pd.Series(hab * con_ruta).groupby(claves).sum().replace(0, np.nan)).to_numpy().round(1)})
 
     m = pd.Series({k: red.largo[misma_calle(red, calles.geometry, k)].sum() / 1000 for k in (10, 20, 30)}).round()
-    print("AMSS", {k: x for k, x in amss.items() if k not in ("municipios", "trabajo", "departamentos")})
+    print("AMSS", {k: x for k, x in amss.items() if k not in ("municipios", "trabajo", "departamentos", "rutas")})
     print("km a 20 km/h según la tolerancia:", m.to_dict())
     for k in (10, 30):
         x = en_pico(red, misma_calle(red, calles.geometry, k)).al_mas_cercano(entrada, "carro")[casa[0]][con_ruta] + (a_pie - libre)[con_ruta]
@@ -181,6 +190,7 @@ def main():
     print("municipios", [(x["nombre"], x["habitantes"], x["pct_con_dato"], x["estadio"], x["pct_cerca_eje"], x["espacios"], x["espacios_cerca_eje"]) for x in amss["municipios"].values()])
     t = pd.DataFrame(amss["trabajo"])
     print("trabajo", int(t.personas.sum()), {k: round(float(np.average(t[k], weights=t.personas)), 1) for k in ("libre", "pico")}, amss["trabajo"][:4])
+    print("rutas", {k: x for k, x in amss["rutas"].items() if k != "lista"})
     print("padrón", sorted(((round(100 * (x["ahora"] / x["antes"] - 1), 1), d, x["antes"], x["ahora"], x["por_10000"]) for d, x in padron.items())))
 
 

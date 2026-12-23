@@ -26,14 +26,17 @@ export type MedidaMovilidad = {
   espacios: number; pct_cerca_eje: Ejes; espacios_cerca_eje: Ejes;
 };
 export type FlujoPico = { origen: string; destino: string; dep_origen: string; dep_destino: string; personas: number; libre: number; pico: number };
-export type Padron = { antes: number; ahora: number; buses: [number, number]; microbuses: [number, number]; por_10000: number };
+export type Padron = { antes: number; ahora: number; buses: [number, number]; microbuses: [number, number]; permisos: number; por_10000: number };
+/** Código, por dónde pasa, unidades en 2019 y cada cuántos minutos pasa en 2026. Null: no está en ese listado */
+export type RutaBus = [string, string | null, number | null, number | null];
 export type Movilidad = {
   /** Null fuera de San Salvador y La Libertad: los mapas oficiales son del área metropolitana */
   amss: {
     distritos: string[]; km_mapa_pico: number; km_ejes: number; total: MedidaMovilidad; departamentos: Record<string, MedidaMovilidad>;
     municipios: Record<string, MedidaMovilidad & { nombre: string; departamento: string }>; trabajo: FlujoPico[]; trabajo_sin_dato: string[];
+    rutas: { unidades: [number, number]; cada_min: number; fuera_de_lista: number; lista: RutaBus[] };
   } | null;
-  /** Autobuses y microbuses inscritos en octubre de 2015 y en abril de 2026 */
+  /** Autobuses y microbuses inscritos en octubre de 2015 y en abril de 2026, y permisos de línea vigentes en enero de 2026 */
   padron: Record<string, Padron>;
 };
 /** lat, lng, 1 si es terminal, nombre */
