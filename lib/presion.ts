@@ -9,6 +9,7 @@ type PorDeporte = Record<Deporte, Record<string, Medida>>;
 export type ResumenPresion = {
   total: PorDeporte; departamentos: Record<string, PorDeporte>; poblacion: number; espacios_mapeados: number; espacios_usados: number;
   descartados_por_doble_dibujo: number; descartados_por_acceso_cerrado: number; sin_dato_de_acceso: number;
+  en_centro_educativo: number; centros_educativos_pais: Record<Deporte, Record<string, { abiertos: number; cerrados: number }>>;
 };
 export type Deporte = "todos" | "futbol" | "baloncesto";
 export type Ficha = { espacio: Espacio; jugadores: number; dependen: number };

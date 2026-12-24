@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { entero } from "@/lib/datos";
+import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Método" };
 
@@ -6,8 +8,11 @@ const ENLACE = "font-medium text-cancha underline underline-offset-2";
 
 const FUENTES = [
   ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Canchas por verificar y señal de cobertura", "Meta, a través de Overture Maps", "CDLA-Permissive-2.0", "https://docs.overturemaps.org/attribution/"],
   ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
 ];
+
+const { cobertura, no_cuentan, total } = resumen;
 
 export default function Metodo() {
   return (
@@ -26,6 +31,21 @@ export default function Metodo() {
           siempre es igual o más largo. El siguiente paso es medir por la red de calles.
         </p>
         <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
+        <p>
+          Un estadio con su cancha dibujada adentro cuenta una vez: se usa la cancha y su contorno queda como referencia. Con esa regla salieron {no_cuentan.predio} predios, {no_cuentan.repetido} dibujos
+          repetidos y {no_cuentan.pieza} piezas sueltas, como un foso de salto. Quedan {entero(total.espacios)} espacios.
+        </p>
+      </section>
+      <section>
+        <h2>Nivel de cada espacio</h2>
+        <p>OpenStreetMap no dice de qué nivel es una cancha. Lo deducimos con reglas escritas, y la ficha de cada espacio muestra cuál se usó:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Nacional o departamental:</strong> está en una lista de sedes nacionales, de estadios que reciben o recibieron primera división, de los Juegos Centroamericanos y del Caribe de 2023 o de los programas de remodelación del INDES, con enlace a la fuente. Es una lista parcial: no encontramos el inventario oficial.</li>
+          <li><strong>Municipal:</strong> su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y su tamaño concuerda.</li>
+          <li><strong>Comunitario:</strong> las demás canchas. Es por descarte: nada en los datos indica un nivel mayor.</li>
+          <li><strong>Sin clasificar:</strong> las señales no alcanzan o se contradicen. Son {total.niveles.sin_clasificar}, la mayoría pistas sueltas y espacios marcados como estadio sin un nombre que lo confirme.</li>
+        </ul>
+        <p>Que el nombre refleje la función es un supuesto. Una visita en campo pesa más que cualquiera de estas reglas.</p>
       </section>
       <section>
         <h2>Presión sobre los espacios</h2>
@@ -63,9 +83,9 @@ export default function Metodo() {
       <section>
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
-          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. Un vacío en el mapa no prueba que falte una cancha.</li>
-          <li>La categoría «estadio» no es confiable todavía. OpenStreetMap marca 70, pero otros 43 espacios llamados «Estadio» están registrados como cancha o pista, así que la distancia al estadio más cercano puede salir mayor que la real.</li>
-          <li>Una cancha dibujada dentro de un estadio cuenta como dos espacios. Pasa en el 4.3 % de los casos e infla los metros cuadrados un 5.1 %.</li>
+          <li>OpenStreetMap lo dibujan personas voluntarias. De {cobertura.lugares} canchas y estadios que menciona otra fuente, el {cobertura.pct} % está dibujado (entre {cobertura.desde} % y {cobertura.hasta} % por el tamaño de la muestra). Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>Pueden faltar gimnasios techados: aquí se leen los terrenos deportivos dibujados, no los edificios. Entre las sedes nacionales falta, por ejemplo, el Palacio de los Deportes.</li>
+          <li>De {entero(total.en_centro_educativo.escuela + total.en_centro_educativo.universidad)} espacios dentro de escuelas y universidades no se sabe si abren al público. Se cuentan como abiertos.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
           <li>Cuántas personas hay en cada departamento sale del censo de 2024. Dónde viven dentro de él es una estimación de la cuadrícula HRSL. Los departamentos suman 5,922,921 y el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo.</li>
           <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>

@@ -3,7 +3,7 @@
   python obtener_datos.py --pais SV --salida datos/
 
 Fuentes (ambas públicas, sin cuenta):
-  Overture Maps  límites, lugares poblados, espacios deportivos y centros educativos.
+  Overture Maps  límites, lugares poblados, espacios deportivos, centros educativos y lugares de interés.
                  Lo tomado de OpenStreetMap conserva licencia ODbL: exige atribución y, si se
                  publica una base derivada, compartirla igual. Por eso NO se mezcla con el
                  inventario propio: vive en sus propios archivos.
@@ -84,8 +84,15 @@ def main():
     dep = dep[dep.representative_point().within(pais)]
     dep.to_file(destino, layer="deportivos", driver="GPKG")
 
-    edu = leer(sistema, "theme=places/type=place", caja, ["names", "basic_category", "taxonomy", "confidence", "operating_status"])
+    campus = leer(sistema, "theme=base/type=land_use", caja, ["names", "class"], pc.field("subtype") == "education")
+    campus["nombre"] = campus.pop("names").map(nombre)
+    campus[campus.representative_point().within(pais)].to_file(destino, layer="educacion", driver="GPKG")
+
+    edu = leer(sistema, "theme=places/type=place", caja, ["names", "basic_category", "taxonomy", "confidence", "operating_status", "sources"])
     edu["nombre"], edu["categoria"] = edu.pop("names").map(nombre), edu.pop("taxonomy").map(nombre)
+    # Cada registro dice de dónde salió y con qué licencia: aquí no todo es de OpenStreetMap
+    origen = edu.pop("sources").map(lambda f: f[0] if f is not None and len(f) else {})
+    edu["origen"], edu["licencia"] = origen.map(lambda f: f.get("dataset")), origen.map(lambda f: f.get("license"))
     edu = edu[lambda d: d["categoria"].fillna("").str.contains(
         r"college|university|stadium|sport|gym|soccer|basketball|swimming|athletic", regex=True)]
     edu = edu[edu.within(pais)]
@@ -95,7 +102,7 @@ def main():
         subprocess.run(["gdal_translate", "-q", "-projwin", str(caja[0]), str(caja[3]), str(caja[2]), str(caja[1]), "-co", "COMPRESS=DEFLATE",
                         f"/vsicurl/{HRSL}/hrsl_{grupo}/hrsl_{grupo}-latest.vrt", str(a.salida / f"{a.pais.lower()}_poblacion_{grupo}.tif")], check=True)
     (a.salida / "FUENTES.json").write_text(json.dumps({"overture": VERSION_OVERTURE, "hrsl": "latest", "pais": a.pais}, indent=2))
-    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("lugares de interés", edu)):
+    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("centros educativos", gpd.read_file(destino, layer="educacion")), ("lugares de interés", edu)):
         print(f"{n}: {len(d)}")
 
 

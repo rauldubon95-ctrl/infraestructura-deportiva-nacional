@@ -26,7 +26,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
 | 23 dic ✅ | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
-| 24 dic | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
+| 24 dic ✅ | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
 | 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
@@ -64,7 +64,7 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | Fuente | Uso | Condición |
 |---|---|---|
 | Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
-| Overture `places` | universidades, gimnasios | según su documentación no contiene OSM |
+| Overture `places` | señal de cobertura y canchas por verificar | cada registro trae su origen y su licencia. Los 140 usados son de Meta, CDLA-Permissive-2.0: se indica la fuente y la licencia |
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
 | HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados; `analisis/territorio.py` los corrige |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
@@ -82,6 +82,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
    Al cargarlos con `oficial = true` reemplazan a los provisionales y pasan a impedir que se valide una ficha en el distrito equivocado.
 7. **Conseguir la tabla del censo 2024 por distrito** (BCR/ONEC). Hoy esa población es estimada y falla en los distritos pequeños. Sirve el Excel o PDF oficial, o permitir en la red de
    las sesiones `es.wikipedia.org` y `diario.elmundo.sv`, donde el buscador indica que aparece. Con el informe oficial se confirmaría también la diferencia de 107,055 personas.
+
+8. **Revisar la lista de sedes de nivel 3** en `analisis/paises/sv_sedes.csv` y conseguir el inventario de escenarios del INDES. Hoy sale de notas de prensa y es parcial.
+   Para seguir buscando harían falta en la red de las sesiones `web.indes.gob.sv`, `sgas.indes.gob.sv` y `www.bcie.org`.
+9. Juicio por confirmar: Chapeltique y los estadios de cabecera departamental quedaron en nivel 3 por estar en Prodeporte II o recibir primera división. Si para usted el nivel 3 es solo
+   alto rendimiento nacional, se cambian en esa misma lista.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -130,3 +135,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   El mapa público también quedó ajustado al censo: pasó de 6,502,585 a 5,922,921 habitantes. Los porcentajes por departamento no cambian; el nacional pasa de 27.7 % a 27.8 %.
   Verificado: pruebas de la base en verde y 9 reglas aflojadas a propósito, 9 detectadas; ida y vuelta con QGIS; proyecto de escritorio; `presion.py` da los mismos resultados;
   página en navegador a 390 px y escritorio.
+- **24 dic (oferta y cobertura).** Entregable del día cerrado, solo en la rama; en producción no se tocó nada.
+  `analisis/oferta.py` marca qué cuenta y de qué nivel es cada espacio, con la regla usada a la vista: 33 nacionales o departamentales, 74 municipales, 1,956 comunitarios y 52 sin clasificar.
+  Los espacios contados pasan de 2,173 a 2,115 y los metros cuadrados bajan 9.3 %. Los porcentajes de población sin espacio a 1, 2 y 3 km no cambian.
+  La distancia mediana a un estadio, 8.0 km, estaba inflada por estadios mal etiquetados: a una sede municipal o mayor son 4.9 km.
+  Cobertura: el 65 % de 140 canchas que menciona otra fuente está dibujado. La página decía que lo rural suele estar menos mapeado; esta muestra no lo confirma y se corrigió el texto.
+  La página tiene filtro por nivel, ficha con el motivo y la fuente, canchas por verificar y las cifras de nivel y cobertura. Las descargas incluyen nivel, sede y entorno.
+  Se corrigió antes de publicar: el Estadio Simeón Magaña figuraba como sede actual de primera división y la fuente dice que ya no.
+  Verificado: casos a mano de la clasificación, pruebas de la base, ida y vuelta con QGIS, tipos, lint, construcción, dependencias y navegador a 390 px y escritorio.

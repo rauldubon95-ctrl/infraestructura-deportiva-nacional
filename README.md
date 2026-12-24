@@ -2,7 +2,7 @@
 
 Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. País piloto: El Salvador.
 
-> **Estado (23 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
+> **Estado (24 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
 > La base geográfica y el flujo con QGIS funcionan en local. El formulario de aportes y la vista para
 > instituciones están publicados y funcionan cuando el servidor tiene las variables de `.env.example`. Todavía no hay cuentas.
 
@@ -19,7 +19,7 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 - `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y las tablas de aportes sin cuenta y de solicitudes de acceso (`0005` y `0006`, aplicadas).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
-- `analisis/`: descarga de datos abiertos y cálculos territoriales. `analisis/paises/` tiene un archivo por país: niveles, territorio, censo y equivalencias de nombres.
+- `analisis/`: descarga de datos abiertos y cálculos territoriales. `analisis/paises/` tiene un archivo por país: niveles, territorio, censo y equivalencias de nombres; y una lista de sedes con su fuente (`sv_sedes.csv`).
 
 ## Comandos
 Página web. El mapa no necesita variables; los aportes y el análisis usan las de [`.env.example`](./.env.example):
@@ -42,6 +42,7 @@ python analisis/obtener_datos.py --pais SV --salida analisis/datos
 python analisis/territorio.py analisis/datos --pais SV
 python analisis/exploracion_inicial.py analisis/datos
 python analisis/contraste_limites.py analisis/datos
+python analisis/oferta.py analisis/datos --pais SV
 python analisis/publicar_capas.py analisis/datos --salida public/datos
 python analisis/presion.py analisis/datos
 ```
@@ -53,5 +54,5 @@ psql "service=onid" -c "set search_path = public, extensions" -f analisis/datos/
 ```
 
 Datos: © colaboradores de OpenStreetMap y Overture Maps Foundation. Las capas de `public/datos/` y `datos/analisis/` que derivan de OpenStreetMap se comparten bajo
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Población: HRSL, de Meta y CIESIN (CC BY); proyección 2024 de UNFPA y DIGESTYC,
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Canchas por verificar: Meta, vía Overture Maps ([CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/)). Población: HRSL, de Meta y CIESIN (CC BY); proyección 2024 de UNFPA y DIGESTYC,
 vía HDX (CC BY-IGO), modificada; Censo 2024 del BCR.

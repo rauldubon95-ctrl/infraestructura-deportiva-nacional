@@ -89,7 +89,7 @@ export default function Analisis() {
     return <main className="grid min-h-[60dvh] place-items-center p-6 text-center">{error ? <div><p className="mb-3">{error}</p><button className={boton} onClick={() => window.location.reload()}>Reintentar</button></div> : <p>Cargando el análisis…</p>}</main>;
   }
 
-  const m = DEPORTES_MODELO[deporte], t = terr.resumen.total[deporte], actual = t[radio];
+  const m = DEPORTES_MODELO[deporte], t = terr.resumen.total[deporte], actual = t[radio], centros = terr.resumen.centros_educativos_pais;
   const filas = Object.entries(terr.resumen.departamentos).sort((a, b) => b[1][deporte][radio].pct_sin_espacio - a[1][deporte][radio].pct_sin_espacio);
   const donde = terr.depto || "El Salvador";
   const salir = async () => { await fetch("/api/sesion", { method: "DELETE" }); irA("/acceso"); };
@@ -181,7 +181,8 @@ export default function Analisis() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Los espacios vienen de OpenStreetMap. Donde nadie ha mapeado, la presión sale más alta de lo real.</li>
               <li>Horas de uso, {SESION.toString()} horas por sesión y jugadores por cancha son supuestos. Mueva las horas y vea cuánto cambia.</li>
-              <li>Se quitaron {terr.resumen.descartados_por_acceso_cerrado} espacios privados y {terr.resumen.descartados_por_doble_dibujo} dibujados dos veces. De {entero(terr.resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
+              <li>Se quitaron {terr.resumen.descartados_por_acceso_cerrado} espacios privados y {terr.resumen.descartados_por_doble_dibujo} dibujos que repetían a otro o eran solo una pieza. De {entero(terr.resumen.sin_dato_de_acceso)} no se sabe si son de libre acceso y se cuentan como abiertos.</li>
+              <li>En el país, {entero(terr.resumen.en_centro_educativo)} están dentro de escuelas o universidades y se cuentan como abiertos. Si no lo estuvieran, la población sin ningún espacio a 1 km pasaría de {centros.todos["1"].abiertos} % a {centros.todos["1"].cerrados} %, y sin cancha de baloncesto, de {centros.baloncesto["1"].abiertos} % a {centros.baloncesto["1"].cerrados} %.</li>
               <li>Distancia en línea recta. La población se ajustó a los totales por departamento del censo de 2024, que suman 5,922,921; el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo.</li>
             </ul>
           </section>

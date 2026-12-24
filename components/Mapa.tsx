@@ -2,12 +2,13 @@
 
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, grupoDe } from "@/lib/datos";
+import { type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, distancia, grupoDe } from "@/lib/datos";
 import { type Punto, capaCeldas, crearMapa } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
   visibles: Entidad[];
+  porVerificar: boolean;
   destino: number | null;
   seleccion: Espacio | null;
   lugar: Punto | null;
@@ -52,15 +53,19 @@ export default function Mapa(props: Props) {
     const dibujar = () => {
       grupo.clearLayers();
       const cerca = m.getZoom() >= ZOOM_FORMA, vista = m.getBounds().pad(0.2);
-      const orden = [...props.visibles].sort((a, b) => Number(a.properties.clase === "stadium") - Number(b.properties.clase === "stadium"));
+      const orden = [...props.visibles].sort((a, b) => (a.properties.nivel ?? 0) - (b.properties.nivel ?? 0));
+      if (cerca) // el contorno de cada predio, para entender qué canchas son del mismo sitio
+        for (const f of props.datos.espacios)
+          if (f.properties.no_cuenta_por === "predio" && vista.contains([f.properties.lat, f.properties.lng]))
+            L.geoJSON(f.geometry, { interactive: false, style: { color: "#14201b", weight: 1.5, dashArray: "5 4", fill: false } }).addTo(grupo);
       for (const f of orden) {
         const e = f.properties, color = GRUPOS[grupoDe(e)].color;
         if (cerca) {
           if (vista.contains([e.lat, e.lng]))
             L.geoJSON(f.geometry, { style: { color, weight: 2, fillColor: color, fillOpacity: 0.3 } }).on("click", elegir(e)).addTo(grupo);
         } else {
-          const estadio = e.clase === "stadium", lejos = m.getZoom() < 10;
-          L.circleMarker([e.lat, e.lng], { radius: (estadio ? 6 : 4) - (lejos ? 1.5 : 0), color: estadio ? "#14201b" : "#ffffff", weight: estadio && !lejos ? 2 : 1, fillColor: color, fillOpacity: 1 })
+          const mayor = (e.nivel ?? 0) >= 2, lejos = m.getZoom() < 10;
+          L.circleMarker([e.lat, e.lng], { radius: (mayor ? 6 : 4) - (lejos ? 1.5 : 0), color: mayor ? "#14201b" : "#ffffff", weight: mayor && !lejos ? 2 : 1, fillColor: color, fillOpacity: 1 })
             .on("click", elegir(e)).addTo(grupo);
         }
       }
@@ -68,7 +73,22 @@ export default function Mapa(props: Props) {
     dibujar();
     m.on("moveend", dibujar);
     return () => { m.off("moveend", dibujar); grupo.remove(); };
-  }, [props.visibles]);
+  }, [props.visibles, props.datos]);
+
+  useEffect(() => {
+    if (!props.porVerificar) return;
+    const g = L.layerGroup().addTo(mapa.current!);
+    for (const v of props.datos.porVerificar) {
+      // Los nombres vienen de otra fuente: entran como texto, nunca como HTML
+      const caja = document.createElement("div"), nombre = document.createElement("strong"), nota = document.createElement("p"), enlace = document.createElement("a");
+      nombre.textContent = v.nombre;
+      nota.textContent = `Otra fuente la menciona aquí. El espacio dibujado más cercano está a ${distancia(v.espacio_mas_cercano_m)}.`;
+      enlace.href = "/aportar"; enlace.textContent = "¿La conoce? Cuéntenos";
+      caja.append(nombre, nota, enlace);
+      L.circleMarker([v.lat, v.lng], { radius: 7, color: "#b3261e", weight: 2.5, dashArray: "3 3", fillColor: "#ffffff", fillOpacity: 0.85, bubblingMouseEvents: false }).bindPopup(caja).addTo(g);
+    }
+    return () => { g.remove(); };
+  }, [props.datos, props.porVerificar]);
 
   useEffect(() => {
     const m = mapa.current!, g = L.layerGroup().addTo(m);

@@ -4,8 +4,8 @@ import { Crosshair, Download, Ruler, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import {
-  type Analisis, CLASES, DEPORTES, DESTINOS, type Datos, type Espacio, GRUPOS, type Grupo, TRAMOS,
-  analizar, cargarDatos, distancia, entero, grupoDe, metros, superficie, titulo,
+  type Analisis, CLASES, DEPORTES, DESTINOS, type Datos, type Espacio, GRUPOS, type Grupo, NIVELES, type Nivel, TRAMOS,
+  analizar, cargarDatos, distancia, entero, grupoDe, metros, motivo, nivelDe, seMuestra, superficie, titulo,
 } from "@/lib/datos";
 import { aCSV, aGeoJSON, aKML, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
@@ -24,7 +24,8 @@ export default function Explorador() {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState("");
   const [grupos, setGrupos] = useState<Grupo[]>(TODOS);
-  const [soloEstadios, setSoloEstadios] = useState(false);
+  const [nivel, setNivel] = useState<Nivel | "">("");
+  const [porVerificar, setPorVerificar] = useState(false);
   const [depto, setDepto] = useState("");
   const [destino, setDestino] = useState<number | null>(null);
   const [seleccion, setSeleccion] = useState<Espacio | null>(null);
@@ -37,24 +38,30 @@ export default function Explorador() {
   const cargar = () => { setError(""); cargarDatos().then(setDatos).catch((e: Error) => setError(e.message)); };
   useEffect(() => { cargarDatos().then(setDatos).catch((e: Error) => setError(e.message)); }, []);
 
-  const visibles = useMemo(
-    () => (datos?.espacios ?? []).filter(({ properties: e }) =>
-      grupos.includes(grupoDe(e)) && (!soloEstadios || e.clase === "stadium") && (!depto || e.departamento === depto)),
-    [datos, grupos, soloEstadios, depto],
+  const alcance = useMemo(
+    () => (datos?.espacios ?? []).filter(({ properties: e }) => seMuestra(e) && (!nivel || nivelDe(e) === nivel) && (!depto || e.departamento === depto)),
+    [datos, nivel, depto],
   );
+  const visibles = useMemo(() => alcance.filter((e) => grupos.includes(grupoDe(e.properties))), [alcance, grupos]);
   const conteo = useMemo(() => {
     const c: Record<Grupo, number> = { futbol: 0, baloncesto: 0, otro: 0, sin_dato: 0 };
-    for (const { properties: e } of datos?.espacios ?? [])
-      if ((!depto || e.departamento === depto) && (!soloEstadios || e.clase === "stadium")) c[grupoDe(e)]++;
+    for (const { properties: e } of alcance) c[grupoDe(e)]++;
     return c;
-  }, [datos, depto, soloEstadios]);
+  }, [alcance]);
   const departamentos = useMemo(() => [...new Set((datos?.espacios ?? []).map((e) => e.properties.departamento).filter((d): d is string => !!d))].sort((a, b) => a.localeCompare(b, "es")), [datos]);
 
   const sugerencias = useMemo(() => {
     const q = sinTildes(texto.trim());
     if (!datos || q.length < 3) return [];
+    const conNombre = new Set(datos.espacios.filter((e) => e.properties.nombre).flatMap(({ properties: e }) => [e.nombre, e.sede]));
     const r = [
-      ...datos.espacios.filter((e) => e.properties.nombre && sinTildes(e.properties.nombre).includes(q)).map(({ properties: e }) => ({ clave: e.id, nombre: e.nombre!, detalle: `${CLASES[e.clase]} · ${e.departamento ?? "sin departamento"}`, lat: e.lat, lng: e.lng })),
+      ...datos.espacios
+        // Una sede documentada puede estar dibujada sin nombre: solo entonces se busca por el de la lista
+        .flatMap(({ properties: e }) => { const nombre = e.nombre ?? (e.nivel === 3 && !conNombre.has(e.sede) ? e.sede : null); return nombre && sinTildes(nombre).includes(q) ? [{ e, nombre }] : []; })
+        .sort((a, b) => Number(b.e.cuenta) - Number(a.e.cuenta))
+        // El estadio y la cancha que tiene adentro suelen llamarse igual: basta uno
+        .filter(({ e, nombre }, i, todos) => todos.findIndex((o) => o.nombre === nombre && metros(o.e.lat, o.e.lng, e.lat, e.lng) < 300) === i)
+        .map(({ e, nombre }) => ({ clave: e.id, nombre, detalle: `${CLASES[e.clase]} · ${e.departamento ?? "sin departamento"}`, lat: e.lat, lng: e.lng })),
       ...datos.lugares.filter((l) => sinTildes(l[0]).includes(q)).map((l, i) => ({ clave: `${l[0]}-${l[3]}-${i}`, nombre: l[0], detalle: `Lugar poblado · ${l[1] ?? "sin departamento"}`, lat: l[3], lng: l[4] })),
     ];
     return r.sort((a, b) => Number(!sinTildes(a.nombre).startsWith(q)) - Number(!sinTildes(b.nombre).startsWith(q)) || a.nombre.localeCompare(b.nombre, "es")).slice(0, 8);
@@ -111,7 +118,7 @@ export default function Explorador() {
     <main className="flex flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row-reverse">
       <section className="relative isolate h-[52dvh] min-h-72 shrink-0 lg:h-auto lg:flex-1" aria-label="Mapa">
         {datos ? (
-          <Mapa datos={datos} visibles={visibles} destino={destino} seleccion={seleccion} lugar={ultimo} enfoque={enfoque}
+          <Mapa datos={datos} visibles={visibles} porVerificar={porVerificar} destino={destino} seleccion={seleccion} lugar={ultimo} enfoque={enfoque}
             midiendo={!!medida} medida={medida ?? []} alElegir={setSeleccion} alTocar={tocar} />
         ) : (
           <div className="grid h-full place-items-center bg-[#e9edea] p-6 text-center">
@@ -181,9 +188,12 @@ export default function Explorador() {
               </label>
             ))}
           </fieldset>
-          <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
-            <input type="checkbox" className="size-4 accent-cancha" checked={soloEstadios} onChange={() => setSoloEstadios(!soloEstadios)} />
-            <span className="size-3 rounded-full border-2 border-tinta" />Mostrar solo estadios
+          <label className="block text-sm font-medium">Nivel
+            <select value={nivel} onChange={(e) => setNivel(e.target.value as Nivel | "")} className="mt-1 h-11 w-full rounded border border-linea bg-white px-2 font-normal">
+              <option value="">Todos los niveles</option>
+              {(["3", "2", "1", "0"] as const).map((n) => <option key={n} value={n}>{NIVELES[n]}</option>)}
+            </select>
+            <span className="mt-1 flex items-center gap-2 text-xs font-normal text-tenue"><span className="size-3 shrink-0 rounded-full border-2 border-tinta" />Con borde oscuro, sede municipal o mayor</span>
           </label>
           <label className="block text-sm font-medium">Departamento
             <select value={depto} onChange={(e) => setDepto(e.target.value)} className="mt-1 h-11 w-full rounded border border-linea bg-white px-2 font-normal">
@@ -197,6 +207,12 @@ export default function Explorador() {
               {DESTINOS.map((d) => <option key={d.indice} value={d.indice}>{d.nombre}</option>)}
             </select>
           </label>
+          <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
+            <input type="checkbox" className="size-4 accent-cancha" checked={porVerificar} onChange={() => setPorVerificar(!porVerificar)} />
+            <span className="size-3 shrink-0 rounded-full border-2 border-dashed border-[#b3261e]" />Canchas por verificar
+            <span className="ml-auto tabular-nums text-tenue">{datos ? entero(datos.porVerificar.length) : ""}</span>
+          </label>
+          {porVerificar && <p className="text-xs text-tenue">Otra fuente (Meta, vía Overture Maps) las menciona y no hay ningún espacio dibujado a menos de 200 m. Algunas pueden estar mal ubicadas.</p>}
           <div>
             <p className="mb-2 text-sm font-medium">Descargar {entero(visibles.length)} espacios</p>
             <div className="flex gap-2">
@@ -216,8 +232,12 @@ export default function Explorador() {
 
 function Ficha({ e, cerrar, analizar }: { e: Espacio; cerrar: () => void; analizar: () => void }) {
   const si = (v: string | null) => (v === "yes" ? "Sí" : v === "no" ? "No" : v);
+  const n = nivelDe(e);
   const filas: [string, string | null][] = [
     ["Tipo", CLASES[e.clase]],
+    ...(n ? [["Nivel", NIVELES[n]] as [string, string]] : []),
+    ...(e.sede ? [["Forma parte de", e.sede] as [string, string]] : []),
+    ...(e.entorno ? [["Entorno", `Dentro de una ${e.entorno}; no se sabe si abre al público`] as [string, string]] : []),
     ["Deporte", e.deportes.map((d) => DEPORTES[d] ?? d).join(", ") || null],
     ["Área del polígono", e.area_m2 ? `${entero(e.area_m2)} m²` : null],
     ["Superficie", superficie(e)],
@@ -233,6 +253,7 @@ function Ficha({ e, cerrar, analizar }: { e: Espacio; cerrar: () => void; analiz
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {filas.map(([k, v]) => <div key={k} className="contents"><dt className="text-tenue">{k}</dt><dd className={v ? "font-medium" : "text-tenue"}>{v ?? "Sin dato"}</dd></div>)}
       </dl>
+      {n && <p className="mt-3 text-xs text-tenue">Por qué ese nivel: {motivo(e)}{e.fuente && <> <a className="font-medium text-cancha underline underline-offset-2" href={e.fuente} target="_blank" rel="noopener noreferrer">Ver la fuente</a></>}</p>}
       <button className={`${boton} mt-3`} onClick={analizar}>Analizar su entorno</button>
     </section>
   );
@@ -248,7 +269,7 @@ function Comparacion({ lugares, quitar, ver }: { lugares: Analisis[]; quitar: (i
     ["Espacios mapeados", (a) => entero(r(a).espacios)],
     ["m² por habitante", (a) => r(a).m2PorHabitante?.toFixed(2) ?? "Sin dato"],
     ["Espacio más cercano", (a) => (a.cercanos[0] ? distancia(a.cercanos[0].metros) : "Sin dato")],
-    ["Estadio más cercano", (a) => (a.estadio ? distancia(a.estadio.metros) : "Sin dato")],
+    ["Sede municipal o mayor más cercana", (a) => (a.sede ? distancia(a.sede.metros) : "Sin dato")],
   ];
   return (
     <section className="space-y-4 border-b border-linea p-4" aria-label="Análisis del lugar">
@@ -275,9 +296,9 @@ function Comparacion({ lugares, quitar, ver }: { lugares: Analisis[]; quitar: (i
         <ul>{ultimo.cercanos.map(({ espacio, metros }) => (
           <li key={espacio.id}><button onClick={() => ver(espacio)} className="flex min-h-10 w-full items-center gap-2 rounded px-1 text-left text-sm hover:bg-cancha-claro">
             <span className="size-3 shrink-0 rounded-full" style={{ background: GRUPOS[grupoDe(espacio)].color }} />
-            <span className="flex-1">{titulo(espacio)}{!espacio.nombre && espacio.deportes[0] ? `, ${DEPORTES[espacio.deportes[0]].toLowerCase()}` : ""}</span>
+            <span className="flex-1">{titulo(espacio)}{!espacio.nombre && !espacio.sede && espacio.deportes[0] ? `, ${DEPORTES[espacio.deportes[0]].toLowerCase()}` : ""}</span>
             <span className="tabular-nums text-tenue">{distancia(metros)}</span></button></li>))}</ul>
-        <p className="mt-2 text-xs text-tenue">Distancias en línea recta. Población estimada con HRSL y ajustada al censo de 2024 por departamento. El estadio más cercano puede estar más cerca de lo que dice: OpenStreetMap registra varios estadios como simples canchas.</p>
+        <p className="mt-2 text-xs text-tenue">Distancias en línea recta. Población estimada con HRSL y ajustada al censo de 2024 por departamento. El nivel de cada sede se dedujo de su nombre, su tamaño y una lista con fuentes; puede tener errores.</p>
       </div>
     </section>
   );

@@ -101,17 +101,11 @@ def main():
     # ── Oferta ──────────────────────────────────────────────────────────────
     e = gpd.read_file(a.capas / pais / "espacios.geojson")
     e["deportes"] = [f["properties"]["deportes"] for f in json.loads((a.capas / pais / "espacios.geojson").read_text())["features"]]
-    e = e[e["clase"].isin(["pitch", "stadium", "track"])].reset_index(drop=True).to_crs(utm)
-    total = len(e)
-    # Un estadio o un predio que ya tiene sus canchas dibujadas adentro no se cuenta otra vez
-    forma = e[e.geom_type == "Polygon"].copy()
-    forma["geometry"] = forma.make_valid()
-    dentro = forma.copy()
-    dentro["geometry"] = forma.representative_point()
-    par = gpd.sjoin(dentro[["area_m2", "geometry"]], forma.loc[forma["clase"] != "track", ["area_m2", "geometry"]], predicate="within")
-    fuera = set(par[(par.index != par["index_right"]) & (par["area_m2_right"] > par["area_m2_left"])]["index_right"])
-    cerrado = e["acceso"].isin(CERRADOS)
-    e = e[~e.index.isin(fuera) & ~cerrado].reset_index(drop=True)
+    e = e[e["no_cuenta_por"] != "no_es_cancha"].reset_index(drop=True).to_crs(utm)
+    # Lo que está dibujado dos veces, o es una pieza de otro espacio, ya viene marcado desde oferta.py
+    total, fuera = len(e), ~e["cuenta"].astype(bool)
+    cerrado = e["acceso"].isin(CERRADOS) & ~fuera
+    e = e[~fuera & ~cerrado].reset_index(drop=True)
     centro = e.representative_point()
     xy_e = np.c_[centro.x, centro.y]
 
@@ -131,7 +125,7 @@ def main():
 
     filas = {f["id"]: {"departamento": f["departamento"], "jugadores": {}, "dependen": {}} for _, f in e.iterrows()}
     columnas = {}
-    resumen, por_dep = {}, {}
+    resumen, por_dep, sin_centros = {}, {}, {}
     for g, grupo in GRUPOS.items():
         cap = np.array([capacidad(f, grupo) for _, f in e.iterrows()], float)
         ok = cap > 0
@@ -150,6 +144,10 @@ def main():
                 return {"habitantes": int(round(h.sum())), "sin_espacio": int(round(h[v == 0].sum())), "pct_sin_espacio": round(100 * h[v == 0].sum() / h.sum(), 1),
                         "espacios": int(sel_e.sum()), "jugadores": int(cap[ok][sel_e].sum()), "dependen_por_espacio": int(round(dependen[sel_e].mean())) if sel_e.any() else None}
             resumen.setdefault(g, {})[str(r)] = medir(np.ones(len(hab), bool), np.ones(int(ok.sum()), bool))
+            # ¿Y si las canchas de escuelas y universidades no estuvieran abiertas a la comunidad?
+            libre = ok & e["entorno"].isna().to_numpy()
+            sin = modelo(xy, hab, xy_e[libre], cap[libre], r * 1000)[1] == 0
+            sin_centros.setdefault(g, {})[str(r)] = {"abiertos": resumen[g][str(r)]["pct_sin_espacio"], "cerrados": round(100 * float(hab[sin].sum() / hab.sum()), 1)}
             for d in censo:
                 por_dep.setdefault(d, {}).setdefault(g, {})[str(r)] = medir((c.dep == d).to_numpy(), (e.loc[ok, "departamento"] == d).to_numpy())
 
@@ -163,13 +161,14 @@ def main():
                   for q, h, d, vs in zip(ll, base, base.index.get_level_values(2), np.c_[tuple(columnas.values())]) if h >= 0.5]})
     escribir(destino / "resumen.json", {
         "pais": a.pais, "radios_km": RADIOS, "poblacion": sum(censo.values()), "ajuste_censo": {d: round(v, 3) for d, v in factor.items()},
-        "espacios_mapeados": total, "descartados_por_doble_dibujo": len(fuera), "descartados_por_acceso_cerrado": int(cerrado.sum()),
-        "sin_dato_de_acceso": int(e["acceso"].isna().sum()), "espacios_usados": len(e), "total": resumen, "departamentos": por_dep, "concordancia_entre_radios": orden})
-    print(f"Población {hab.sum():,.0f} · espacios {total} − {len(fuera)} dobles − {int(cerrado.sum())} cerrados = {len(e)}")
+        "espacios_mapeados": total, "descartados_por_doble_dibujo": int(fuera.sum()), "descartados_por_acceso_cerrado": int(cerrado.sum()),
+        "sin_dato_de_acceso": int(e["acceso"].isna().sum()), "espacios_usados": len(e), "en_centro_educativo": int(e["entorno"].notna().sum()), "centros_educativos_pais": sin_centros, "total": resumen, "departamentos": por_dep, "concordancia_entre_radios": orden})
+    print(f"Población {hab.sum():,.0f} · espacios {total} − {int(fuera.sum())} dobles o piezas − {int(cerrado.sum())} cerrados = {len(e)}")
     for g in GRUPOS:
         for r in RADIOS:
             s = resumen[g][str(r)]
             print(f"{g:<11}{r} km · sin ninguno {s['pct_sin_espacio']:>5} % · {s['espacios']} espacios · {s['dependen_por_espacio']:,} personas por espacio")
+    print("% sin ningún espacio, con centros educativos abiertos y cerrados:", {g: {r: tuple(map(float, v.values())) for r, v in d.items()} for g, d in sin_centros.items()})
     print("Concordancia del orden de departamentos:", orden)
     print("KB:", {f.name: f.stat().st_size // 1024 for f in sorted(destino.iterdir())})
 

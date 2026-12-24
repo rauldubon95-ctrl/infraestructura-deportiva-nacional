@@ -6,15 +6,15 @@ No se conoce un inventario público y georreferenciado de la infraestructura dep
 cómo medirla** y muestra qué se podría concluir. Sus parámetros son supuestos declarados, no hallazgos.
 
 ## Por qué no basta «m² por habitante»
-Primer cálculo, en línea recta y con lo que hay en OpenStreetMap (`analisis/exploracion_inicial.py`):
+En línea recta y con lo que hay en OpenStreetMap, como lo muestra la página:
 
 | Lugar | Habitantes a 5 km | Espacios mapeados | m² por habitante |
 |---|---:|---:|---:|
-| Estadio Mágico González (San Salvador) | 353,271 | 279 | 1.71 |
-| Estadio Ana Mercedes Campos (Sonsonate) | 127,236 | 132 | 2.21 |
-| Garita Palmera (Ahuachapán) | 7,390 | 5 | 3.36 |
+| Estadio Mágico González (San Salvador) | 347,524 | 249 | 1.16 |
+| Estadio Ana Mercedes Campos (Sonsonate) | 128,379 | 129 | 1.72 |
+| Garita Palmera (Ahuachapán) | 7,437 | 5 | 3.33 |
 
-La página da cifras hasta 2 % distintas porque agrupa la población en celdas de 500 metros para que cargue rápido.
+El primer cálculo (`analisis/exploracion_inicial.py`) daba 1.71, 2.21 y 3.36. Bajó al ajustar la población al censo y al dejar de contar dos veces un estadio y su cancha.
 
 Garita Palmera saldría como la **mejor** dotada. El indicador no distingue una cancha de tierra de un estadio, ni ve que
 el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara produce una conclusión equivocada.
@@ -28,6 +28,38 @@ el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara p
 
 A Garita Palmera no se le pregunta por qué no tiene un estadio nacional, sino si tiene su nivel 1 y a qué distancia
 quedan el 2 y el 3. La separación por niveles sigue el 2SFCA jerárquico [1].
+
+## Oferta: qué cuenta y de qué nivel es (`analisis/oferta.py`)
+OpenStreetMap no trae nivel ni aforo, y su etiqueta «stadium» falla en los dos sentidos: marca así dos canchas de tenis y deja como simple cancha a 42 llamadas «Estadio».
+Por eso el nivel sale de reglas escritas, y cada espacio guarda cuál se le aplicó.
+
+**Qué cuenta.** De 2,173 canchas, estadios y pistas dibujados quedan 2,115. Salen 25 predios con sus canchas dibujadas adentro, 11 dibujos repetidos (más de 90 % de superficie común)
+y 22 piezas de menos de 100 m², como un foso de salto. Una pista y la cancha que rodea son dos espacios. En los metros cuadrados la diferencia es de 9.3 %.
+
+| Nivel | Regla | Espacios |
+|---|---|---:|
+| 3 Nacional o departamental | está en `analisis/paises/sv_sedes.csv`, con su fuente | 33 |
+| 2 Municipal | su nombre dice estadio, polideportivo, complejo o centro deportivo, parque de pelota o municipal, y no es de cantón, colonia o similar; o comparte sitio con uno así | 74 |
+| 1 Comunitario | las demás canchas, por descarte | 1,956 |
+| Sin clasificar | «estadio» sin nombre que lo confirme (22), pista suelta (19), nombre de sede con tamaño menor a fútbol 11 (9), en la lista pero sin fuente (2) | 52 |
+
+- **Son supuestos** que el nombre refleje la función y que 4,000 m² sea el mínimo de una cancha de fútbol 11 (90 × 45 m).
+- La lista de nivel 3 es **parcial**: sale de notas de prensa sobre primera división, los Juegos de 2023 y Prodeporte II. No se encontró el inventario del INDES. Esa lista manda sobre
+  las reglas, así que ahí se corrige a mano cualquier espacio. Siete de sus sedes no están dibujadas o no se pudieron ubicar.
+- De los 43 llamados «Estadio» y marcados como otra cosa, 33 quedan en nivel 2, 7 en nivel 3, 1 en nivel 1 (es un «mini estadio») y 2 sin clasificar.
+- La mitad de la población vive a menos de 4.9 km de una sede de nivel 2 o 3. Con la etiqueta de OpenStreetMap salían 8.0 km.
+- 203 espacios están dentro de escuelas y 31 dentro de universidades. No se sabe si abren al público. Si no abrieran, la población sin ningún espacio a 1 km pasaría de 45.7 % a 45.8 %, y sin
+  cancha de baloncesto, de 71.0 % a 72.1 %.
+
+## Cuánto le falta al mapa
+Se comparan 140 canchas y estadios publicados por Meta (Overture `places`, que no los copia de OpenStreetMap) con lo dibujado. **El 65 % tiene un espacio a menos de 50 m**
+(intervalo de Wilson al 95 %: 57 a 72 %). Los mismos lugares, corridos al azar entre 400 y 1,000 m, coinciden el 3 %. A 200 m coincide el 71 %, pero ahí el azar ya aporta cerca de 19 %.
+
+- Por población a 1 km, el resultado es 64 % en el tercio menos poblado, 67 % en el intermedio y 64 % en el más poblado, con menos de 50 lugares por grupo. **Esta muestra no confirma que lo rural
+  esté menos mapeado**; tampoco lo descarta.
+- No es un conteo de canchas faltantes: la otra fuente favorece lugares con página en redes, y su ubicación puede fallar. No alcanza para una cifra por departamento.
+- Los 41 lugares sin ningún dibujo a 200 m se muestran en el mapa como «canchas por verificar».
+- Se descartó otra señal, la proporción de edificios dibujados a mano: San Salvador sale con la más baja (9 %) y es donde más canchas hay.
 
 ## Presión de población
 Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2]:
@@ -57,8 +89,8 @@ con la misma función que usa el mapa público (`analisis/comun.py`).
 |---|---|
 | Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
 | Horas de uso | 42 por semana; la página permite moverlas de 14 a 84 |
-| Acceso | sin dato se cuenta como abierto (1,965 de 2,173 espacios); los marcados privados, de clientes o cerrados salen (58) |
-| Doble dibujo | sale el polígono que contiene canchas (22) |
+| Acceso | sin dato se cuenta como abierto (1,929 de los 2,058 espacios usados); los marcados privados, de clientes o cerrados salen (57) |
+| Doble dibujo | salen predios, repetidos y piezas (58), según `analisis/oferta.py` |
 
 | Población sin ningún espacio mapeado a su alcance | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
@@ -118,13 +150,13 @@ deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no s
 Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se reporta que cambia.
 
 ## Límites que hay que decir siempre
-- **OSM está incompleto y no por igual**: lo rural suele estar menos mapeado. «Sin cancha en el mapa» no es «sin cancha».
+- **OSM está incompleto**: de las canchas que menciona otra fuente, aparece el 65 %. «Sin cancha en el mapa» no es «sin cancha».
 - La cuadrícula de población es un modelo. Sin ajustar suma 6.50 millones; se ajusta por departamento al censo 2024, con factores de 0.78 (Chalatenango) a 1.02 (La Unión).
   Dentro del departamento, dónde vive la gente sigue siendo una estimación. El ajuste supone que el error es igual en todas las edades.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
   coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
-- El 4.3 % de los espacios está dibujado dentro de otro (la cancha dentro del estadio). El mapa público cuenta ambos y sus metros cuadrados salen inflados un 5.1 %; el análisis de presión quita los exteriores que contienen canchas.
-- La etiqueta «estadio» de OSM no es confiable: hay 70 marcados y otros 43 espacios llamados «Estadio» marcados como cancha o pista. La distancia a estadio es un máximo, no el dato final.
+- El nivel de cada espacio se deduce de su nombre, su tamaño y una lista parcial. «Comunitario» quiere decir que nada indica un nivel mayor, no que alguien lo haya comprobado.
+- Pueden faltar gimnasios techados: se leen terrenos deportivos dibujados, no edificios.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
 - Las tasas por habitante del inventario solo se publican cuando todos los distritos de un territorio están completos.
 
