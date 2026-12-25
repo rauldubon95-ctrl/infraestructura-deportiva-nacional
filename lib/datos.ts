@@ -4,6 +4,18 @@ export type Espacio = {
   id: string;
   nombre: string | null;
   clase: Clase;
+  /** Por etiqueta o por nombre, una vez cada uno. La regla está en analisis/comun.py, `marcar` */
+  estadio: boolean;
+  /** Por qué se dibuja pero no se cuenta. Null: se cuenta */
+  fuera: "uso" | "acceso" | "pieza" | "doble" | null;
+  /** 1 comunitario, 2 municipal, 3 nacional o departamental. Null: las señales no alcanzan. Las reglas están en analisis/nivel.py */
+  nivel: 1 | 2 | 3 | null;
+  /** Qué regla le puso el nivel */
+  nivel_por: string | null;
+  /** El lugar del que forma parte, si se llama distinto */
+  sede: string | null;
+  fuente: string | null;
+  entorno: "escuela" | "universidad" | null;
   deportes: string[];
   area_m2: number | null;
   superficie: string | null;
@@ -12,14 +24,6 @@ export type Espacio = {
   departamento: string | null;
   lat: number;
   lng: number;
-  /** false: parque, pieza suelta, dibujo repetido o predio cuyas canchas ya están dibujadas adentro */
-  cuenta: boolean;
-  no_cuenta_por?: "no_es_cancha" | "pieza" | "repetido" | "predio";
-  nivel: 1 | 2 | 3 | null;
-  nivel_por: string | null;
-  sede?: string;
-  fuente?: string;
-  entorno?: "escuela" | "universidad";
 };
 
 export type Entidad = {
@@ -28,16 +32,45 @@ export type Entidad = {
   properties: Espacio;
 };
 
-/** lat, lng, habitantes, jóvenes 15-24 y distancia media (m) a: espacio, fútbol, baloncesto, sede municipal o mayor */
-export type Celda = [number, number, number, number, number, number, number, number];
+/** Una fila de la lista oficial del INDES (datos/indes/). Sin coordenadas cuando no se pudo ubicar */
+export type Instalacion = {
+  numero: string; nombre: string; departamento: string | null; distrito: string | null; direccion: string; tiene: string[];
+  lat: number | null; lng: number | null; ubicacion: "exacta" | "probable" | null; como: string;
+};
+export type Ubicada = Instalacion & { lat: number; lng: number };
+/** Una fila de analisis/paises/sv_sedes.csv. No todas están dibujadas en OpenStreetMap */
+export type Sede = {
+  id: string; nombre: string; nivel: 2 | 3; indes: string | null; por: "competencia" | "programa" | "indes"; motivo: string; fuente: string; dibujada: boolean;
+  departamento: string | null; lat: number; lng: number;
+};
+export const LISTA_INDES = "https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552";
 
-/** nombre, departamento, clase, lat, lng y las mismas cuatro distancias */
-export type Lugar = [string, string | null, string | null, number, number, number, number, number, number];
+/** lat, lng, habitantes, jóvenes 15-24 y distancia media (m) a: espacio, fútbol, baloncesto, sede municipal o mayor, sede nacional o departamental, instalación del INDES */
+export type Celda = [number, number, number, number, number, number, number, number, number, number];
 
-/** Cancha que menciona otra fuente y que no está dibujada cerca */
-export type PorVerificar = { nombre: string; lat: number; lng: number; espacio_mas_cercano_m: number };
+/** nombre, departamento, clase, lat, lng y las mismas seis distancias */
+export type Lugar = [string, string | null, string | null, number, number, number, number, number, number, number, number];
 
-export type Datos = { espacios: Entidad[]; celdas: Celda[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection; porVerificar: PorVerificar[] };
+export type Datos = { espacios: Entidad[]; lugares: Lugar[]; departamentos: GeoJSON.FeatureCollection; indes: Ubicada[]; sedes: Sede[] };
+
+/** «0»: sin clasificar */
+export type Nivel = "0" | "1" | "2" | "3";
+export const NIVELES: Record<Nivel, string> = { "3": "Nacional o departamental", "2": "Municipal", "1": "Comunitario", "0": "Sin clasificar" };
+/** Null: no se cuenta */
+export const nivelDe = (e: Espacio): Nivel | null => (e.fuera ? null : (String(e.nivel ?? 0) as Nivel));
+const MOTIVOS: Record<string, string> = {
+  competencia: "Es o fue sede de competencia nacional o internacional.",
+  programa: "Está en un programa nacional de modernización de escenarios.",
+  indes: "Está en la lista de instalaciones del INDES de 2019.",
+  nombre: "Su nombre dice estadio, polideportivo, complejo deportivo o municipal.",
+  sitio: "Está en el mismo sitio que una sede de ese nivel.",
+  cancha: "Nada en los datos indica que sea de un nivel mayor.",
+  estadio_pequeno: "OpenStreetMap la marca como estadio, pero mide menos que una cancha de fútbol 11.",
+  estadio_dudoso: "OpenStreetMap lo marca como estadio y nada más lo confirma.",
+  nombre_y_tamano: "Su nombre sugiere una sede municipal, pero mide menos que una cancha de fútbol 11.",
+  pista: "Es una pista y no hay datos que digan de qué nivel.",
+};
+export const motivo = (e: Espacio) => MOTIVOS[e.nivel_por ?? ""] ?? null;
 
 export type Grupo = "futbol" | "baloncesto" | "otro" | "sin_dato";
 
@@ -71,25 +104,6 @@ export const DEPORTES: Record<string, string> = {
   sin_dato: "Sin registrar",
 };
 
-export type Nivel = "3" | "2" | "1" | "0";
-
-export const NIVELES: Record<Nivel, string> = { "3": "Nacional o departamental", "2": "Municipal", "1": "Comunitario", "0": "Sin clasificar" };
-
-export const nivelDe = (e: Espacio): Nivel | null => (e.cuenta ? (String(e.nivel ?? 0) as Nivel) : null);
-
-/** Por qué quedó en ese nivel. Las reglas están en analisis/oferta.py */
-const MOTIVOS: Record<string, string> = {
-  nombre: "Su nombre dice estadio, polideportivo, complejo deportivo o municipal.",
-  sitio: "Está en el mismo sitio que una sede de ese nivel.",
-  cancha: "Nada en los datos indica que sea de un nivel mayor.",
-  estadio_pequeno: "OpenStreetMap la marca como estadio, pero mide menos que una cancha de fútbol 11.",
-  estadio_dudoso: "OpenStreetMap lo marca como estadio y nada más lo confirma.",
-  nombre_y_tamano: "Su nombre sugiere una sede municipal, pero mide menos que una cancha de fútbol 11.",
-  pista: "Es una pista y no hay datos que digan de qué nivel.",
-};
-export const motivo = (e: Espacio) =>
-  e.nivel_por === "lista" ? (e.nivel ? "Está en la lista de sedes documentadas." : "Su nombre sugiere una sede mayor, pero falta una fuente que lo confirme.") : (MOTIVOS[e.nivel_por ?? ""] ?? null);
-
 const SUPERFICIES: Record<string, string> = {
   grass: "Grama", artificial_turf: "Grama sintética", concrete: "Concreto", asphalt: "Asfalto", paved: "Pavimento",
   dirt: "Tierra", ground: "Tierra", earth: "Tierra", unpaved: "Sin pavimentar", sand: "Arena", clay: "Arcilla", tartan: "Tartán",
@@ -104,11 +118,23 @@ export const TRAMOS = [
   { hasta: Infinity, texto: "Más de 5 km", color: "#3a1f78" },
 ];
 
+/** Para las sedes, que quedan más lejos: con los tramos de una cancha, casi todo el país saldría del mismo color */
+const TRAMOS_SEDE = [
+  { hasta: 2000, texto: "Menos de 2 km", color: "#ece6fa" },
+  { hasta: 5000, texto: "2 a 5 km", color: "#cdbff0" },
+  { hasta: 10000, texto: "5 a 10 km", color: "#a48ee0" },
+  { hasta: 20000, texto: "10 a 20 km", color: "#6f51bf" },
+  { hasta: Infinity, texto: "Más de 20 km", color: "#3a1f78" },
+];
+export const tramosDe = (indice: number) => (indice >= 7 ? TRAMOS_SEDE : TRAMOS);
+
 export const DESTINOS = [
   { indice: 4, nombre: "Cualquier espacio" },
   { indice: 5, nombre: "Fútbol" },
   { indice: 6, nombre: "Baloncesto" },
   { indice: 7, nombre: "Sede municipal o mayor" },
+  { indice: 8, nombre: "Sede nacional o departamental" },
+  { indice: 9, nombre: "Instalación del INDES" },
 ] as const;
 
 export const RADIOS = [2, 5, 10] as const;
@@ -119,10 +145,17 @@ export const grupoDe = (e: Espacio): Grupo => {
   return e.deportes.length ? "otro" : "sin_dato";
 };
 
-/** Lo que se muestra como un lugar: todo menos los dibujos que repiten a otro */
-export const seMuestra = (e: Espacio) => e.cuenta || e.no_cuenta_por === "no_es_cancha";
+/** Por qué un espacio dibujado no entra en ninguna cifra */
+export const FUERA: Record<NonNullable<Espacio["fuera"]>, string> = {
+  uso: "es un parque, un área de juegos o un campo de golf",
+  acceso: "está marcado como privado o solo para clientes",
+  pieza: "es parte de una pista, como un círculo de lanzamiento",
+  doble: "adentro ya tiene canchas que se cuentan una por una",
+};
 
-export const titulo = (e: Espacio) => e.nombre ?? (e.sede ? `${e.sede} (${CLASES[e.clase].toLowerCase()})` : `${CLASES[e.clase]} sin nombre`);
+export const tipo = (e: Espacio) => (e.estadio ? "Estadio" : CLASES[e.clase]);
+
+export const titulo = (e: Espacio) => e.nombre ?? `${tipo(e)} sin nombre`;
 
 export const superficie = (e: Espacio) => (e.superficie ? (SUPERFICIES[e.superficie] ?? e.superficie) : null);
 
@@ -139,6 +172,7 @@ export function metros(aLat: number, aLng: number, bLat: number, bLng: number) {
 }
 
 export type Cercano = { espacio: Espacio; metros: number };
+export type SedeCercana = { nombre: string; metros: number };
 
 export type Analisis = {
   nombre: string;
@@ -146,43 +180,63 @@ export type Analisis = {
   lng: number;
   radios: { km: number; habitantes: number; jovenes: number; espacios: number; m2PorHabitante: number | null }[];
   cercanos: Cercano[];
-  sede: Cercano | null;
+  /** De nivel municipal o mayor */
+  municipal: SedeCercana;
+  nacional: SedeCercana;
+  indes: { instalacion: Ubicada; metros: number };
 };
 
-export function analizar(datos: Datos, nombre: string, lat: number, lng: number): Analisis {
+export function analizar(datos: Datos, celdas: Celda[], nombre: string, lat: number, lng: number): Analisis {
   const radios = RADIOS.map((km) => ({ km, habitantes: 0, jovenes: 0, espacios: 0, area: 0 }));
-  for (const c of datos.celdas) {
+  for (const c of celdas) {
     const d = metros(lat, lng, c[0], c[1]) / 1000;
     for (const r of radios) if (d <= r.km) { r.habitantes += c[2]; r.jovenes += c[3]; }
   }
   const orden = datos.espacios
-    .filter((e) => e.properties.cuenta)
+    .filter((e) => !e.properties.fuera)
     .map(({ properties: e }) => ({ espacio: e, metros: metros(lat, lng, e.lat, e.lng) }))
     .sort((a, b) => a.metros - b.metros);
+  const primera = (l: SedeCercana[]) => l.reduce((a, b) => (b.metros < a.metros ? b : a));
+  const sedes = datos.sedes.map((s) => ({ nombre: s.nombre, nivel: s.nivel, metros: metros(lat, lng, s.lat, s.lng) }));
+  const municipales = orden.filter((c) => c.espacio.nivel === 2).map((c) => ({ nombre: c.espacio.sede ?? titulo(c.espacio), metros: c.metros }));
   for (const c of orden) for (const r of radios) if (c.metros <= r.km * 1000) { r.espacios++; r.area += c.espacio.area_m2 ?? 0; }
   return {
     nombre, lat, lng,
     radios: radios.map(({ area, ...r }) => ({ ...r, m2PorHabitante: r.habitantes ? area / r.habitantes : null })),
     cercanos: orden.slice(0, 4),
-    sede: orden.find((c) => (c.espacio.nivel ?? 0) >= 2) ?? null,
+    municipal: primera([...sedes, ...municipales]),
+    nacional: primera(sedes.filter((s) => s.nivel === 3)),
+    indes: datos.indes.map((i) => ({ instalacion: i, metros: metros(lat, lng, i.lat, i.lng) })).reduce((a, b) => (b.metros < a.metros ? b : a)),
   };
 }
 
-const pedir = async (archivo: string) => {
-  const r = await fetch(`/datos/sv/${archivo}`);
+const pedir = async (archivo: string, priority: RequestPriority = "auto") => {
+  const r = await fetch(`/datos/sv/${archivo}`, { priority });
   if (!r.ok) throw new Error(`No se pudo cargar ${archivo} (${r.status})`);
   return r.json();
 };
 
-let carga: Promise<Datos> | null = null;
+const ubicadas = (l: Instalacion[]) => l.filter((i): i is Ubicada => i.lat != null);
 
+let carga: Promise<Datos> | null = null, poblacion: Promise<Celda[]> | null = null;
+
+/** Lo que hace falta para ver el mapa */
 export function cargarDatos(): Promise<Datos> {
-  carga ??= Promise.all(["espacios.geojson", "celdas.json", "lugares.json", "departamentos.geojson", "por_verificar.json"].map(pedir))
-    .then(([e, c, l, d, v]) => ({ espacios: e.features, celdas: c.filas, lugares: l.filas, departamentos: d, porVerificar: v.lugares }))
+  carga ??= Promise.all(["espacios.geojson", "lugares.json", "departamentos.geojson", "indes.json", "sedes.json"].map((x) => pedir(x)))
+    .then(([e, l, d, i, s]) => ({ espacios: e.features, lugares: l.filas, departamentos: d, indes: ubicadas(i), sedes: s }))
     .catch((error) => { carga = null; throw error; });
   return carga;
 }
 
+/** La población pesa más que todo lo demás junto: se pide aparte, con el mapa ya a la vista */
+export function cargarCeldas(): Promise<Celda[]> {
+  poblacion ??= pedir("celdas.json", "low").then((c) => c.filas).catch((error) => { poblacion = null; throw error; });
+  return poblacion;
+}
+
 /** Solo los espacios: para el formulario, que se llena desde el teléfono */
-export const cargarEspacios = async (): Promise<Entidad[]> => (await pedir("espacios.geojson")).features.filter((e: Entidad) => seMuestra(e.properties));
+export const cargarEspacios = async (): Promise<Entidad[]> => (await pedir("espacios.geojson")).features;
+export const cargarIndes = async (): Promise<Ubicada[]> => ubicadas(await pedir("indes.json"));
+export const cargarSedes = (): Promise<Sede[]> => pedir("sedes.json");
+export const cargarLugares = async (): Promise<Lugar[]> => (await pedir("lugares.json")).filas;
 export const cargarDepartamentos = (): Promise<GeoJSON.FeatureCollection> => pedir("departamentos.geojson");

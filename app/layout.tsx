@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Link from "next/link";
+import { SITIO } from "@/lib/sitio";
 import "./globals.css";
 
 const texto = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--fuente-texto" });
-const titulo = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--fuente-titulo" });
+// «optional»: si la letra de los títulos llega tarde no se cambia, porque al cambiar se corre toda la página
+const titulo = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--fuente-titulo", display: "optional" });
 
+const DESCRIPCION = "Mapa y análisis territorial de la infraestructura deportiva de El Salvador.";
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
   title: { default: "ONID · Infraestructura deportiva", template: "%s · ONID" },
-  description: "Mapa y análisis territorial de la infraestructura deportiva de El Salvador.",
+  description: DESCRIPCION,
+  openGraph: { type: "website", locale: "es_SV", siteName: "ONID", description: DESCRIPCION },
+  twitter: { card: "summary_large_image" },
 };
 
 const enlaces = [

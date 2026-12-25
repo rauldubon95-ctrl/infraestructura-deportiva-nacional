@@ -1,17 +1,12 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { leerCapa } from "@/lib/capasServidor";
 import { responder } from "@/lib/peticion";
+import type { Candidato, Patrones } from "@/lib/patrones";
+import type { EspacioPresion, ResumenPresion } from "@/lib/presion";
 import { haySesion } from "@/lib/sesion";
+import type { Movilidad, Parada, ResumenTraslado } from "@/lib/traslado";
+import type { Viajes } from "@/lib/viajes";
 
-type Celdas = { columnas: string[]; departamentos: string[]; filas: number[][] };
-type Espacios = Record<string, { departamento: string | null; jugadores: Record<string, number>; dependen: Record<string, number[]> }>;
-type Resumen = { departamentos: Record<string, unknown>; total: unknown } & Record<string, unknown>;
-
-const memoria = new Map<string, Promise<unknown>>();
-function leer<T>(archivo: "celdas" | "espacios" | "resumen") {
-  if (!memoria.has(archivo)) memoria.set(archivo, readFile(join(process.cwd(), "datos/analisis/sv", `${archivo}.json`), "utf8").then(JSON.parse));
-  return memoria.get(archivo) as Promise<T>;
-}
+type Celdas = { columnas: string[]; departamentos: string[]; filas: (number | null)[][] };
 
 /** Entrega solo el territorio pedido: lo que queda fuera de una suscripción no llega al navegador. */
 export async function GET(r: Request, { params }: { params: Promise<{ capa: string }> }) {
@@ -19,22 +14,52 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
   const { capa } = await params;
   const q = new URL(r.url).searchParams;
   const depto = q.get("departamento") || null;
-  const resumen = await leer<Resumen>("resumen");
+  const resumen = await leerCapa<ResumenPresion>("resumen");
   if (depto && !Object.hasOwn(resumen.departamentos, depto)) return responder({ error: "Departamento no válido." }, 400);
+  const suyos = <T extends { departamento: string | null }>(x: Record<string, T>) => (depto ? Object.fromEntries(Object.entries(x).filter(([, v]) => v.departamento === depto)) : x);
 
   if (capa === "resumen") {
-    return responder(depto ? { ...resumen, total: resumen.departamentos[depto], departamentos: { [depto]: resumen.departamentos[depto] }, concordancia_entre_radios: null } : resumen);
+    return responder(depto ? { ...resumen, total: resumen.departamentos[depto], departamentos: { [depto]: resumen.departamentos[depto] }, municipios: suyos(resumen.municipios), concordancia: null } : resumen);
   }
-  if (capa === "espacios") {
-    const e = await leer<Espacios>("espacios");
-    return responder(depto ? Object.fromEntries(Object.entries(e).filter(([, v]) => v.departamento === depto)) : e);
+  if (capa === "traslado") {
+    const t = await leerCapa<ResumenTraslado>("traslado_resumen");
+    if (!depto) return responder(t);
+    return responder({
+      ...t, total: t.departamentos[depto], departamentos: { [depto]: t.departamentos[depto] }, municipios: suyos(t.municipios),
+      zonas: Object.fromEntries(Object.entries(t.zonas).map(([g, z]) => [g, Object.fromEntries(Object.entries(z).map(([km, l]) => [km, { [depto]: l[depto] ?? [] }]))])),
+    });
   }
+  if (capa === "movilidad") {
+    const m = await leerCapa<Movilidad>("movilidad");
+    if (!depto || !m.amss) return responder(m);
+    const propio = m.amss.departamentos[depto];
+    return responder({
+      padron: { [depto]: m.padron[depto] },
+      amss: propio ? { ...m.amss, total: propio, departamentos: { [depto]: propio }, municipios: suyos(m.amss.municipios), trabajo: m.amss.trabajo.filter((f) => f.dep_origen === depto || f.dep_destino === depto) } : null,
+    });
+  }
+  if (capa === "viajes") {
+    const v = await leerCapa<Viajes>("viajes");
+    if (!depto) return responder(v);
+    const suyo = (k: number | string) => v.distritos[k][1] === depto, flujos = v.flujos.filter(([o, d]) => suyo(o) || suyo(d)), tocan = new Set(flujos.flatMap(([o, d]) => [String(o), String(d)]));
+    // De un distrito ajeno solo va lo necesario para dibujar el trayecto, no sus cifras
+    return responder({ flujos, distritos: Object.fromEntries(Object.entries(v.distritos).filter(([k]) => suyo(k) || tocan.has(k)).map(([k, x]) => [k, suyo(k) ? x : [x[0], x[1], x[2], x[3], null, null, x[6]]])) });
+  }
+  if (capa === "patrones") {
+    const p = await leerCapa<Patrones>("patrones");
+    return responder(depto ? { ...p, departamentos: { [depto]: p.departamentos[depto] }, municipios: suyos(p.municipios), mapeo: { ...p.mapeo, departamentos: { [depto]: p.mapeo.departamentos[depto] } } } : p);
+  }
+  if (capa === "candidatos") return responder((await leerCapa<Candidato[]>("candidatos")).filter((c) => !depto || c.departamento === depto));
+  if (capa === "espacios") return responder(suyos(await leerCapa<Record<string, EspacioPresion>>("espacios")));
+  if (capa === "paradas") return responder(await leerCapa<Parada[]>("paradas"));
   if (capa === "celdas") {
-    const c = await leer<Celdas>("celdas");
-    const col = c.columnas.indexOf(`${q.get("deporte")}-${q.get("radio")}`);
-    if (col < 4) return responder({ error: "Capa no válida." }, 400);
-    const d = depto ? c.departamentos.indexOf(depto) : -1;
-    return responder({ filas: c.filas.filter((f) => !depto || f[3] === d).map((f) => [f[0], f[1], f[2], f[col]]) });
+    // Una columna o dos (para el mapa cruzado), de la capa de presión, de la de traslado, de la de hora pico o de la de azar
+    const pedidas = (q.get("columnas") ?? "").split(",");
+    const capas = await Promise.all([leerCapa<Celdas>("celdas"), leerCapa<Celdas>("traslado"), leerCapa<Celdas>("pico"), leerCapa<Celdas>("patron")]);
+    const fuente = capas.find((c) => pedidas.every((p) => c.columnas.indexOf(p) >= 4));
+    if (!fuente || pedidas.length > 2) return responder({ error: "Capa no válida." }, 400);
+    const col = pedidas.map((p) => fuente.columnas.indexOf(p)), d = depto ? fuente.departamentos.indexOf(depto) : -1;
+    return responder({ filas: fuente.filas.filter((f) => !depto || f[3] === d).map((f) => [f[0], f[1], f[2], ...col.map((c) => f[c])]) });
   }
   return responder({ error: "Capa no disponible." }, 404);
 }

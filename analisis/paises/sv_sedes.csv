@@ -1,29 +1,48 @@
-nivel,nombre,lat,lng,dibujada,motivo,fuente
-3,Estadio Cuscatlán,13.6811,-89.2223,si,Primera división y selección nacional,https://www.elsalvador.com/?p=1227948
-3,Estadio Nacional Jorge «El Mágico» González,13.6983,-89.2154,si,Estadio nacional; Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Estadio Óscar Quiteño,13.9765,-89.5693,si,Prodeporte II; sede de primera división según https://www.elsalvador.com/?p=1227948,https://www.elsalvador.com/?p=1273988
-3,Estadio Juan Francisco Barraza,13.4827,-88.169,si,Prodeporte II; sede de primera división según https://www.elsalvador.com/?p=1227948,https://www.elsalvador.com/?p=1273988
-3,Estadio Ana Mercedes Campos,13.728,-89.7235,si,Primera división hasta 2021 y como sede alterna en 2023; hoy no la alberga,https://www.elsalvador.com/deportes/futbol/estadios-de-futbol-oscar-quiteno-arturo-simeon-magana-ramon-flores-berrios/1239127/2025/
-3,Estadio Sergio Torres Rivera,13.3499,-88.438,si,Primera división,https://www.elsalvador.com/?p=1227948
-3,Estadio Jorge «Calero» Suárez,14.3321,-89.449,si,Primera división,https://www.elsalvador.com/?p=1227948
-3,Estadio Dr. Ramón Flores Berríos,13.6322,-87.8903,si,Prodeporte II; sede de primera división según https://www.elsalvador.com/?p=1227948. En OpenStreetMap figura como José Ramón Flores,https://www.elsalvador.com/?p=1273988
-3,Estadio Arturo Simeón Magaña,13.9271,-89.849,si,Fue sede de Once Municipal y Once Deportivo; en agosto de 2025 no recibía primera división,https://www.elsalvador.com/deportes/futbol/estadios-de-futbol-oscar-quiteno-arturo-simeon-magana-ramon-flores-berrios/1239127/2025/
-3,Estadio José Gregorio Martínez,14.0427,-88.9679,si,Prodeporte II; estadio del equipo de Chalatenango,https://www.elsalvador.com/?p=1273988
-3,Estadio Las Delicias,13.6717,-89.2995,si,Primera división y torneos de Concacaf,https://www.elsalvador.com/?p=1227948
-3,Estadio Antonio Toledo Valle,13.5197,-88.8716,si,Prodeporte II; sede de primera división según https://www.elsalvador.com/?p=1227948,https://www.elsalvador.com/?p=1273988
-3,Estadio Correcaminos,13.6653,-88.0872,si,Primera división,https://www.elsalvador.com/?p=1227948
-3,Estadio Luis Amílcar Moreno,13.6981,-88.1012,si,Prodeporte II,https://www.elsalvador.com/?p=1273988
-3,Complejo Deportivo Chapeltique,13.633,-88.2657,si,Prodeporte II; sede de primera división según https://www.elsalvador.com/?p=1227948,https://www.elsalvador.com/?p=1273988
-3,Parque Nacional de Pelota Saturnino Bengoa,13.6886,-89.232,si,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Parque de Pelota Ing. Pablo Arnoldo Guzmán,13.7083,-89.1815,si,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Estadio Nacional de Fútbol Playa,13.6974,-89.2121,si,Estadio nacional de su rama en el complejo Flor Blanca,https://www.elsalvador.com/?p=1227948
-,Cancha de Fútbol de INDES (Santa Ana),13.9992,-89.5664,si,Su nombre la vincula al INDES; no hay fuente sobre su nivel,
-3,Estadio El Moidán,13.8723,-88.6307,si,Prodeporte II. En OpenStreetMap está dibujado sin nombre; ubicación tomada de Meta,https://www.elsalvador.com/?p=1273988
-3,Gimnasio Nacional José Adolfo Pineda,13.698,-89.2101,si,Juegos Centroamericanos y del Caribe 2023. En OpenStreetMap está dibujado sin nombre; ubicación tomada de Meta,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Palacio de los Deportes Carlos «Famoso» Hernández,13.7042,-89.1955,no,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Polideportivo El Polvorín,13.6799,-89.1946,no,Juegos Centroamericanos y del Caribe 2023. Las pistas de ciclismo y patinaje dibujadas a unos 40 m podrían ser suyas; falta confirmarlo,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
-3,Complejo Deportivo INDES Usulután,13.3474,-88.4313,no,Prodeporte II,https://www.elsalvador.com/?p=1273988
-3,Complejo Deportivo INDES San Vicente,,,no,Prodeporte II; sin ubicación confiable,https://www.elsalvador.com/?p=1273988
-3,Complejo Deportivo INDES San Miguel,,,no,Prodeporte II; sin ubicación confiable,https://www.elsalvador.com/?p=1273988
-3,Gimnasio David Vega Mojica (Santa Ana),,,no,Prodeporte II; sin ubicación confiable,https://www.elsalvador.com/?p=1273988
-3,Cancha de baloncesto 20-30 (Santa Ana),,,no,Prodeporte II; sin ubicación confiable,https://www.elsalvador.com/?p=1273988
+nivel,por,nombre,indes,lat,lng,radio_m,motivo,fuente
+3,competencia,Estadio Cuscatlán,,13.6811,-89.2223,,Primera división y selección nacional,https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Óscar Quiteño,,13.9765,-89.5693,,"Sede de primera división; también está en Prodeporte II",https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Juan Francisco Barraza,,13.4827,-88.169,,"Sede de primera división; también está en Prodeporte II",https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Ana Mercedes Campos,,13.728,-89.7235,,Primera división hasta 2021 y como sede alterna en 2023; hoy no la alberga,https://www.elsalvador.com/deportes/futbol/estadios-de-futbol-oscar-quiteno-arturo-simeon-magana-ramon-flores-berrios/1239127/2025/
+3,competencia,Estadio Sergio Torres Rivera,,13.3499,-88.438,,Sede de primera división,https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Jorge «Calero» Suárez,,14.3321,-89.449,,Sede de primera división,https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Arturo Simeón Magaña,,13.9271,-89.849,,Fue sede de Once Municipal y Once Deportivo; en agosto de 2025 no recibía primera división,https://www.elsalvador.com/deportes/futbol/estadios-de-futbol-oscar-quiteno-arturo-simeon-magana-ramon-flores-berrios/1239127/2025/
+3,competencia,Estadio Las Delicias,,13.6717,-89.2995,,Primera división y torneos de Concacaf,https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Correcaminos,,13.6653,-88.0872,,Sede de primera división,https://www.elsalvador.com/?p=1227948
+3,programa,Estadio Luis Amílcar Moreno,,13.6981,-88.1012,,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,competencia,Complejo Deportivo Chapeltique,,13.633,-88.2657,,"Sede de primera división; también está en Prodeporte II",https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Nacional de Fútbol Playa,,13.6974,-89.2121,,Estadio nacional de su rama en el complejo Flor Blanca,https://www.elsalvador.com/?p=1227948
+3,competencia,Estadio Nacional Jorge «El Mágico» González,SS-5,,,,Estadio nacional; Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Gimnasio Nacional José Adolfo Pineda,SS-4,,,,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Palacio de los Deportes Carlos «Famoso» Hernández,SS-1,,,,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Complejo Deportivo El Polvorín,SS-6,,,,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Campo de Pelota Pablo Arnoldo Guzmán,SS-8,,,,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Parque Nacional de Pelota Saturnino Bengoa,SS-9,,,90,Juegos Centroamericanos y del Caribe 2023,https://www.elsalvador.com/deportes/otros-deportes/sedes-incompletas-san-salvador-juegos/1066234/2023/
+3,competencia,Estadio Dr. Ramón Flores Berríos,OR-6,,,,"Sede de primera división; también está en Prodeporte II. En OpenStreetMap figura como José Ramón Flores",https://www.elsalvador.com/?p=1227948
+3,programa,Estadio José Gregorio Martínez,PC-2,,,40,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,competencia,Estadio Antonio Toledo Valle,PC-12,,,,"Sede de primera división; también está en Prodeporte II",https://www.elsalvador.com/?p=1227948
+3,programa,Estadio El Moidán,PC-9,,,,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,programa,Complejo Deportivo INDES Usulután,OR-4,,,,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,programa,Complejo Deportivo INDES San Miguel,OR-3,,,,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,programa,Gimnasio David Vega Mojica,OC-3,,,,"Incluida en Prodeporte II, el programa nacional de modernización de escenarios (nota de mayo de 2026)",https://www.elsalvador.com/?p=1273988
+3,programa,Cancha de baloncesto 20-30,OC-2,,,,"Incluida en Prodeporte II, que la nombra en Santa Ana; se toma como la de Chalchuapa, la única con ese nombre en la lista del INDES",https://www.elsalvador.com/?p=1273988
+3,indes,Villa Centroamericana (CARI),SS-2,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio de Béisbol Zacamil,SS-3,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de Ciudad Merliot,SS-7,,,125,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de Ahuachapán,OC-5,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Gimnasio Sonsonateco,OC-6,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de Santa Ana,OC-7,,,70,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de Sensuntepeque,PC-3,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo Las Chilamas,PC-4,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio Francisco Aguilar,PC-5,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio Alonso Alegría,PC-6,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio Joaquín Gutiérrez,PC-7,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio de San Vicente,PC-8,,,35,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio Mauricio Vides,PC-10,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Polideportivo de San Vicente,PC-11,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de La Unión,OR-1,,,20,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio de Béisbol de La Unión,OR-2,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Complejo Deportivo de Jiquilisco,OR-5,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio Imbers,OR-7,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+3,indes,Estadio de Pasaquina,OR-8,,,,"Instalación del INDES, lista de 2019",https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+2,indes,Cancha de Fútbol de Cara Sucia,OC-1,,,,Cancha suelta en la lista del INDES de 2019. Ubicación probable: hay tres canchas cerca y no se sabe cuál es,https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552
+2,indes,Cancha Tacón,PC-1,,,,Cancha suelta en la lista del INDES de 2019,https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552

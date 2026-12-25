@@ -6,12 +6,11 @@ Escribe:
   supabase/migrations/0004_territorio.sql   catálogo con población (se versiona)
   <datos>/<pais>_limites.sql                límites provisionales, para cargar con psql (no se versiona)
 
-Población. Si existe analisis/paises/<pais>_censo.csv (columnas: codigo,poblacion; una fila por territorio del
-último nivel) se usa ese dato y se marca «censo». Si no, se ESTIMA: la proyección oficial da el peso de cada
-territorio dentro de su nivel 1 y el censo da el total. Supone que los pesos de la proyección siguen vigentes.
+Población. Si existe datos/censo/<pais>_distritos.csv (analisis/censo.py) se usa ese conteo y se marca «censo».
+Si no, se ESTIMA: la proyección oficial da el peso de cada territorio dentro de su nivel 1 y el censo da el total.
+Supone que los pesos de la proyección siguen vigentes.
 """
 import argparse
-import csv
 from itertools import permutations, product
 from pathlib import Path
 
@@ -20,7 +19,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from comun import PAISES, cargar_pais, hdx, norma, territorios
+from comun import cargar_pais, hdx, leer_censo, norma, territorios
 
 SALIDA = Path(__file__).parent.parent / "supabase/migrations/0004_territorio.sql"
 raiz = lambda codigo: ".".join(codigo.split(".")[:2])  # territorio de nivel 1 que lo contiene
@@ -81,16 +80,26 @@ def repartir(pesos, total):
     return base.to_dict()
 
 
-def poblacion(pais, filas, datos):
+def del_censo(ruta, filas, ultimo):
+    """Conteo por territorio del último nivel. Se exige que el censo y el catálogo tengan los mismos, en el mismo lugar."""
+    ascendencia = {c: (norma(n),) if nivel == 1 else (norma(n), padre) for c, nivel, padre, n in filas}
+
+    def clave(c):
+        return () if c is None else (*clave(ascendencia[c][1] if len(ascendencia[c]) > 1 else None), ascendencia[c][0])
+    codigo = {clave(c): c for c, nivel, *_ in filas if nivel == ultimo}
+    t = leer_censo(ruta)
+    hojas = {codigo.get((norma(f.departamento), norma(f.municipio), norma(f.distrito)), f.codigo): int(f.habitantes) for f in t.itertuples()}
+    assert set(hojas) == set(codigo.values()), f"el censo y el catálogo no coinciden: {set(hojas) ^ set(codigo.values())}"
+    return hojas
+
+
+def poblacion(pais, filas, datos, propio):
     ultimo = len(pais["niveles"])
     cod1 = {n: c for c, nivel, _, n in filas if nivel == 1}
     censo = {cod1[n]: v for n, v in pais["censo"]["nivel_1"].items()}
     assert set(censo) == set(cod1.values())
-    propio = PAISES / f"{pais['codigo']}_censo.csv"
     if propio.exists():
-        with propio.open(encoding="utf-8-sig") as f:
-            hojas = {r["codigo"]: int(r["poblacion"]) for r in csv.DictReader(f)}
-        assert set(hojas) == {c for c, nivel, *_ in filas if nivel == ultimo}, "el censo no trae exactamente los territorios del catálogo"
+        hojas = del_censo(propio, filas, ultimo)
         tipo, fuente = "censo", pais["censo"]["fuente"]
     else:
         pesos = proyeccion(pais, filas, datos)
@@ -142,23 +151,25 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
+    ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
     a = ap.parse_args()
     pais = cargar_pais(a.pais)
     filas = territorios(pais)
-    pob, tipo, fuente = poblacion(pais, filas, a.datos)
+    pob, tipo, fuente = poblacion(pais, filas, a.datos, a.censo / f"{pais['codigo']}_distritos.csv")
     q = lambda s: "null" if s is None else "'" + str(s).replace("'", "''") + "'"
     x0, y0, x1, y1 = pais["caja"]
     cuantos = [sum(f[1] == i + 1 for f in filas) for i in range(len(pais["niveles"]))]
     lineas = ",\n".join(f"({q(c)}, {nivel}, {q(padre)}, {q(n)}, {pob[c]})" for c, nivel, padre, n in filas)
+    elegir = lambda primero, resto: primero if primero == resto else f"case v.nivel when 1 then {primero} else {resto} end"
     SALIDA.write_text(f"""-- 0004 · {pais['nombre']}: {', '.join(f'{k} de nivel {i + 1} ({n})' for i, (k, n) in enumerate(zip(cuantos, pais['niveles'])))}
 -- GENERADO por analisis/territorio.py desde analisis/paises/{pais['codigo']}.json. No editar a mano.
--- La población de nivel 1 es del censo. La de los demás niveles es «{tipo}». Los límites se cargan aparte.
+-- Población de nivel 1: del censo. De los demás niveles: {'del censo' if tipo == 'censo' else tipo}. Los límites se cargan aparte.
 insert into public.paises (codigo, nombre, niveles, caja) values
 ({q(pais['codigo'])}, {q(pais['nombre'])}, array[{', '.join(map(q, pais['niveles']))}], extensions.st_makeenvelope({x0}, {y0}, {x1}, {y1}, 4326));
 insert into public.territorios (codigo, pais, nivel, padre, nombre, poblacion, poblacion_tipo, poblacion_fuente)
 select v.codigo, {q(pais['codigo'])}, v.nivel, v.padre, v.nombre, v.poblacion,
-       case v.nivel when 1 then 'censo' else {q(tipo)} end,
-       case v.nivel when 1 then {q(pais['censo']['fuente'])} else {q(fuente)} end
+       {elegir("'censo'", q(tipo))},
+       {elegir(q(pais['censo']['fuente']), q(fuente))}
 from (values
 {lineas}
 ) as v (codigo, nivel, padre, nombre, poblacion);

@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
-import { entero } from "@/lib/datos";
+import { LISTA_INDES, entero } from "@/lib/datos";
+import { mapeo, variantes } from "@/lib/mapeo";
 import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Método" };
 
+const { no_se_cuentan: fuera, total, indes, sedes } = resumen;
 const ENLACE = "font-medium text-cancha underline underline-offset-2";
 
 const FUENTES = [
   ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
-  ["Canchas por verificar y señal de cobertura", "Meta, a través de Overture Maps", "CDLA-Permissive-2.0", "https://docs.overturemaps.org/attribution/"],
+  ["Instalaciones nacionales, con dirección", "INDES, memorando DI-M-189-2019, del 12 de noviembre de 2019", null, LISTA_INDES],
+  ["Red de calles y paradas de bus", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Población, hogares con vehículo y lugar de trabajo", "Censo de Población y Vivienda 2024, Banco Central de Reserva", null, "https://censo2024.bcr.gob.sv/"],
+  ["Calles lentas en hora pico y ejes con rutas de bus", "Geoportal de la OPAMSS, con datos del Ministerio de Obras Públicas", null, "https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer"],
+  ["Rutas de bus: unidades de 2019", "Viceministerio de Transporte, respuesta 207-2019", null, "https://transparencia.gob.sv/descarga_archivo.php?id=MzU2NDA5&inst=356409"],
+  ["Rutas de bus: frecuencia de 2026", "Viceministerio de Transporte, respuesta 10-2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336"],
+  ["Autobuses y microbuses inscritos", "Viceministerio de Transporte, padrón del 16 de abril de 2026", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NjU1MDg3&inst=655087"],
   ["Población en cuadrícula", "HRSL, de Meta y CIESIN", "CC BY", "https://data.humdata.org/dataset/el-salvador-high-resolution-population-density-maps-demographic-estimates"],
-];
-
-const { cobertura, no_cuentan, total } = resumen;
+  ["Edificios, para ubicar mejor a la población", "OpenStreetMap, Google y Microsoft, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
+  ["Lugares deportivos por verificar", "Overture Maps, tema Places", "según su proveedor", "https://docs.overturemaps.org/attribution/"],
+  ["Imagen satelital de 2016", "EOxCloudless, de EOX, con datos Copernicus Sentinel modificados", "CC BY 4.0", "https://cloudless.eox.at/documentation/license"],
+] as const;
 
 export default function Metodo() {
   return (
@@ -25,41 +34,95 @@ export default function Metodo() {
         </p>
       </section>
       <section>
+        <h2>Población</h2>
+        <p>
+          Es la del Censo 2024 en cada uno de los 44 municipios. Como el censo no dice en qué punto vive la gente, dentro de cada municipio se reparte con una cuadrícula
+          y con los edificios que se ven en imágenes de satélite. Comparado con el censo en 63 distritos, el error típico de ese reparto es de 9 %. El total es 5,922,921 y no 6,029,976 porque el censo publica 107,055 personas en el grupo «No especificado», sin departamento.
+        </p>
+      </section>
+      <section>
         <h2>Distancia</h2>
         <p>
-          Se mide en línea recta desde cada celda habitada de unos 30 metros hasta el espacio más cercano, y se agrupa en celdas de 500 metros. El camino real
-          siempre es igual o más largo. El siguiente paso es medir por la red de calles.
+          En el mapa público y en las cifras por departamento se mide en línea recta, desde cada celda habitada hasta el espacio más cercano, y se agrupa en celdas de 500 metros.
+          El camino real siempre es igual o más largo: por calle, el promedio nacional pasa de 1.6 a 2.5 kilómetros.
         </p>
-        <p>Cuentan canchas, estadios y pistas. Los parques, campos recreativos y campos de golf se ven en el mapa, pero no entran en el cálculo.</p>
         <p>
-          Un estadio con su cancha dibujada adentro cuenta una vez: se usa la cancha y su contorno queda como referencia. Con esa regla salieron {no_cuentan.predio} predios, {no_cuentan.repetido} dibujos
-          repetidos y {no_cuentan.pieza} piezas sueltas, como un foso de salto. Quedan {entero(total.espacios)} espacios.
+          El análisis para instituciones ya mide por la red de calles y traza el camino. A pie supone 4.5 kilómetros por hora y que se puede entrar al espacio desde cualquier calle
+          pegada a él. En carro usa velocidades supuestas por tipo de vía, sin tráfico. No dice si el camino es seguro.
+        </p>
+        <p>
+          Los minutos en bus que muestra la vista institucional son un escenario que la persona ajusta, no una medición: los recorridos no están publicados en mapa y la frecuencia solo se conoce para rutas
+          urbanas del área metropolitana.
+        </p>
+        <p>
+          La demora por tráfico se calcula solo en el área metropolitana de San Salvador y solo donde llega el mapa oficial de calles lentas en hora pico. Ese mapa no indica su
+          fecha. En las demás calles se deja la velocidad sin tráfico, así que la demora real es probablemente mayor.
+        </p>
+        <p>
+          Las rutas, sus unidades y su frecuencia vienen de respuestas del Viceministerio de Transporte a solicitudes de información, de 2019 y 2026. Los buses por departamento salen
+          de sus padrones, que dicen dónde está inscrito el vehículo y no dónde trabaja. Con estos datos no se puede saber qué rutas se redujeron.
+        </p>
+      </section>
+      <section>
+        <h2>Qué se cuenta</h2>
+        <p>
+          Canchas, estadios y pistas, cada lugar una sola vez: {entero(total.espacios)} de los {entero(resumen.dibujados)} espacios dibujados. La misma regla vale para el mapa, las cifras y el análisis. No se cuentan:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>{fuera.uso} parques, áreas de juegos infantiles y campos de golf.</li>
+          <li>{fuera.acceso} espacios marcados como privados o solo para clientes.</li>
+          <li>{fuera.doble} predios que ya tienen sus canchas dibujadas adentro. Cuentan esas canchas, no el predio.</li>
+          <li>{fuera.pieza} partes sueltas de una pista, como los círculos de lanzamiento.</li>
+        </ul>
+        <p>
+          La ficha llama estadio a {total.estadios} espacios: los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén registrados como cancha. Si solo tienen la marca y miden menos de 1,000 metros cuadrados, no
+          se toman como estadio, porque suelen ser canchas mal etiquetadas. Ese límite es nuestro.
         </p>
       </section>
       <section>
         <h2>Nivel de cada espacio</h2>
-        <p>OpenStreetMap no dice de qué nivel es una cancha. Lo deducimos con reglas escritas, y la ficha de cada espacio muestra cuál se usó:</p>
+        <p>
+          La etiqueta «estadio» no dice si un lugar sirve a un barrio o a todo el país. Por eso cada espacio lleva un nivel, puesto con reglas escritas, y su ficha dice cuál se le aplicó.
+          Poner nivel no agrega ni quita nada del conteo.
+        </p>
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Nacional o departamental:</strong> está en una lista de sedes nacionales, de estadios que reciben o recibieron primera división, de los Juegos Centroamericanos y del Caribe de 2023 o de los programas de remodelación del INDES, con enlace a la fuente. Es una lista parcial: no encontramos el inventario oficial.</li>
-          <li><strong>Municipal:</strong> su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y su tamaño concuerda.</li>
-          <li><strong>Comunitario:</strong> las demás canchas. Es por descarte: nada en los datos indica un nivel mayor.</li>
-          <li><strong>Sin clasificar:</strong> las señales no alcanzan o se contradicen. Son {total.niveles.sin_clasificar}, la mayoría pistas sueltas y espacios marcados como estadio sin un nombre que lo confirme.</li>
+          <li><strong>Nacional o departamental:</strong> {sedes.nacionales} sedes de una lista hecha a mano, cada una con su fuente. {sedes.por.competencia} son o fueron sede de competencia nacional o internacional, {sedes.por.programa} están en un programa nacional de modernización y {sedes.por.indes} entran solo por estar en la lista del INDES de 2019.</li>
+          <li><strong>Municipal:</strong> su nombre dice estadio, polideportivo, complejo deportivo o municipal, y no dice que sea de una colonia, un cantón o una comunidad. Se agregan dos canchas sueltas del INDES.</li>
+          <li><strong>Comunitario:</strong> las demás canchas.</li>
+          <li><strong>Sin clasificar:</strong> {total.niveles.sin_clasificar} espacios. Son pistas, estadios sin nombre y lugares donde el nombre y el tamaño se contradicen. Con menos de 4,000 metros cuadrados no cabe una cancha de fútbol 11.</li>
         </ul>
-        <p>Que el nombre refleje la función es un supuesto. Una visita en campo pesa más que cualquiera de estas reglas.</p>
+        <p>
+          La distancia «municipal o mayor» incluye las sedes nacionales. Que el INDES administre un lugar no prueba que sirva a todo un departamento: es un supuesto, y pesa. Sin esas {sedes.por.indes} sedes,
+          el viaje promedio a una nacional pasa de {(variantes.nacional.regla_m / 1000).toFixed(1)} a {(variantes.nacional.m.media / 1000).toFixed(1)} kilómetros por calle.
+          El municipal cambia menos: si todos los estadios dudosos lo fueran, bajaría de {(variantes.municipal.regla_m / 1000).toFixed(1)} a {(variantes.municipal.m.media / 1000).toFixed(1)}.
+        </p>
+      </section>
+      <section>
+        <h2>Instalaciones del INDES</h2>
+        <p>
+          Vienen de una lista oficial de 2019 con {indes.lista} instalaciones y su dirección. Para ubicarlas buscamos el nombre y las calles en mapas abiertos: {indes.ubicadas} aparecieron, tres de ellas solo con ubicación probable.
+          No es un inventario completo de lo público, no dice el estado de cada una y pudo haber cambios desde entonces. Tampoco se suman a los {entero(total.espacios)} espacios: muchas ya están entre ellos.
+        </p>
       </section>
       <section>
         <h2>Presión sobre los espacios</h2>
         <p>
           La carta de la UNESCO sobre educación física, actividad física y deporte (2015) reconoce la práctica como un derecho fundamental para todos. Para ejercerlo
-          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros.
+          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros por calle.
         </p>
         <p>
           La población de cada celda se reparte entre los espacios que tiene cerca: más para los cercanos y para los que admiten más jugadores. Así se estima cuántas personas
           dependen de cada cancha. Luego se compara con los turnos que caben en una semana: jugadores a la vez, por horas de uso, entre una hora y media por sesión.
         </p>
         <p>
-          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Se dejaron fuera los espacios marcados como privados y los dibujados dos veces.
-          Horas y jugadores se reemplazarán por lo que se mida en campo.
+          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Los estadios y las canchas de barrio se miden con la misma regla.
+        </p>
+      </section>
+      <section>
+        <h2>Zonas donde rendiría más una cancha</h2>
+        <p>
+          El programa busca el punto que daría un espacio cerca a más personas que hoy no lo tienen, lo aparta y repite con las que quedan. Es dónde ir a mirar primero.
+          No sabe si hay terreno, de quién es ni cuánto cuesta.
         </p>
       </section>
       <section>
@@ -76,18 +139,18 @@ export default function Metodo() {
           pero también muy poca gente. El indicador no distingue una cancha de tierra de un estadio ni ve que el resto de la oferta queda lejos.
         </p>
         <p>
-          Por eso el modelo que sigue separa tres niveles: comunitario, municipal y nacional. A un caserío se le pregunta si tiene cancha propia y a qué distancia
+          Por eso separamos tres niveles: comunitario, municipal y nacional. A un caserío se le pregunta si tiene cancha propia y a qué distancia
           quedan las demás, no por qué no tiene un estadio nacional.
         </p>
       </section>
       <section>
         <h2>Límites</h2>
         <ul className="list-disc space-y-2 pl-5">
-          <li>OpenStreetMap lo dibujan personas voluntarias. De {cobertura.lugares} canchas y estadios que menciona otra fuente, el {cobertura.pct} % está dibujado (entre {cobertura.desde} % y {cobertura.hasta} % por el tamaño de la muestra). Un vacío en el mapa no prueba que falte una cancha.</li>
-          <li>Pueden faltar gimnasios techados: aquí se leen los terrenos deportivos dibujados, no los edificios. Entre las sedes nacionales falta, por ejemplo, el Palacio de los Deportes.</li>
-          <li>De {entero(total.en_centro_educativo.escuela + total.en_centro_educativo.universidad)} espacios dentro de escuelas y universidades no se sabe si abren al público. Se cuentan como abiertos.</li>
+          <li>OpenStreetMap lo dibujan personas voluntarias y no cubre todo por igual. De {mapeo.referencia} canchas y estadios que conoce otra fuente, el {Math.round(mapeo.coinciden["150"].pct)} % está dibujado. Un vacío en el mapa no prueba que falte una cancha.</li>
+          <li>El nivel sale sobre todo del nombre. No dice cuánta gente cabe, si tiene graderías ni en qué estado está.</li>
           <li>El polígono no dice si el espacio está abierto, en buen estado o si es gratuito.</li>
-          <li>Cuántas personas hay en cada departamento sale del censo de 2024. Dónde viven dentro de él es una estimación de la cuadrícula HRSL. Los departamentos suman 5,922,921 y el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo.</li>
+          <li>Dentro de cada municipio, dónde vive la gente es una estimación. El total del municipio sí es el del censo.</li>
+          <li>Las calles y veredas sin mapear alargan el camino calculado, sobre todo en lo rural.</li>
           <li>Los límites departamentales son provisionales. No se publican cifras por distrito porque las fuentes abiertas no coinciden entre sí.</li>
           <li>La distancia mide oportunidad de practicar. No mide cuánta gente practica.</li>
         </ul>
@@ -98,7 +161,7 @@ export default function Metodo() {
           {FUENTES.map(([que, quien, licencia, url]) => (
             <li key={que} className="p-4">
               <p className="font-semibold">{que}</p>
-              <p className="text-sm text-tenue">{quien}. Licencia {licencia}. <a className={ENLACE} href={url} rel="noopener noreferrer" target="_blank">Ver la fuente</a></p>
+              <p className="text-sm text-tenue">{quien}. {licencia ? `Licencia ${licencia}.` : "Los archivos no indican licencia."} <a className={ENLACE} href={url} rel="noopener noreferrer" target="_blank">Ver la fuente</a></p>
             </li>
           ))}
         </ul>

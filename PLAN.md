@@ -25,30 +25,33 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|
 | 22 dic ✅ | Base PostGIS, permisos, exportación, QGIS/QField, extracción de datos abiertos | pruebas locales en verde |
 | 22 dic ✅ | Web nueva en la raíz: mapa, comparación de lugares, medición, descargas, departamentos y método | probada en navegador a 390 px y escritorio |
-| 23 dic ✅ | Territorio genérico multi-país; población por distrito con los 8 homónimos corregidos y calibrada al censo; límites provisionales | 262 de 262 con población; cada límite marcado como provisional |
-| 24 dic ✅ | Capa de oferta: espacios clasificados por nivel, sin contar dos veces los dibujados uno dentro de otro; reclasificar los 43 «Estadio» marcados como cancha o pista; universidades; señal de cobertura | cada espacio con nivel o marcado «sin clasificar» |
-| 25 dic | Red vial y distancias reales a cada nivel, por lugar poblado | contraste red contra línea recta en una muestra |
+| 23 dic ✅ | Territorio genérico multi-país; límites provisionales. Población: Censo 2024 por distrito, usada como base | 262 de 262 coinciden con el tabulado oficial; cada límite marcado como provisional |
+| 23 dic ✅ | Adelantado: una sola regla de conteo en todo el sitio, sin doble dibujo ni piezas sueltas; estadios reclasificados; instalaciones del INDES de su lista de 2019 | mapa, cifras y análisis dan 2,076 espacios y 102 estadios |
+| 24 dic ✅ | Lo que falta de la oferta: nivel de cada espacio, escuelas y universidades | cada espacio con nivel o marcado «sin clasificar» |
+| 23 dic ✅ | Adelantado: red vial, distancias por calle, trazado de rutas, vista multicapa y zonas donde actuar | servidor y Python coinciden en 90 de 90 rutas; calle contra línea recta en todo el país |
+| 25 dic ✅ | Distancias por calle a los niveles municipal y nacional; esta rama y `main` unidas | servidor y Python coinciden en 180 de 180 trayectos; se dice cuánto dependen de la clasificación |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
-| 26 dic | Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
+| 26 dic | Antes de empezar, quitar 12 espacios que se cuentan dos veces (bitácora del 25). Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
 | 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |
 | 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
 | 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
-| 1 ene | Integración y prueba completa; segundo país de demostración | mismo comando, otro país |
+| 1 ene | Integración y prueba completa; segundo país de demostración. Pasar a `analisis/paises/sv.json` lo que en `comun.py` solo sirve para El Salvador (`OTRA_ESCRITURA`, `SOLO_EN` y `AMSS`) | mismo comando, otro país |
 | 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
 
 Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta la verificación.
 
 ## Reglas de trabajo
-- Rama `claude/beautiful-lamport-2sd8ka`. No fusionar a `main` ni abrir PR sin que se pida.
+- Rama del trabajo diario: `claude/beautiful-lamport-2sd8ka`. Al empezar, traer también `main`: puede haber avanzado desde otra sesión. No fusionar a `main` ni abrir PR sin que se pida.
 - **No tocar producción** sin autorización para esa acción: ni Supabase, ni Vercel, ni crear cuentas o gastos. Todo se prueba en local.
 - El repositorio es **público**: aquí no van precios, estrategia comercial, datos personales ni claves.
 - Nada inventado: los supuestos se rotulan como supuestos y los datos de prueba llevan «FICTICIO» o «PRUEBA».
 - Los datos descargados no se versionan; se regeneran con `analisis/obtener_datos.py`. La excepción es `public/datos/`, que la página necesita y que
   se genera con `analisis/publicar_capas.py`. Ahí solo va lo derivado de datos abiertos, nunca el inventario propio.
-  Lo mismo vale para `datos/analisis/`, que genera `analisis/presion.py` y solo entrega el servidor a quien tiene sesión.
+  Lo mismo vale para `datos/analisis/`, que genera `analisis/todo.py` y solo entrega el servidor a quien tiene sesión.
+- Las bases del censo traen un registro por persona: no se copian al repositorio. En `datos/censo/` solo hay conteos por distrito.
 
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
@@ -63,12 +66,17 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 ## Datos y licencias
 | Fuente | Uso | Condición |
 |---|---|---|
-| Overture `base` y `divisions` (derivan de OpenStreetMap) | canchas, límites, lugares | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
-| Overture `places` | señal de cobertura y canchas por verificar | cada registro trae su origen y su licencia. Los 140 usados son de Meta, CDLA-Permissive-2.0: se indica la fuente y la licencia |
+| Overture `base`, `divisions` y `transportation` (derivan de OpenStreetMap) | canchas, límites, lugares, calles y paradas de bus | ODbL: atribuir y compartir igual una base derivada que se publique. **No se mezcla** con el inventario propio |
+| Overture `places` | universidades, gimnasios y lugares deportivos por verificar | según su documentación no contiene OSM |
+| Overture `buildings` (OpenStreetMap, Google y Microsoft) | cuántos edificios hay en cada celda, para ubicar mejor a la población | ODbL: atribuir. Solo se guarda el conteo, en local |
+| EOxCloudless 2016 (Sentinel-2), de EOX | imagen satelital de fondo | CC BY 4.0: atribuir. La de 2017 no cubre Centroamérica y las siguientes no permiten uso comercial |
 | HRSL (Meta/CIESIN) | población en cuadrícula | CC BY según HDX: atribuir |
-| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | población 2024 por distrito, sexo y edad | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados; `analisis/territorio.py` los corrige |
+| Censo 2024 (BCR) | población por distrito, hogares con vehículo, lugar de trabajo | bases públicas; los archivos no indican licencia: se atribuye y conviene confirmarla con el BCR |
+| HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
+| VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades, unidades por ruta después de 2019 y rutas fuera del área metropolitana |
+| OPAMSS, geoportal | calles a 20 km/h en hora pico y ejes con rutas de bus, solo área metropolitana | no indica licencia ni fecha: los trazos **no se copian**; la página los muestra desde su servidor. Conviene pedir permiso escrito |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
-| Google Maps | ninguno | sus términos restringen guardar y reutilizar su contenido |
+| Google Maps | solo un enlace para mirar un lugar, sin clave | sus términos restringen guardar y reutilizar su contenido, y no permiten calcar sus imágenes. Para añadir canchas se usa el editor de OpenStreetMap |
 
 ## Decisiones pendientes del responsable
 Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el responsable; las sesiones no los tocan.
@@ -77,16 +85,17 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
-5. ✅ 23 dic: acceso a `/analisis`, `/revision` y `/solicitudes` activo con la variable `ADMIN_ADMIN` de Vercel. Cada cambio de contraseña pide volver a desplegar.
+5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
    Al cargarlos con `oficial = true` reemplazan a los provisionales y pasan a impedir que se valide una ficha en el distrito equivocado.
-7. **Conseguir la tabla del censo 2024 por distrito** (BCR/ONEC). Hoy esa población es estimada y falla en los distritos pequeños. Sirve el Excel o PDF oficial, o permitir en la red de
-   las sesiones `es.wikipedia.org` y `diario.elmundo.sv`, donde el buscador indica que aparece. Con el informe oficial se confirmaría también la diferencia de 107,055 personas.
-
-8. **Revisar la lista de sedes de nivel 3** en `analisis/paises/sv_sedes.csv` y conseguir el inventario de escenarios del INDES. Hoy sale de notas de prensa y es parcial.
-   Para seguir buscando harían falta en la red de las sesiones `web.indes.gob.sv`, `sgas.indes.gob.sv` y `www.bcie.org`.
-9. Juicio por confirmar: Chapeltique y los estadios de cabecera departamental quedaron en nivel 3 por estar en Prodeporte II o recibir primera división. Si para usted el nivel 3 es solo
-   alto rendimiento nacional, se cambian en esa misma lista.
+7. **Pedir al VMT**, por acceso a la información pública: unidades por ruta hoy, con el mismo formato que entregó en 2019 (respuesta 207-2019), para saber qué rutas bajaron; y
+   datos del GPS que está instalando en las unidades, cuando existan; y **la lista de rutas del resto del país**, que no está entre los 578 documentos revisados en transparencia.gob.sv. El PDF de
+   [tarifas](https://www.vmt.gob.sv/2022/03/tarifas-del-transporte-colectivo/) podría traerla: la página del VMT bloquea descargas automáticas, hay que bajarlo a mano. En 2019 respondió que no tiene recorridos ni paradas en mapa.
+8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
+9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
+10. **¿Qué es una sede nacional o departamental?** Hoy son 45: 19 de competencia nacional, 7 que solo están en Prodeporte II y 19 que solo están en la lista del INDES. Con las 45, la distancia promedio es 12.3 km; sin las que
+    solo están en la lista del INDES, 15.9. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
+11. **Publicar esta rama**, ya unida con `main`: agrega el nivel de cada espacio y las distancias municipal y nacional. No toca Supabase.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -125,21 +134,66 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 - **23 dic (solicitudes), con autorización del responsable.** `/solicitar` recibe solicitudes de instituciones y `/solicitudes` las muestra al equipo. Aplicada en Supabase la
   migración `0006_solicitudes_acceso`, sola. Guarda nombre y correo: exige aceptar el aviso, no se lee sin sesión y se puede borrar. Aprobar todavía no crea cuenta ni avisa por
   correo; el responsable escribe a la persona. Las pantallas de aportes y solicitudes comparten `lib/bandeja.ts` y `components/Bandeja.tsx`.
-- **23 dic (acceso), con autorización del responsable.** Publicado `607ad58`: la página lee la contraseña de `ADMIN_ADMIN`. Comprobado en vivo que rechaza una equivocada;
-  la entrada con la correcta la prueba el responsable, que es quien la conoce.
-- **23 dic (territorio).** Entregable del día cerrado, solo en la rama; en producción no se tocó nada.
-  El esquema `0001` a `0004` ya no está atado a El Salvador: `paises`, `territorios` y `limites` reemplazan a departamentos, municipios y distritos. Se probó con un país FICTICIO de dos niveles.
-  Una suscripción puede cubrir un país, un departamento, un municipio o un distrito, y siempre se escribe qué cubre: antes, dejarlo vacío daba todo el país.
-  Corregido: los indicadores mostraban ceros en los territorios que la suscripción no cubre, y parecía que no tenían canchas. Ahora no aparecen.
-  Población en 262 de 262 distritos, marcada «estimada»; los 14 departamentos son dato del censo. Límites en 261 de 262, todos provisionales: Sonzacate no está en la fuente.
-  El mapa público también quedó ajustado al censo: pasó de 6,502,585 a 5,922,921 habitantes. Los porcentajes por departamento no cambian; el nacional pasa de 27.7 % a 27.8 %.
-  Verificado: pruebas de la base en verde y 9 reglas aflojadas a propósito, 9 detectadas; ida y vuelta con QGIS; proyecto de escritorio; `presion.py` da los mismos resultados;
-  página en navegador a 390 px y escritorio.
-- **24 dic (oferta y cobertura).** Entregable del día cerrado, solo en la rama; en producción no se tocó nada.
-  `analisis/oferta.py` marca qué cuenta y de qué nivel es cada espacio, con la regla usada a la vista: 33 nacionales o departamentales, 74 municipales, 1,956 comunitarios y 52 sin clasificar.
-  Los espacios contados pasan de 2,173 a 2,115 y los metros cuadrados bajan 9.3 %. Los porcentajes de población sin espacio a 1, 2 y 3 km no cambian.
-  La distancia mediana a un estadio, 8.0 km, estaba inflada por estadios mal etiquetados: a una sede municipal o mayor son 4.9 km.
-  Cobertura: el 65 % de 140 canchas que menciona otra fuente está dibujado. La página decía que lo rural suele estar menos mapeado; esta muestra no lo confirma y se corrigió el texto.
-  La página tiene filtro por nivel, ficha con el motivo y la fuente, canchas por verificar y las cifras de nivel y cobertura. Las descargas incluyen nivel, sede y entorno.
-  Se corrigió antes de publicar: el Estadio Simeón Magaña figuraba como sede actual de primera división y la fuente dice que ya no.
-  Verificado: casos a mano de la clasificación, pruebas de la base, ida y vuelta con QGIS, tipos, lint, construcción, dependencias y navegador a 390 px y escritorio.
+- **23 dic (censo, calles y mapas).** El responsable entregó las bases del Censo 2024. Resumidas a conteos por distrito, coinciden 262 de 262 con el tabulado oficial, y
+  ahora son la base de toda la población de la página, ajustada por municipio. **Resuelta la diferencia de 107,055 personas**: es el grupo «No especificado», sin departamento.
+  Corregido un error de sesiones anteriores: la tabla de HDX que se anotó como «población 2024» es una proyección desde el censo de 2007.
+  Red de calles completa y distancias reales: a 2 km por calle el 39.3 % no tiene ningún espacio mapeado, contra 27.9 % en línea recta. El orden entre departamentos casi no cambia.
+  Error propio hallado y corregido en la misma sesión: cada cancha tenía una sola entrada, lo que obligaba a rodeos falsos; ahora se entra desde cualquier calle pegada a ella.
+  Vista institucional rehecha con tres pestañas (presión, traslado y dónde actuar), capas que se combinan, rutas trazadas desde cualquier punto y descargas en CSV.
+  Mapas nuevos: hexágonos que cambian con el acercamiento, de tamaño según cuánta gente vive ahí, y países vecinos apagados.
+  **Buses y tráfico siguen sin dato**: el responsable tampoco lo encontró en el sitio del VMT. OpenStreetMap tiene 6 recorridos, muy pocos para analizar.
+  `analisis/todo.py` repite todos los cálculos. No se tocó Supabase ni `main`.
+- **23 dic (tráfico y buses).** Corrige lo anterior: sí hay dato oficial, aunque parcial. No estaba en el sitio del VMT sino en transparencia.gob.sv y en el geoportal de la OPAMSS.
+  Nuevo en `/analisis`: demora en hora pico, ejes con rutas de bus y calles lentas del área metropolitana, viajes al trabajo con y sin tráfico, buscador de 235 rutas
+  con unidades de 2019 y frecuencia de 2026, y buses inscritos y con permiso por departamento. Un viaje al trabajo en carro entre distritos metropolitanos pasa de 11.1 a 19.5 minutos en promedio, donde el mapa oficial llega.
+  Error propio hallado y corregido: la primera versión mostraba demora casi cero en Nejapa y Apopa, porque el mapa oficial no los cubre. Ahora dicen «Sin dato».
+  Las rutas salieron de los anexos que el VMT enlaza con direcciones que ya no abren; siguen en el portal, en la categoría «Anexos de resolución de solicitudes».
+  No se tocó Supabase ni `main`.
+- **23 dic (publicación del censo, traslado y buses), con autorización del responsable.** `main` avanzó de `607ad58` a `7c55f0e`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin
+  sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `607ad58`, o revertir en `main`.
+- **23 dic (análisis geográfico y satélite).** A pedido del responsable, revisión del análisis territorial. En la rama; no se tocó Supabase ni `main`.
+  **Error hallado y corregido:** la cuadrícula de población ponía a unas 23,800 personas donde casi no hay casas, en Chalatenango Sur, y eso producía una zona recomendada que no era real. Ahora se combina
+  con el conteo de edificios y se examina contra el censo en 63 distritos (`contraste_poblacion.py`): el error mediano baja de 14.7 % a 9.2 %. La cifra nacional cambia poco: a 2 km por calle, de 39.3 % a 38.8 %.
+  De las 15 zonas propuestas cambian 4. Las cifras públicas por departamento se mueven 2 puntos o menos.
+  Nuevo: qué tan firme es la falta (`patrones.py`), en cuántas de 9 formas de calcular sale cada zona, hasta dónde se llega a pie desde un punto, 57 lugares por verificar y capa satelital sin clave.
+  Conclusión que se corrigió a tiempo: parecía que las canchas estaban peor repartidas que al azar en todo el país; depende de cómo se cuenten las que están juntas, así que no se afirma. Por municipio sí hay diferencias.
+  Probado y descartado: edificios dibujados a mano como señal de mapa completo, bloques de 5 km, índice con pesos y la imagen de Esri (sus términos no dejan claro el uso comercial sin suscripción).
+  `todo.py` repetido completo: archivos idénticos.
+- **23 dic (publicación del análisis geográfico y el satélite), con autorización del responsable.** `main` avanzó de `7c55f0e` a `4f3a5ff`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; los
+  datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `7c55f0e`, o revertir en `main`.
+- **23 dic (viajes de todo el país y revisión del sitio).** El responsable notó que los viajes solo salían del área metropolitana. Era cierto y era un defecto de presentación: se mostraban los trayectos con más gente,
+  y con Chalatenango o Morazán la lista salía vacía. Ahora `viajes.py` entrega los 3,994 trayectos y la página muestra el destino principal de cada distrito, los de más gente o los de un distrito elegido.
+  Sonzacate y Tamanique, que quedaban sin ubicar o sin ruta, ya entran. El tráfico metropolitano se movió apenas (10.8 a 10.5 min) porque Cuscatancingo quedó mejor ubicado.
+  De paso: la portada muestra el mapa antes que la población y resiste una falla de red; los títulos no brincan; «Cifras» dice que mide en línea recta y qué tan completo está el mapa; leyenda y tabla
+  corregidas para lectores de pantalla y teclado; las tablas que se descargan llevan la atribución. **Sin dato**: rutas de bus y tráfico fuera del área metropolitana. En la rama; no se tocó Supabase ni `main`.
+- **23 dic (publicación de los viajes de todo el país), con autorización del responsable.** `main` avanzó de `4f3a5ff` a `639a578`, sin reescribir historia. No se tocó Supabase.
+  La autorización fue para esta versión. Comprobado en vivo a 390 px y en escritorio: páginas públicas en 200, sin errores ni desborde; análisis, revisión y solicitudes cerrados sin sesión; los
+  viajes responden 401 sin sesión; los datos públicos son iguales a los del repositorio. **Sin comprobar en vivo**: `/analisis` con la sesión abierta, porque exige la contraseña del responsable; en local sí se probó.
+  Para volver atrás: en Vercel, promover el despliegue de producción de `4f3a5ff`, o revertir en `main`.
+- **23 dic (una sola regla de conteo, instalaciones del INDES y enlaces para compartir).** A pedido del responsable, otra revisión del sitio. En la rama; no se tocó Supabase ni `main`.
+  **Error propio hallado y corregido:** el sitio daba totales distintos según la página (2,264, 2,173 o 2,094 espacios; 70 u 111 estadios). Los 111 traían cinco repetidos y cuatro canchas pequeñas con la etiqueta equivocada, y 18
+  piezas de pistas de atletismo contaban como canchas. Ahora todo sale de `comun.marcar`: 2,076 espacios y 102 estadios. Las conclusiones no cambian: 38.8 % de la gente a más de 2 km por calle y las mismas zonas propuestas.
+  Cambia en el borde un municipio: Chalatenango Sur pasa a tener menos falta de la esperable.
+  Nuevo: 37 instalaciones de la lista del INDES de 2019 (35 ubicadas, 3 como probables; `datos/indes/`), con mapa, minutos en carro y rutas. En promedio, 22 minutos en carro sin tráfico; en Morazán, 57, porque la lista no trae ninguna ahí.
+  Nuevo: enlace que abre los mismos lugares, imagen al compartir la dirección, página de error en español, `robots.txt` y `sitemap.xml`, y enlace a Google Earth para verificar a ojo.
+  Google Earth queda igual que Google Maps: solo enlaces para mirar, no se copia nada. **Sin comprobar:** que ese enlace abra bien en Google Earth, porque desde el entorno de trabajo no se llega a ese sitio.
+- **23 dic (territorio, en la rama diaria).** El esquema `0001` a `0004`, que sigue sin aplicarse en producción, ya no está atado a El Salvador: `paises`, `territorios` y `limites` reemplazan a departamentos,
+  municipios y distritos. Se probó con un país FICTICIO de dos niveles. Una suscripción puede cubrir un país o un territorio de cualquier nivel, y siempre se escribe cuál: antes, dejarlo vacío daba todo el país.
+  Límites en 261 de 262 distritos, todos provisionales: Sonzacate no está en la fuente. Se aflojaron 9 reglas a propósito y las pruebas detectaron las 9.
+- **24 dic (nivel de cada espacio, en la rama diaria).** Cada espacio lleva nivel y motivo, o «sin clasificar». Sedes con su fuente en `analisis/paises/sv_sedes.csv`. Los conteos de ese día se hicieron con otra regla y quedaron
+  reemplazados por los del 25.
+- **25 dic (dos ramas en una, y distancias por nivel).** `main` había avanzado desde otra sesión mientras esta rama seguía aparte. Se unieron **dentro de la rama**; `main`, Supabase y Vercel en producción no se tocaron.
+  Donde chocaban mandó `main`: conteo, población, red de calles, INDES y qué tan completo está el mapa. De esta rama entraron el nivel de cada espacio, los centros educativos y el territorio genérico. Se retiró lo que quedaba duplicado.
+  Antes de cambiar nada, `todo.py` reprodujo los archivos de `main` sin una sola diferencia. Después, el conteo (2,076 y 102), la presión, los patrones, las distancias a pie y las zonas propuestas siguen iguales.
+  **Corregido:** la población por distrito del 23 era una estimación nuestra y fallaba 8.3 % de mediana contra el censo. Ahora es la del censo en los 262.
+  Nuevo: distancia por calle hasta una sede municipal o mayor (8.3 km y 15 minutos en promedio) y hasta una nacional o departamental (12.3 km y 20 minutos), en el mapa, las cifras, las rutas y las descargas. Reemplazan a «estadio».
+  La más larga es Chalatenango: 35 y 40 minutos. La nacional depende del criterio: decisión 10. La entrada a las instalaciones del INDES ahora es por la orilla del predio: su promedio pasa de 22.0 a 21.3 minutos.
+  Errores propios corregidos antes de subir: siete sedes decían «competencia nacional» y su fuente solo dice que están en un programa de obras; dos canchas sueltas del INDES quedaban sin nivel, y a Garita Palmera le salía
+  la sede municipal a unos 30 km en vez de 7.4. En este documento y el método, una cifra de buses estaba desfasada: son 335 de 620 espacios.
+  **Hallazgo sin corregir:** 12 espacios se cuentan de más en 11 sitios: 2 canchas repetidas y 9 pistas dibujadas como anillo y como relleno. Es el 0.6 % del total. No se tocó hoy porque mueve cifras ya publicadas; va primero el 26.
+  Verificado: 60 puntos al azar por tres destinos, servidor contra Python, diferencia máxima de 0.07 minutos; pruebas de la base; ida y vuelta con QGIS; tipos, lint, construcción, dependencias sin avisos y navegador a 390 px y en
+  escritorio, incluida la vista institucional en local.

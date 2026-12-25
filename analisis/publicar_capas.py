@@ -7,10 +7,11 @@ Escribe en public/datos/<pais>/:
   departamentos.geojson  límites simplificados, solo para orientar
   lugares.json           lugares poblados con su distancia a cada tipo de espacio
   celdas.json            población en cuadrícula con las mismas distancias
-  por_verificar.json     canchas que menciona otra fuente y no están dibujadas cerca, y sedes conocidas sin dibujo
-  resumen.json           totales, cobertura y procedencia
+  indes.json             instalaciones de la lista oficial del INDES (datos/indes/)
+  sedes.json             lista de sedes con la fuente de cada una (nivel.py)
+  resumen.json           totales y procedencia
 
-Distancias en línea recta. La población se ajusta al censo por territorio de nivel 1. Los límites y los espacios
+Distancias en línea recta. La población es la del censo 2024 por municipio, repartida con la cuadrícula HRSL. Los límites y los espacios
 derivan de OpenStreetMap: estas capas se publican bajo ODbL, con atribución, y no se mezclan
 con el inventario propio.
 """
@@ -25,8 +26,8 @@ import pandas as pd
 from pyproj import Geod
 from scipy.spatial import cKDTree
 
-from comun import cargar_pais, limites_nivel_1, poblacion_ajustada
-from oferta import casos_a_mano, clasificar, cobertura, leer_campus, leer_sedes
+from comun import cuantil, instalaciones, leer_censo, marcar, poblacion, sedes_por_nivel
+from nivel import casos_a_mano, clasificar, leer_campus, leer_sedes
 
 GEOD = Geod(ellps="WGS84")
 CELDA_M = 500
@@ -49,16 +50,12 @@ def escribir(ruta, dato):
     print(f"{ruta.name}: {ruta.stat().st_size / 1024:,.0f} KB")
 
 
-def cuantil(valores, pesos, q):
-    orden = np.argsort(valores)
-    acum = np.cumsum(pesos[orden]) / pesos.sum()
-    return float(valores[orden][np.searchsorted(acum, q)])
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
+    ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
+    ap.add_argument("--indes", type=Path, default=Path("datos/indes/instalaciones.csv"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     casos_a_mano()
@@ -68,19 +65,25 @@ def main():
 
     limites = gpd.read_file(gpkg, layer="limites")
     utm = limites.estimate_utm_crs()
-    catalogo = cargar_pais(pais)
-    deptos = limites_nivel_1(a.datos, catalogo)
+    deptos = limites[limites["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
+    deptos["nombre"] = deptos["nombre"].str.replace("Departamento de ", "", regex=False)
     territorio = limites[limites["subtype"] == "country"].union_all()
 
-    esp = clasificar(gpd.read_file(gpkg, layer="deportivos").reset_index(drop=True), pais, leer_campus(gpkg))
+    esp = gpd.read_file(gpkg, layer="deportivos").reset_index(drop=True)
     etiquetas = esp["etiquetas"].map(json.loads)
     centro = gpd.GeoDataFrame(geometry=esp.representative_point(), crs=4326)
     union = gpd.sjoin(centro, deptos, predicate="within")
     esp["departamento"] = union[~union.index.duplicated()]["nombre"]
-    esp["area_m2"] = [round(abs(GEOD.geometry_area_perimeter(g)[0])) if v else None for g, v in zip(esp.geometry, esp["area_vale"])]
+    esp["area_m2"] = [round(abs(GEOD.geometry_area_perimeter(g)[0])) if g.geom_type.endswith("Polygon") else None for g in esp.geometry]
     esp["deportes"] = [deportes(e.get("sport")) for e in etiquetas]
     for campo, clave in (("superficie", "surface"), ("iluminacion", "lit"), ("acceso", "access")):
         esp[campo] = etiquetas.map(lambda e, k=clave: e.get(k))
+    esp = esp.rename(columns={"class": "clase"})
+    esp[["fuera", "estadio", "nombre"]] = marcar(esp.to_crs(utm))
+    contados = esp["fuera"].isna()
+    niveles, sedes = clasificar(esp.to_crs(utm), leer_sedes(pais, a.indes, utm), leer_campus(gpkg))
+    esp[list(niveles)] = niveles
+    nacional = sedes[sedes["nivel"] == 3]
 
     def coords(g):
         return json.loads(gpd.GeoSeries([g.simplify(0.000005)]).to_json(drop_id=True))["features"][0]["geometry"]
@@ -93,13 +96,10 @@ def main():
         geo = coords(f.geometry)
         geo["coordinates"] = redondear(geo["coordinates"])
         p = centro.geometry[i]
-        props = {"id": f["id"], "nombre": f["nombre"], "clase": f["class"], "deportes": f["deportes"], "area_m2": f["area_m2"],
+        props = {"id": f["id"], "nombre": f["nombre"], "clase": f["clase"], "estadio": bool(f["estadio"]), "fuera": f["fuera"], "nivel": f["nivel"], "nivel_por": f["nivel_por"], "sede": f["sede"], "fuente": f["fuente"], "entorno": f["entorno"], "deportes": f["deportes"], "area_m2": f["area_m2"],
                  "superficie": f["superficie"], "iluminacion": f["iluminacion"], "acceso": f["acceso"],
-                 "departamento": f["departamento"], "lat": round(p.y, 6), "lng": round(p.x, 6),
-                 "cuenta": bool(f["cuenta"]), "nivel": f["nivel"], "nivel_por": f["nivel_por"]}
-        # Estos van solo si existen, para no engordar el archivo
-        extra = {k: f[k] for k in ("no_cuenta_por", "sede", "fuente", "entorno")}
-        props = {k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in props.items()} | {k: v for k, v in extra.items() if isinstance(v, str)}
+                 "departamento": f["departamento"], "lat": round(p.y, 6), "lng": round(p.x, 6)}
+        props = {k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in props.items()}
         entidades.append({"type": "Feature", "geometry": geo, "properties": props})
     escribir(destino / "espacios.geojson", {"type": "FeatureCollection", "licencia": "ODbL 1.0 · © colaboradores de OpenStreetMap, Overture Maps Foundation",
                                             "features": entidades})
@@ -112,17 +112,33 @@ def main():
         f["geometry"]["coordinates"] = [redondear(x) for x in f["geometry"]["coordinates"]]
     escribir(destino / "departamentos.geojson", geo)
 
+    en = gpd.sjoin(sedes[["geometry"]].to_crs(4326), deptos, predicate="within")["nombre"].reindex(sedes.index)
+    p = sedes.to_crs(4326).geometry
+    escribir(destino / "sedes.json", [{"id": r.indes or f"N-{k + 1}", "nombre": r.nombre, "nivel": int(r.nivel), "indes": r.indes, "por": r.por, "motivo": r.motivo, "fuente": r.fuente, "dibujada": r.dibujada,
+                                       "departamento": en[r.Index] if isinstance(en[r.Index], str) else None, "lat": round(q.y, 6), "lng": round(q.x, 6)} for k, (r, q) in enumerate(zip(sedes.itertuples(), p))])
+
     # Distancia de cada celda habitada (~30 m) al espacio más cercano de cada tipo
     xy = np.c_[centro.to_crs(utm).geometry.x, centro.to_crs(utm).geometry.y]
-    usable = esp["cuenta"].to_numpy()
-    con = lambda d: usable & esp["deportes"].map(lambda x: d in x).to_numpy()
-    grupos = {"espacio": usable, "futbol": con("futbol"), "baloncesto": con("baloncesto"), "municipal": usable & (pd.to_numeric(esp["nivel"]) >= 2).to_numpy()}
+    con = lambda d: (contados & esp["deportes"].map(lambda x: d in x)).to_numpy()
+    grupos = {"espacio": contados.to_numpy(), "futbol": con("futbol"), "baloncesto": con("baloncesto")}
     arboles = {k: cKDTree(xy[m]) for k, m in grupos.items()}
+    mayores = sedes_por_nivel(a.salida, pais, utm)
+    pm = gpd.GeoSeries(mayores["punto"], crs=utm)
+    for k, n in (("municipal", 2), ("nacional", 3)):
+        arboles[k] = cKDTree(np.c_[pm.x, pm.y][mayores["nivel"] >= n])
+    sede = instalaciones(a.indes, utm)
+    arboles["indes"] = cKDTree(np.c_[sede.geometry.x, sede.geometry.y])
+    lista = pd.read_csv(a.indes).astype(object)
+    lista = lista.where(lista.notna(), None)
+    lista["tiene"] = lista["tiene"].str.split("; ")
+    escribir(destino / "indes.json", lista.to_dict("records"))
 
-    pts, factor = poblacion_ajustada(a.datos, catalogo, ("general", "youth_15_24"))
-    pts = pts.rename(columns={"general": "hab", "youth_15_24": "jov", "nombre": "depto"})
-    m = pts.to_crs(utm)
-    pts["x"], pts["y"] = m.geometry.x, m.geometry.y
+    # Población del censo 2024 repartida en celdas de 100 m; los jóvenes se ajustan con su propio total
+    censo = leer_censo(a.censo / f"{pais}_distritos.csv")
+    pts, _ = poblacion(a.datos, pais, deptos, utm, censo)
+    jov, _ = poblacion(a.datos, pais, deptos, utm, censo, "youth_15_24", "edad_15_24")
+    llave = ["cx", "cy", "muni", "dep"]
+    pts = pts.merge(jov[[*llave, "hab"]].rename(columns={"hab": "jov"}), on=llave, how="left").fillna({"jov": 0}).rename(columns={"dep": "depto"})
     for k, arbol in arboles.items():
         pts[k] = arbol.query(np.c_[pts["x"], pts["y"]])[0]
 
@@ -149,31 +165,20 @@ def main():
              for n, d, k, p, q in zip(lug["nombre"], lug["depto"], lug["class"], lug.geometry, dist)]
     escribir(destino / "lugares.json", {"columnas": ["nombre", "departamento", "clase", "lat", "lng", *arboles], "filas": sorted(filas, key=lambda f: (f[0], f[1] or ""))})
 
-    lugares = gpd.read_file(gpkg, layer="lugares_interes")
-    cobertura_, faltan = cobertura(esp, lugares, (np.c_[pts["x"], pts["y"]], pts["hab"].to_numpy()))
-    sedes = leer_sedes(pais)
-    sedes = sedes[sedes["dibujada"] == "no"]
-    escribir(destino / "por_verificar.json", {
-        "licencia": "Lugares: Meta, vía Overture Maps Foundation. CDLA-Permissive-2.0, https://cdla.dev/permissive-2-0/",
-        "lugares": [{"nombre": n, "lat": round(g.y, 5), "lng": round(g.x, 5), "espacio_mas_cercano_m": int(round(d, -1))}
-                    for n, g, d in sorted(zip(faltan["nombre"], faltan.geometry, faltan["distancia_m"]), key=lambda x: x[0])],
-        "sedes_sin_dibujo": [{k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in s.items()}
-                             for s in sedes[["nombre", "lat", "lng", "motivo", "fuente"]].to_dict("records")]})
-
     def medir(p, e):
         h, d = p["hab"].to_numpy(), p["espacio"].to_numpy()
-        u = e[e["cuenta"]]
-        return {"habitantes": int(h.sum()), "jovenes_15_24": int(p["jov"].sum()), "espacios": len(u), "area_m2": int(u["area_m2"].fillna(0).sum()),
+        u = e[e["fuera"].isna()]
+        return {"habitantes": int(round(h.sum())), "jovenes_15_24": int(round(p["jov"].sum())), "espacios": len(u), "estadios": int(u["estadio"].sum()), "niveles": {n: int((u["nivel"] == k).sum()) for k, n in ((1, "comunitario"), (2, "municipal"), (3, "nacional"))} | {"sin_clasificar": int(u["nivel"].isna().sum())},
+                "en_centro_educativo": {k: int((u["entorno"] == k).sum()) for k in ("escuela", "universidad")}, "area_m2": int(u["area_m2"].fillna(0).sum()),
                 "distancia_mediana_m": int(cuantil(d, h, .5)), "distancia_p90_m": int(cuantil(d, h, .9)),
-                "mediana_a_municipal_m": int(cuantil(p["municipal"].to_numpy(), h, .5)), "p90_a_municipal_m": int(cuantil(p["municipal"].to_numpy(), h, .9)),
                 "pct_mas_2km": round(100 * float(h[d > 2000].sum() / h.sum()), 1),
-                "niveles": {k: int(v) for k, v in u["nivel"].map(lambda x: "sin_clasificar" if pd.isna(x) else str(int(x))).value_counts().sort_index().items()},
-                "en_centro_educativo": {k: int(v) for k, v in u["entorno"].value_counts().sort_index().items()},
+                **{f"mediana_a_{k}_m": int(cuantil(p[k].to_numpy(), h, .5)) for k in ("municipal", "nacional")},
                 "por_deporte": {k: int(v) for k, v in u.explode("deportes")["deportes"].fillna("sin_dato").value_counts().items()}}
 
-    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "ajuste_censo": {d: round(v, 3) for d, v in sorted(factor.items())}, "total": medir(pts, esp),
-               "clases": {k: int(v) for k, v in esp["class"].value_counts().items()},
-               "no_cuentan": {k: int(v) for k, v in esp["no_cuenta_por"].value_counts().items()}, "cobertura": cobertura_, "sin_departamento": int(esp["departamento"].isna().sum()),
+    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "total": medir(pts, esp),
+               "dibujados": len(esp), "no_se_cuentan": {k: int(v) for k, v in esp["fuera"].value_counts().items()}, "sin_departamento": int(esp["departamento"].isna().sum()),
+               "sedes": {"municipales": int((mayores["nivel"] == 2).sum()), "nacionales": len(nacional), "por": {k: int(v) for k, v in nacional["por"].value_counts().items()}, "sin_dibujar": int((~nacional["dibujada"]).sum())},
+               "indes": {"lista": len(lista), "ubicadas": len(sede), "por_departamento": {d: int((lista["departamento"] == d).sum()) for d in sorted(deptos["nombre"])}},
                "departamentos": {d: medir(pts[pts["depto"] == d], esp[esp["departamento"] == d]) for d in sorted(deptos["nombre"])}}
     escribir(destino / "resumen.json", resumen)
     print(json.dumps(resumen["total"], ensure_ascii=False))

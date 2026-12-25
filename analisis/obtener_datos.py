@@ -3,10 +3,11 @@
   python obtener_datos.py --pais SV --salida datos/
 
 Fuentes (ambas públicas, sin cuenta):
-  Overture Maps  límites, lugares poblados, espacios deportivos, centros educativos y lugares de interés.
+  Overture Maps  límites, lugares poblados, espacios deportivos, centros educativos, red vial y paradas.
                  Lo tomado de OpenStreetMap conserva licencia ODbL: exige atribución y, si se
                  publica una base derivada, compartirla igual. Por eso NO se mezcla con el
                  inventario propio: vive en sus propios archivos.
+  Overture Maps  también, cuántos edificios hay en cada celda de 100 m (OpenStreetMap, Google y Microsoft). Solo el conteo.
   HRSL           población en cuadrícula de ~30 m (Meta y CIESIN), total y por grupo.
 
 Los datos no se versionan en git; se regeneran con este script.
@@ -18,6 +19,8 @@ import subprocess
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
+import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.fs as fs
@@ -50,6 +53,22 @@ def leer(sistema, tema, caja, columnas, filtro=None):
         columns=["id", "geometry", *columnas], filter=dentro if filtro is None else dentro & filtro)
     d = tabla.to_pandas()
     return gpd.GeoDataFrame(d.drop(columns="geometry"), geometry=shapely.from_wkb(d["geometry"].tolist()), crs=4326)
+
+
+def edificios(sistema, caja, pais, utm):
+    """Edificios por celda de 100 m, según el centro de su rectángulo. Son millones: se leen por partes y se guarda solo la cuenta."""
+    x0, y0, x1, y1 = caja
+    c = lambda n: pc.field("bbox", n)
+    partes = []
+    for lote in ds.dataset(f"{RAIZ}/theme=buildings/type=building/", filesystem=sistema, format="parquet").scanner(
+            columns=["bbox"], filter=(c("xmin") < x1) & (c("xmax") > x0) & (c("ymin") < y1) & (c("ymax") > y0), batch_size=200_000).to_batches():
+        if lote.num_rows:
+            v = {k: pc.struct_field(lote.column("bbox"), k).to_numpy(zero_copy_only=False) for k in ("xmin", "xmax", "ymin", "ymax")}
+            p = gpd.GeoSeries(gpd.points_from_xy((v["xmin"] + v["xmax"]) / 2, (v["ymin"] + v["ymax"]) / 2), crs=4326).to_crs(utm)
+            partes.append(pd.DataFrame({"cx": np.floor(p.x / 100).astype(int), "cy": np.floor(p.y / 100).astype(int)}).value_counts())
+    t = pd.concat(partes).groupby(level=[0, 1]).sum().rename("edificios").reset_index()
+    dentro = gpd.sjoin(gpd.GeoDataFrame(geometry=gpd.points_from_xy(t.cx * 100 + 50, t.cy * 100 + 50), crs=utm).to_crs(4326), gpd.GeoDataFrame(geometry=[pais], crs=4326), predicate="within")
+    return t.loc[dentro.index.unique()].reset_index(drop=True)
 
 
 def nombre(n):
@@ -86,24 +105,36 @@ def main():
 
     campus = leer(sistema, "theme=base/type=land_use", caja, ["names", "class"], pc.field("subtype") == "education")
     campus["nombre"] = campus.pop("names").map(nombre)
-    campus[campus.representative_point().within(pais)].to_file(destino, layer="educacion", driver="GPKG")
+    campus = campus[campus.representative_point().within(pais)]
+    campus.to_file(destino, layer="educacion", driver="GPKG")
 
-    edu = leer(sistema, "theme=places/type=place", caja, ["names", "basic_category", "taxonomy", "confidence", "operating_status", "sources"])
+    edu = leer(sistema, "theme=places/type=place", caja, ["names", "basic_category", "taxonomy", "confidence", "operating_status"])
     edu["nombre"], edu["categoria"] = edu.pop("names").map(nombre), edu.pop("taxonomy").map(nombre)
-    # Cada registro dice de dónde salió y con qué licencia: aquí no todo es de OpenStreetMap
-    origen = edu.pop("sources").map(lambda f: f[0] if f is not None and len(f) else {})
-    edu["origen"], edu["licencia"] = origen.map(lambda f: f.get("dataset")), origen.map(lambda f: f.get("license"))
     edu = edu[lambda d: d["categoria"].fillna("").str.contains(
         r"college|university|stadium|sport|gym|soccer|basketball|swimming|athletic", regex=True)]
     edu = edu[edu.within(pais)]
     edu.to_file(destino, layer="lugares_interes", driver="GPKG")
 
+    vias = leer(sistema, "theme=transportation/type=segment", caja, ["class", "subclass", "connectors", "access_restrictions"], pc.field("subtype") == "road")
+    vias = vias[vias.intersects(pais)]
+    vias.to_parquet(a.salida / f"{a.pais.lower()}_vias.parquet")
+
+    # Las paradas que alguien ha mapeado; no hay recorridos ni horarios
+    paradas = leer(sistema, "theme=base/type=infrastructure", caja, ["names", "class"], pc.field("class").isin(["bus_stop", "bus_station"]))
+    paradas["nombre"] = paradas.pop("names").map(nombre)
+    paradas = paradas[paradas.representative_point().within(pais)]
+    paradas.to_file(destino, layer="paradas_bus", driver="GPKG")
+
+    casas = edificios(sistema, caja, pais, areas.estimate_utm_crs())
+    casas.to_parquet(a.salida / f"{a.pais.lower()}_edificios.parquet")
+
     for grupo in ("general", "women", "men", "youth_15_24"):
         subprocess.run(["gdal_translate", "-q", "-projwin", str(caja[0]), str(caja[3]), str(caja[2]), str(caja[1]), "-co", "COMPRESS=DEFLATE",
                         f"/vsicurl/{HRSL}/hrsl_{grupo}/hrsl_{grupo}-latest.vrt", str(a.salida / f"{a.pais.lower()}_poblacion_{grupo}.tif")], check=True)
     (a.salida / "FUENTES.json").write_text(json.dumps({"overture": VERSION_OVERTURE, "hrsl": "latest", "pais": a.pais}, indent=2))
-    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("centros educativos", gpd.read_file(destino, layer="educacion")), ("lugares de interés", edu)):
+    for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("centros educativos", campus), ("lugares de interés", edu), ("vías", vias), ("paradas de bus", paradas)):
         print(f"{n}: {len(d)}")
+    print(f"edificios: {casas['edificios'].sum()}")
 
 
 if __name__ == "__main__":

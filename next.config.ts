@@ -6,7 +6,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://geovisor.opamss.org.sv https://tiles.maps.eox.at",
   "font-src 'self'",
   `connect-src 'self'${desarrollo ? " ws:" : ""}`,
   "object-src 'none'",
@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: __dirname },
   // Las capas del análisis se leen en el servidor; no están en public/
-  outputFileTracingIncludes: { "/api/analisis/[capa]": ["./datos/analisis/**"] },
+  outputFileTracingIncludes: { "/api/analisis/[capa]": ["./datos/analisis/**"], "/api/analisis/ruta": ["./datos/analisis/**"] },
   async headers() {
     return [
       {

@@ -1,4 +1,4 @@
-import { CLASES, DEPORTES, type Entidad, NIVELES, nivelDe, titulo } from "./datos";
+import { CLASES, DEPORTES, type Entidad, FUERA, NIVELES, motivo, nivelDe, tipo, titulo } from "./datos";
 
 const LICENCIA = "© colaboradores de OpenStreetMap, Overture Maps Foundation. Licencia ODbL 1.0.";
 
@@ -13,10 +13,13 @@ const celda = (v: unknown) => {
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
+/** Para la última columna de las tablas calculadas: la licencia ODbL pide que la atribución viaje con el dato */
+export const FUENTE = "Censo 2024 (BCR); © colaboradores de OpenStreetMap, licencia ODbL";
+
 /** Tabla a CSV, con marca BOM para que Excel respete las tildes */
 export const csv = (filas: unknown[][]) => "\ufeff" + filas.map((f) => f.map(celda).join(",")).join("\r\n");
 
-const nivel = (e: Entidad) => { const n = nivelDe(e.properties); return n ? NIVELES[n] : "No aplica"; };
+const nivel = (e: Entidad) => { const n = nivelDe(e.properties); return n && NIVELES[n]; };
 const deportes = (e: Entidad) => e.properties.deportes.map((d) => DEPORTES[d] ?? d).join("; ");
 
 export function aGeoJSON(es: Entidad[]) {
@@ -25,10 +28,10 @@ export function aGeoJSON(es: Entidad[]) {
 
 export function aCSV(es: Entidad[]) {
   return csv([
-    ["id", "nombre", "clase", "nivel", "sede", "entorno", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng"],
+    ["id", "nombre", "clase", "estadio", "no_se_cuenta_porque", "nivel", "nivel_motivo", "nivel_fuente", "forma_parte_de", "dentro_de", "deportes", "departamento", "area_m2", "superficie_osm", "iluminacion_osm", "acceso_osm", "lat", "lng", "fuente"],
     ...es.map((e) => {
       const p = e.properties;
-      return [p.id, p.nombre, CLASES[p.clase], nivel(e), p.sede, p.entorno, deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng];
+      return [p.id, p.nombre, CLASES[p.clase], p.estadio ? "sí" : "no", p.fuera && FUERA[p.fuera], nivel(e), nivel(e) && motivo(p), p.fuente, p.sede, p.entorno, deportes(e), p.departamento, p.area_m2, p.superficie, p.iluminacion, p.acceso, p.lat, p.lng, LICENCIA];
     }),
   ]);
 }
@@ -42,7 +45,7 @@ export function aKML(es: Entidad[]) {
       g.type === "Polygon"
         ? `<Polygon>${g.coordinates.map((a, i) => { const b = i ? "innerBoundaryIs" : "outerBoundaryIs"; return `<${b}><LinearRing><coordinates>${linea(a)}</coordinates></LinearRing></${b}>`; }).join("")}</Polygon>`
         : `<LineString><coordinates>${linea(g.coordinates)}</coordinates></LineString>`;
-    const datos = Object.entries({ clase: CLASES[p.clase], nivel: nivel(e), sede: p.sede, entorno: p.entorno, deportes: deportes(e), departamento: p.departamento, area_m2: p.area_m2 })
+    const datos = Object.entries({ clase: tipo(p), nivel: nivel(e), forma_parte_de: p.sede, deportes: deportes(e), departamento: p.departamento, area_m2: p.area_m2 })
       .filter(([, v]) => v != null && v !== "")
       .map(([k, v]) => `<Data name="${k}"><value>${xml(String(v))}</value></Data>`).join("");
     return `<Placemark><name>${xml(titulo(p))}</name><ExtendedData>${datos}</ExtendedData>${forma}</Placemark>`;

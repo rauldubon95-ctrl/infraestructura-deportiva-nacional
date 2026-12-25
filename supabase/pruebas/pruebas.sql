@@ -211,7 +211,8 @@ reset role;
 -- 9. Territorio: catálogo completo, jerarquía protegida
 do $$ begin
   assert (select count(*) from territorios where nivel = 3 and poblacion is not null) = 262, '262 de 262 con población';
-  assert (select bool_and(poblacion_tipo = case nivel when 1 then 'censo' else 'estimada' end) from territorios), 'lo estimado va rotulado';
+  assert (select bool_and(poblacion_tipo = 'censo' and poblacion_fuente = 'Censo 2024 (BCR)') from territorios), 'los tres niveles salen del censo y lo dicen';
+  assert (select sum(poblacion) from territorios where nivel = 1) = 5922921, 'suma de los departamentos en el censo';
   assert not exists (select 1 from territorios p join lateral (select sum(poblacion) as n from territorios h where h.padre = p.codigo) h on true
                      where h.n is not null and h.n <> p.poblacion), 'cada territorio suma lo que suman sus partes';
   assert (select count(distinct nombre) from ubicaciones where pais = 'sv') = 262, 'ningún nombre de la lista se repite';
@@ -221,6 +222,7 @@ select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,padre,n
 select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,padre,nombre) values ('sv.otro.y','sv',2,'sv.san-miguel','Código que no es la ruta')$q$, 'check constraint');
 select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,nombre) values ('sv.sin-padre','sv',2,'Sin padre')$q$, 'check constraint');
 select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,nombre,poblacion) values ('sv.sin-fuente','sv',1,'Sin fuente',10)$q$, 'check constraint');
+select prueba.espera_error($q$insert into territorios (codigo,pais,nivel,nombre,poblacion,poblacion_tipo,poblacion_fuente) values ('sv.a-ojo','sv',1,'A ojo',10,'aproximada','Nadie')$q$, 'check constraint');
 select prueba.espera_error($q$insert into suscripciones (organizacion,territorios,inicia,vence) values ('10000000-0000-0000-0000-000000000001',array['sv.san-migel'],current_date,current_date)$q$, 'No existe el territorio');
 
 -- 10. Otro país, FICTICIO y con dos niveles, sin tocar el esquema

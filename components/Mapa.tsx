@@ -2,20 +2,23 @@
 
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { type Datos, type Entidad, type Espacio, GRUPOS, TRAMOS, distancia, grupoDe } from "@/lib/datos";
-import { type Punto, capaCeldas, crearMapa } from "@/lib/mapa";
+import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, type Ubicada, grupoDe, tramosDe } from "@/lib/datos";
+import { type Punto, capaHexagonos, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
+  /** Null mientras llega: el mapa se ve antes que la población */
+  celdas: Celda[] | null;
   visibles: Entidad[];
-  porVerificar: boolean;
+  instalaciones: Ubicada[];
   destino: number | null;
-  seleccion: Espacio | null;
+  seleccion: Punto | null;
   lugar: Punto | null;
   enfoque: { punto: Punto; zoom: number } | null;
   midiendo: boolean;
   medida: Punto[];
   alElegir: (e: Espacio) => void;
+  alElegirInstalacion: (i: Ubicada) => void;
   alTocar: (p: Punto) => void;
 };
 
@@ -28,19 +31,21 @@ export default function Mapa(props: Props) {
   useEffect(() => { actual.current = props; });
 
   useEffect(() => {
-    const { mapa: m, desmontar } = crearMapa(caja.current!, " · población HRSL (Meta/CIESIN)");
+    const { mapa: m, desmontar } = crearMapa(caja.current!, " · Censo 2024 (BCR) · población HRSL (Meta/CIESIN)");
     mapa.current = m;
-    L.geoJSON(actual.current.datos.departamentos, { interactive: false, style: { color: "#56645d", weight: 1, fill: false } }).addTo(m);
+    const { departamentos, lugares } = actual.current.datos;
+    dibujarLimites(m, departamentos);
+    dibujarNombres(m, departamentos, lugares);
     m.on("click", (e) => actual.current.alTocar({ lat: e.latlng.lat, lng: e.latlng.lng }));
     return () => { desmontar(); mapa.current = null; };
   }, []);
 
   useEffect(() => {
-    if (props.destino == null) return;
-    const destino = props.destino;
-    const capa = capaCeldas(props.datos.celdas, (c) => TRAMOS.find((t) => c[destino] < t.hasta)!.color).addTo(mapa.current!);
+    if (props.destino == null || !props.celdas) return;
+    const { capa } = capaHexagonos(props.celdas, ([m]) => tramosDe(props.destino!).find((t) => m! < t.hasta)!.color, [props.destino], 0.8);
+    capa.addTo(mapa.current!);
     return () => { capa.remove(); };
-  }, [props.datos, props.destino]);
+  }, [props.celdas, props.destino]);
 
   useEffect(() => {
     const m = mapa.current!;
@@ -54,10 +59,6 @@ export default function Mapa(props: Props) {
       grupo.clearLayers();
       const cerca = m.getZoom() >= ZOOM_FORMA, vista = m.getBounds().pad(0.2);
       const orden = [...props.visibles].sort((a, b) => (a.properties.nivel ?? 0) - (b.properties.nivel ?? 0));
-      if (cerca) // el contorno de cada predio, para entender qué canchas son del mismo sitio
-        for (const f of props.datos.espacios)
-          if (f.properties.no_cuenta_por === "predio" && vista.contains([f.properties.lat, f.properties.lng]))
-            L.geoJSON(f.geometry, { interactive: false, style: { color: "#14201b", weight: 1.5, dashArray: "5 4", fill: false } }).addTo(grupo);
       for (const f of orden) {
         const e = f.properties, color = GRUPOS[grupoDe(e)].color;
         if (cerca) {
@@ -73,22 +74,14 @@ export default function Mapa(props: Props) {
     dibujar();
     m.on("moveend", dibujar);
     return () => { m.off("moveend", dibujar); grupo.remove(); };
-  }, [props.visibles, props.datos]);
+  }, [props.visibles]);
 
   useEffect(() => {
-    if (!props.porVerificar) return;
     const g = L.layerGroup().addTo(mapa.current!);
-    for (const v of props.datos.porVerificar) {
-      // Los nombres vienen de otra fuente: entran como texto, nunca como HTML
-      const caja = document.createElement("div"), nombre = document.createElement("strong"), nota = document.createElement("p"), enlace = document.createElement("a");
-      nombre.textContent = v.nombre;
-      nota.textContent = `Otra fuente la menciona aquí. El espacio dibujado más cercano está a ${distancia(v.espacio_mas_cercano_m)}.`;
-      enlace.href = "/aportar"; enlace.textContent = "¿La conoce? Cuéntenos";
-      caja.append(nombre, nota, enlace);
-      L.circleMarker([v.lat, v.lng], { radius: 7, color: "#b3261e", weight: 2.5, dashArray: "3 3", fillColor: "#ffffff", fillOpacity: 0.85, bubblingMouseEvents: false }).bindPopup(caja).addTo(g);
-    }
+    // Al medir se quitan: un marcador atrapa el toque y no dejaría poner el punto
+    if (!props.midiendo) dibujarInstalaciones(g, props.instalaciones, (i) => actual.current.alElegirInstalacion(i));
     return () => { g.remove(); };
-  }, [props.datos, props.porVerificar]);
+  }, [props.instalaciones, props.midiendo]);
 
   useEffect(() => {
     const m = mapa.current!, g = L.layerGroup().addTo(m);

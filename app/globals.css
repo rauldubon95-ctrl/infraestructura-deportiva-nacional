@@ -26,16 +26,94 @@ body {
   outline-offset: 2px;
 }
 
-.leaflet-container {
+/* «div.» gana a los estilos propios de Leaflet, que se cargan después */
+div.leaflet-container {
   height: 100%;
   width: 100%;
-  background: #e9edea;
+  background: #fbfcfa;
   font-family: inherit;
 }
 
 /* El mapa base queda en segundo plano para que manden los datos */
 .mapa-base {
-  filter: grayscale(0.85) opacity(0.75);
+  filter: grayscale(1) contrast(0.85) brightness(1.08) opacity(0.7);
+}
+
+/* Nombres dibujados sobre el dato, con halo claro para leerse en cualquier color */
+.rotulo span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  color: var(--color-tinta);
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 6px #fff;
+}
+.rotulo-departamento span {
+  font: 600 14px/1 var(--fuente-titulo);
+  letter-spacing: 0.02em;
+}
+.rotulo-chico span {
+  font-size: 11px;
+}
+.rotulo-lugar span {
+  font: 600 12px/1 var(--fuente-texto);
+}
+
+/* Lectura del hexágono bajo el cursor */
+.lectura.leaflet-tooltip {
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-tinta);
+  color: #fff;
+  font: 500 13px/1.35 var(--fuente-texto);
+  padding: 6px 9px;
+  white-space: normal;
+  width: max-content;
+  max-width: 15rem;
+}
+.lectura.leaflet-tooltip::before {
+  display: none;
+}
+
+div.instalacion {
+  display: grid;
+  place-items: center;
+}
+
+div.instalacion span {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff;
+  background: var(--color-tinta);
+  box-shadow: 0 0 0 1px var(--color-tinta);
+}
+
+div.instalacion-probable span {
+  background: #fff;
+  border: 2.5px solid var(--color-tinta);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+@media (max-width: 640px) {
+  div.instalacion span {
+    width: 7px;
+    height: 7px;
+    border-width: 1px;
+  }
+
+  div.instalacion-probable span {
+    border-width: 2px;
+  }
+}
+
+div.zona {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--color-tinta);
+  color: #fff;
+  font: 600 13px/1 var(--fuente-titulo);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
 
 .midiendo .leaflet-interactive,

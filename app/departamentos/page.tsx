@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { DEPORTES, NIVELES, type Nivel, distancia, entero } from "@/lib/datos";
+import { DEPORTES, LISTA_INDES, NIVELES, distancia, entero } from "@/lib/datos";
+import { mapeo, pocoDibujados } from "@/lib/mapeo";
 import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Departamentos" };
@@ -7,8 +8,7 @@ export const metadata: Metadata = { title: "Departamentos" };
 const filas = Object.entries(resumen.departamentos).sort((a, b) => b[1].pct_mas_2km - a[1].pct_mas_2km);
 const deportes = Object.entries(resumen.total.por_deporte).sort((a, b) => b[1] - a[1]);
 const maximo = deportes[0][1];
-const cobertura = resumen.cobertura;
-const cuantos = (n: object, nivel: Nivel) => (n as Record<string, number>)[nivel === "0" ? "sin_clasificar" : nivel] ?? 0;
+const { indes, sedes, no_se_cuentan: fuera } = resumen, sinIndes = Object.entries(indes.por_departamento).filter(([, n]) => !n).map(([d]) => d);
 
 export default function Departamentos() {
   const t = resumen.total;
@@ -19,17 +19,18 @@ export default function Departamentos() {
           En {filas.filter(([, d]) => d.pct_mas_2km > 50).length} de {filas.length} departamentos, más de la mitad de la gente vive a más de 2 km de un espacio deportivo mapeado
         </h1>
         <p className="max-w-2xl text-tenue">
-          En todo el país es el {t.pct_mas_2km} %. La mitad de la población tiene un espacio a menos de {distancia(t.distancia_mediana_m)} en línea recta,
-          y una de cada diez personas lo tiene a más de {distancia(t.distancia_p90_m)}.
+          Medido en línea recta. En todo el país es el {t.pct_mas_2km} %. La mitad de la población tiene un espacio a menos de {distancia(t.distancia_mediana_m)},
+          y una de cada diez personas lo tiene a más de {distancia(t.distancia_p90_m)}. Por calle siempre es más lejos.
         </p>
         <p className="max-w-2xl rounded bg-aviso-fondo px-4 py-3 text-aviso">
-          Lea estas cifras como una hipótesis. De {cobertura.lugares} canchas y estadios que menciona otra fuente, solo el {cobertura.pct} % está dibujado en este mapa.
-          Una parte de la brecha es falta de mapa y no falta de canchas.
+          Lea estas cifras como una hipótesis. Dependen de lo que está dibujado en OpenStreetMap.
+          Una parte de la brecha puede ser falta de mapa y no falta de canchas: de {mapeo.referencia} canchas y estadios que conoce otra fuente, {Math.round(mapeo.coinciden["150"].pct)} de
+          cada 100 están dibujados{pocoDibujados.map(([n, d]) => `; en ${n}, solo ${d.dibujados} de ${d.de}`)}.
         </p>
       </section>
 
       <section>
-        <h2 className="mb-4 font-titulo text-2xl font-semibold">Población a más de 2 km de un espacio mapeado</h2>
+        <h2 className="mb-4 font-titulo text-2xl font-semibold">Población a más de 2 km, en línea recta, de un espacio mapeado</h2>
         <ul className="space-y-2">
           {filas.map(([nombre, d]) => (
             <li key={nombre} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm" title={`${nombre}: ${d.pct_mas_2km} % de ${entero(d.habitantes)} habitantes`}>
@@ -45,53 +46,59 @@ export default function Departamentos() {
 
       <section>
         <h2 className="mb-4 font-titulo text-2xl font-semibold">Cifras por departamento</h2>
-        <div className="overflow-x-auto rounded border border-linea bg-white">
-          <table className="w-full min-w-[48rem] text-sm">
+        <div role="region" aria-label="Tabla de cifras por departamento" tabIndex={0} className="overflow-x-auto rounded border border-linea bg-white">
+          <table className="w-full min-w-[58rem] text-sm">
             <thead>
               <tr className="border-b border-linea text-left">
                 <th className="p-3 font-semibold">Departamento</th>
-                {["Habitantes", "Espacios", "Municipales o mayores", "Habitantes por espacio", "Distancia mediana", "A más de 2 km"].map((c) => <th key={c} className="p-3 text-right font-semibold">{c}</th>)}
+                {["Habitantes", "Espacios", "Habitantes por espacio", "Distancia mediana", "A más de 2 km", "Mediana a sede municipal", "Mediana a sede nacional", "INDES (2019)"].map((c) => <th key={c} className="p-3 text-right font-semibold">{c}</th>)}
               </tr>
             </thead>
             <tbody>
               {filas.map(([nombre, d]) => (
                 <tr key={nombre} className="border-b border-linea last:border-0">
                   <th scope="row" className="p-3 text-left font-medium">{nombre}</th>
-                  {[entero(d.habitantes), entero(d.espacios), entero(cuantos(d.niveles, "2") + cuantos(d.niveles, "3")), entero(d.habitantes / d.espacios), distancia(d.distancia_mediana_m), `${d.pct_mas_2km.toFixed(1)} %`].map((v, i) => <td key={i} className="p-3 text-right tabular-nums">{v}</td>)}
+                  {[entero(d.habitantes), entero(d.espacios), entero(d.habitantes / d.espacios), distancia(d.distancia_mediana_m), `${d.pct_mas_2km.toFixed(1)} %`, distancia(d.mediana_a_municipal_m), distancia(d.mediana_a_nacional_m), entero(indes.por_departamento[nombre as keyof typeof indes.por_departamento])].map((v, i) => <td key={i} className="p-3 text-right tabular-nums">{v}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-sm text-tenue">Los habitantes son los del censo de 2024 por departamento y suman {entero(t.habitantes)}; el total nacional publicado es 6,029,976. La diferencia podría ser población que el censo no ubicó en ningún departamento; falta confirmarlo. Dentro de cada departamento, la población se ubica con la cuadrícula HRSL. Límites departamentales provisionales.</p>
-      </section>
-
-      <section className="max-w-2xl space-y-3">
-        <h2 className="font-titulo text-2xl font-semibold">Espacios por nivel</h2>
-        <dl className="divide-y divide-linea rounded border border-linea bg-white text-sm">
-          {(["3", "2", "1", "0"] as const).map((n) => (
-            <div key={n} className="flex justify-between gap-4 p-3"><dt>{NIVELES[n]}</dt><dd className="font-semibold tabular-nums">{entero(cuantos(t.niveles, n))}</dd></div>
-          ))}
-        </dl>
-        <p>
-          La mitad de la población vive a menos de {distancia(t.mediana_a_municipal_m)} de una sede municipal o mayor, y una de cada diez personas, a más de {distancia(t.p90_a_municipal_m)}, en línea recta.
-        </p>
-        <p className="text-sm text-tenue">
-          Se cuentan canchas y pistas, no sedes: un estadio con cancha y pista suma dos. El nivel se dedujo del nombre, el tamaño y una lista de sedes con su fuente.
-          «Comunitario» quiere decir que nada indica un nivel mayor. De los {entero(t.espacios)} espacios, {entero(t.en_centro_educativo.escuela)} están dentro de escuelas y {t.en_centro_educativo.universidad} dentro de universidades.
+        <p className="mt-2 text-sm text-tenue">Todas las distancias son en línea recta. Mediana: la mitad de la gente vive más cerca y la otra mitad más lejos. La municipal incluye las sedes de nivel mayor, y la nacional las departamentales.</p>
+        <p className="mt-2 text-sm text-tenue">Población del Censo 2024. Suma {entero(t.habitantes)}: el censo cuenta otras 107,055 personas sin decir en qué departamento viven, y aquí no se pueden ubicar. Límites departamentales provisionales.</p>
+        <p className="mt-2 max-w-3xl text-sm text-tenue">
+          Se cuentan {entero(t.espacios)} de los {entero(resumen.dibujados)} espacios dibujados. Quedan fuera {fuera.uso} parques, áreas de juegos y campos de golf, {fuera.acceso} marcados como privados,{" "}
+          {fuera.doble} que repiten canchas ya contadas y {fuera.pieza} partes sueltas de una pista.
         </p>
       </section>
 
-      <section className="max-w-2xl space-y-3">
-        <h2 className="font-titulo text-2xl font-semibold">Cuánto le falta al mapa</h2>
+      <section className="max-w-3xl space-y-3">
+        <h2 className="font-titulo text-2xl font-semibold">Tener cancha cerca no es tener una sede cerca</h2>
         <p>
-          Comparamos el mapa con {cobertura.lugares} canchas y estadios publicados por Meta, que no salen de OpenStreetMap. El {cobertura.pct} % tiene un espacio dibujado a menos
-          de {cobertura.distancia_m} m; por el tamaño de la muestra, el valor puede estar entre {cobertura.desde} % y {cobertura.hasta} %.
+          La mitad de la gente vive a menos de {distancia(t.distancia_mediana_m)} de un espacio deportivo mapeado, pero a más de {distancia(t.mediana_a_municipal_m)} de una sede municipal o mayor
+          y a más de {distancia(t.mediana_a_nacional_m)} de una nacional o departamental.
         </p>
-        <p className="text-sm text-tenue">
-          El resultado casi no cambia entre las zonas menos pobladas ({cobertura.por_zona.menos_poblada.pct} %) y las más pobladas ({cobertura.por_zona.mas_poblada.pct} %), aunque
-          son menos de 50 lugares en cada grupo. Es una señal, no un conteo: la otra fuente favorece los lugares con página en redes y su ubicación puede fallar. No alcanza para dar una cifra por departamento.
+        <table className="w-full rounded border border-linea bg-white text-sm">
+          <thead><tr className="border-b border-linea text-left"><th className="p-3 font-semibold">Nivel</th><th className="p-3 text-right font-semibold">Espacios</th><th className="p-3 font-semibold">Qué incluye</th></tr></thead>
+          <tbody>
+            {([["1", t.niveles.comunitario, "Canchas sin nada que indique un nivel mayor"], ["2", t.niveles.municipal, "Su nombre dice estadio, polideportivo, complejo o municipal"], ["3", t.niveles.nacional, `Las que están dentro de ${sedes.nacionales - sedes.sin_dibujar} de las ${sedes.nacionales} sedes de la lista; las otras ${sedes.sin_dibujar} no están dibujadas`], ["0", t.niveles.sin_clasificar, "Pistas y estadios que nada más confirma"]] as const).map(([n, c, que]) => (
+              <tr key={n} className="border-b border-linea last:border-0"><th scope="row" className="p-3 text-left font-medium">{NIVELES[n]}</th><td className="p-3 text-right tabular-nums">{entero(c)}</td><td className="p-3 text-tenue">{que}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-tenue">
+          El nivel lo pusimos nosotros con reglas escritas, porque OpenStreetMap no lo trae. Una sede con varias canchas suma varios espacios. {t.en_centro_educativo.escuela} espacios están dentro de una escuela
+          y {t.en_centro_educativo.universidad} dentro de una universidad: cuentan, pero no sabemos si abren al público.
         </p>
+      </section>
+
+      <section className="max-w-3xl space-y-3">
+        <h2 className="font-titulo text-2xl font-semibold">Las instalaciones del INDES</h2>
+        <p>
+          En noviembre de 2019 el Instituto Nacional de los Deportes entregó una <a className="font-medium text-cancha underline underline-offset-2" href={LISTA_INDES} target="_blank" rel="noreferrer">lista de {indes.lista} instalaciones</a> con su dirección.{" "}
+          {indes.por_departamento["San Salvador"]} están en San Salvador{sinIndes.length > 0 && <> y ninguna en {sinIndes.join(" ni en ")}</>}. En el mapa ubicamos {indes.ubicadas}; de las otras {indes.lista - indes.ubicadas} la dirección no alcanza para saber dónde quedan.
+        </p>
+        <p className="text-tenue">Es una lista de hace años: pudo haber cambios, y no dice en qué estado está cada una. Una no aparece en la tabla porque la propia lista le pone el nombre de un lugar de Santa Ana y una dirección de Sonsonate.</p>
       </section>
 
       <section>

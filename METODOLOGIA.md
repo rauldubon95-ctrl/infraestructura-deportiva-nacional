@@ -6,15 +6,15 @@ No se conoce un inventario público y georreferenciado de la infraestructura dep
 cómo medirla** y muestra qué se podría concluir. Sus parámetros son supuestos declarados, no hallazgos.
 
 ## Por qué no basta «m² por habitante»
-En línea recta y con lo que hay en OpenStreetMap, como lo muestra la página:
+Primer cálculo, en línea recta y con lo que hay en OpenStreetMap (`analisis/exploracion_inicial.py`):
 
 | Lugar | Habitantes a 5 km | Espacios mapeados | m² por habitante |
 |---|---:|---:|---:|
-| Estadio Mágico González (San Salvador) | 347,524 | 249 | 1.16 |
-| Estadio Ana Mercedes Campos (Sonsonate) | 128,379 | 129 | 1.72 |
-| Garita Palmera (Ahuachapán) | 7,437 | 5 | 3.33 |
+| Estadio Mágico González (San Salvador) | 396,370 | 279 | 1.53 |
+| Estadio Ana Mercedes Campos (Sonsonate) | 139,203 | 132 | 2.02 |
+| Garita Palmera (Ahuachapán) | 7,839 | 5 | 3.17 |
 
-El primer cálculo (`analisis/exploracion_inicial.py`) daba 1.71, 2.21 y 3.36. Bajó al ajustar la población al censo y al dejar de contar dos veces un estadio y su cancha.
+Esta tabla es de aquel primer cálculo, con la población de HRSL sin ajustar. La página usa la del censo, así que sus cifras son distintas.
 
 Garita Palmera saldría como la **mejor** dotada. El indicador no distingue una cancha de tierra de un estadio, ni ve que
 el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara produce una conclusión equivocada.
@@ -29,37 +29,40 @@ el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara p
 A Garita Palmera no se le pregunta por qué no tiene un estadio nacional, sino si tiene su nivel 1 y a qué distancia
 quedan el 2 y el 3. La separación por niveles sigue el 2SFCA jerárquico [1].
 
-## Oferta: qué cuenta y de qué nivel es (`analisis/oferta.py`)
-OpenStreetMap no trae nivel ni aforo, y su etiqueta «stadium» falla en los dos sentidos: marca así dos canchas de tenis y deja como simple cancha a 42 llamadas «Estadio».
-Por eso el nivel sale de reglas escritas, y cada espacio guarda cuál se le aplicó.
+Cada espacio lleva su nivel: vea «Nivel de cada espacio». **Es una aproximación**: ninguna fuente dice el aforo ni el uso real. La distancia se calcula para los tres niveles; la presión de población, solo para el 1.
 
-**Qué cuenta.** De 2,173 canchas, estadios y pistas dibujados quedan 2,115. Salen 25 predios con sus canchas dibujadas adentro, 11 dibujos repetidos (más de 90 % de superficie común)
-y 22 piezas de menos de 100 m², como un foso de salto. Una pista y la cancha que rodea son dos espacios. En los metros cuadrados la diferencia es de 9.3 %.
+## Qué se cuenta (`marcar`, en `analisis/comun.py`)
+Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,076**.
 
-| Nivel | Regla | Espacios |
-|---|---|---:|
-| 3 Nacional o departamental | está en `analisis/paises/sv_sedes.csv`, con su fuente | 33 |
-| 2 Municipal | su nombre dice estadio, polideportivo, complejo o centro deportivo, parque de pelota o municipal, y no es de cantón, colonia o similar; o comparte sitio con uno así | 74 |
-| 1 Comunitario | las demás canchas, por descarte | 1,956 |
-| Sin clasificar | «estadio» sin nombre que lo confirme (22), pista suelta (19), nombre de sede con tamaño menor a fútbol 11 (9), en la lista pero sin fuente (2) | 52 |
+| No se cuenta | Cuántos | Por qué |
+|---|---:|---|
+| Uso | 91 | parques, juegos infantiles, campos recreativos y golf |
+| Acceso | 58 | marcados privados, de clientes o cerrados |
+| Doble dibujo | 21 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas |
+| Pieza | 18 | círculos de lanzamiento y carriles de menos de 200 m² (o 150 m si es línea). Antes cada uno contaba como 20 deportistas |
 
-- **Son supuestos** que el nombre refleje la función y que 4,000 m² sea el mínimo de una cancha de fútbol 11 (90 × 45 m).
-- La lista de nivel 3 es **parcial**: sale de notas de prensa sobre primera división, los Juegos de 2023 y Prodeporte II. No se encontró el inventario del INDES. Esa lista manda sobre
-  las reglas, así que ahí se corrige a mano cualquier espacio. Siete de sus sedes no están dibujadas o no se pudieron ubicar.
-- De los 43 llamados «Estadio» y marcados como otra cosa, 33 quedan en nivel 2, 7 en nivel 3, 1 en nivel 1 (es un «mini estadio») y 2 sin clasificar.
-- La mitad de la población vive a menos de 4.9 km de una sede de nivel 2 o 3. Con la etiqueta de OpenStreetMap salían 8.0 km.
-- 203 espacios están dentro de escuelas y 31 dentro de universidades. No se sabe si abren al público. Si no abrieran, la población sin ningún espacio a 1 km pasaría de 45.7 % a 45.8 %, y sin
-  cancha de baloncesto, de 71.0 % a 72.1 %.
+**Estadios: 102.** Los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén como cancha o pista. Una marca sola no basta si mide menos de 1,000 m²: había canchas de tenis de 264 m². Si el estadio
+ya trae sus canchas adentro, cede el puesto y el nombre a la principal, para contar una vez. Los tres límites de tamaño son **supuestos nuestros**.
 
-## Cuánto le falta al mapa
-Se comparan 140 canchas y estadios publicados por Meta (Overture `places`, que no los copia de OpenStreetMap) con lo dibujado. **El 65 % tiene un espacio a menos de 50 m**
-(intervalo de Wilson al 95 %: 57 a 72 %). Los mismos lugares, corridos al azar entre 400 y 1,000 m, coinciden el 3 %. A 200 m coincide el 71 %, pero ahí el azar ya aporta cerca de 19 %.
+## Nivel de cada espacio (`analisis/nivel.py`)
+OpenStreetMap no trae el nivel ni el aforo, y su etiqueta de estadio falla en los dos sentidos. Lo ponemos con reglas escritas, y la ficha de cada espacio dice cuál se le aplicó. No cambia qué se cuenta.
 
-- Por población a 1 km, el resultado es 64 % en el tercio menos poblado, 67 % en el intermedio y 64 % en el más poblado, con menos de 50 lugares por grupo. **Esta muestra no confirma que lo rural
-  esté menos mapeado**; tampoco lo descarta.
-- No es un conteo de canchas faltantes: la otra fuente favorece lugares con página en redes, y su ubicación puede fallar. No alcanza para una cifra por departamento.
-- Los 41 lugares sin ningún dibujo a 200 m se muestran en el mapa como «canchas por verificar».
-- Se descartó otra señal, la proporción de edificios dibujados a mano: San Salvador sale con la más baja (9 %) y es donde más canchas hay.
+| Nivel | Espacios | Cómo se asigna |
+|---|---:|---|
+| 3 Nacional o departamental | 78 | están dentro de una de las 45 sedes de `analisis/paises/sv_sedes.csv`. 38 están dibujadas; las otras 7 solo tienen su punto |
+| 2 Municipal | 65 | su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y no dice que sea de una colonia, un cantón o una comunidad |
+| 1 Comunitario | 1,879 | las demás canchas |
+| Sin clasificar | 54 | 22 pistas sin más señas, 22 estadios que nada más confirma y 10 lugares donde el nombre y el tamaño se contradicen |
+
+- **Tres motivos para el nivel 3**, y se guarda cuál: 19 sedes de competencia nacional con una fuente que se leyó, 7 que solo están en Prodeporte II (un programa de obras, no una competencia) y 19
+  que solo están en la lista del INDES de 2019. Dos canchas sueltas de esa lista quedan en nivel 2.
+- Un espacio dentro de una sede toma el nivel de la sede. Por eso hay más espacios que sedes.
+- **Supuestos:** que el nombre refleja la función, que lo que administra el INDES sirve a más de un municipio, y que un lugar de menos de 4,000 m² no es sede municipal de fútbol.
+- 194 espacios están dentro de una escuela y 25 dentro de una universidad. Cuentan, pero no se sabe si abren al público.
+
+## Instalaciones del INDES (`datos/indes/`)
+Lista oficial de noviembre de 2019: 37 instalaciones con dirección, sin coordenadas. Se ubicaron 35 en mapas abiertos, tres como «probable». No dice el estado de cada una, no trae ninguna en Morazán y no es un
+inventario de lo público. No se suman a los espacios, porque muchas ya están dibujadas. Las dos sin ubicar y las dudas están en `datos/indes/LEAME.md`.
 
 ## Presión de población
 Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2]:
@@ -77,8 +80,7 @@ duración son supuestos por escenario. Cuando haya levantamiento se reemplazan p
 pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
 
 ### Lo que ya se calcula (`analisis/presion.py`)
-Nivel comunitario, en línea recta, con radios de 1, 2 y 3 km y decaimiento gaussiano. La población se ajusta por departamento a los totales del censo 2024,
-con la misma función que usa el mapa público (`analisis/comun.py`).
+Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
 
 - **Personas que dependen** de cada espacio: la población se reparte según cercanía y jugadores simultáneos. La suma de los espacios es igual a la
   población con al menos una opción; el programa lo comprueba en cada corrida, junto con un caso resuelto a mano.
@@ -88,39 +90,34 @@ con la misma función que usa el mapa público (`analisis/comun.py`).
 | Supuesto | Valor |
 |---|---|
 | Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
-| Horas de uso | 42 por semana; la página permite moverlas de 14 a 84 |
-| Acceso | sin dato se cuenta como abierto (1,929 de los 2,058 espacios usados); los marcados privados, de clientes o cerrados salen (57) |
-| Doble dibujo | salen predios, repetidos y piezas (58), según `analisis/oferta.py` |
+| Horas de uso | 42 por semana; la página permite moverlas de 14 a 84. El [manual del INDES](https://transparencia.gob.sv/descarga_archivo.php?id=NjczNzYz&inst=673763) pide no pasar de 12 en grama natural: 42 puede ser demasiado para esas canchas, y casi nunca se sabe de qué es el piso |
+| Acceso | sin dato se cuenta como abierto: 1,947 de los 2,076 espacios |
 
-| Población sin ningún espacio mapeado a su alcance | 1 km | 2 km | 3 km |
+| Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
-| Cualquier deporte | 45.7 % | 28.1 % | 17.5 % |
-| Fútbol y futsal | 48.8 % | 29.7 % | 18.5 % |
-| Baloncesto | 71.0 % | 57.3 % | 49.0 % |
+| Cualquier deporte | 57.6 % (45.0) | 38.8 % (27.6) | 28.3 % (17.4) |
+| Fútbol y futsal | 62.8 % (48.3) | 41.4 % (29.1) | 29.9 % (18.3) |
+| Baloncesto | 80.1 % (70.6) | 65.4 % (57.1) | 56.6 % (49.1) |
 
-El porcentaje depende mucho del radio. El orden entre departamentos es más estable: su concordancia (Spearman) entre radios va de 0.85 a 1.0.
-Ese orden también puede reflejar dónde hay menos mapeo; con estos datos no se pueden separar las dos cosas.
+El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.86 a 0.98
+entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo: vea «Qué tan firme es la falta».
 
-**Base censal sin resolver.** Los totales por departamento suman 5,922,921 y el total nacional publicado es 6,029,976: faltan 107,055 personas.
-Explicación probable, **sin confirmar**: población que el censo no ubicó en un departamento. Lo sugieren un [artículo de la revista ECA](https://revistas.uca.edu.sv/index.php/eca/article/download/10394/10725/25949)
-y Wikipedia, que habla de personas privadas de libertad; ambos se vieron solo en resumen del buscador. Se usan los totales departamentales sin repartir la diferencia.
+## Población: Censo 2024
+`analisis/censo.py` resume las bases públicas del Banco Central de Reserva a conteos por distrito (`datos/censo/`). Los 262 distritos coinciden con el tabulado oficial en
+total, hombres y mujeres; si uno no coincide, el programa se detiene. Las bases traen un registro por persona y **no se copian al repositorio**; los flujos de trabajo de
+menos de 10 personas se juntan en «otros».
 
-## Población por distrito y límites (`analisis/territorio.py`)
-**Es una estimación, no el dato censal.** La proyección 2024 de UNFPA y DIGESTYC da el peso de cada distrito dentro de su departamento, y el censo da el total:
-
-    distrito = proyección del distrito × censo del departamento ÷ proyección del departamento
-
-- Supone que los pesos de la proyección siguen vigentes. Se reparte sin perder personas: cada departamento suma exactamente lo que dice el censo.
-- **Homónimos.** La tabla trae 8 distritos con nombre repetido puestos en el lugar equivocado. Hay 384 maneras de ubicarlos y solo una cuadra con los totales
-  departamentales de la misma publicación; el programa las prueba todas y se detiene si no queda exactamente una.
-- **Error.** Contra siete cifras del censo que aparecieron en el buscador (fuente secundaria, no es una muestra), seis difieren entre 2 % y 9 %. La séptima, San Isidro
-  Labrador, tiene 586 habitantes y la estimación da 1,292. **En distritos pequeños no sirve para tasas por habitante.**
-- El censo sí publicó población por distrito, pero no se consiguió la tabla. Al guardarla como `analisis/paises/sv_censo.csv` (`codigo,poblacion`) reemplaza a la estimación
-  y el dato pasa a marcarse «censo».
-
-**Límites.** 261 de 262 distritos tienen un límite provisional de Overture; Sonzacate no aparece en la fuente. Se emparejaron por nombre y 21 a mano, por errores de escritura o de
-departamento. Quedan 10 polígonos sin nombre (531 km², el mayor en Sonsonate) que no se asignan. La base los guarda aparte, con su fuente y su licencia: avisan si un punto cae
-fuera, pero solo un límite oficial impide validar una ficha.
+- **Dónde vive la gente dentro del municipio** sale de la cuadrícula HRSL, ajustada para que cada uno de los 44 municipios sume lo que dice el censo. Se ajusta por municipio y
+  no por distrito porque los límites distritales abiertos no son confiables: 57 de 241 distritos comparables habrían pedido un factor fuera de 0.67 a 1.5. Por municipio el
+  factor va de 0.73 a 1.57. Donde se aleja de 1, la cuadrícula o el límite describen mal el lugar.
+- **Corrección con edificios.** La cuadrícula ponía a unas 23,800 personas en una zona rural de Chalatenango Sur con 575 edificios: 41 por edificio, cuando el promedio del país es
+  2.3. Ahora cada bloque de 1 km queda a medio camino (media geométrica) entre la cuadrícula y los edificios vistos desde satélite (Overture: 2,644,577), y después se ajusta al censo.
+  Examen con 63 distritos cuyo límite coincide en dos fuentes y que no se usan en el cálculo (`analisis/contraste_poblacion.py`): el error mediano baja de 14.7 % a 9.2 %. Eligiendo el
+  peso con la mitad de los distritos y midiendo en la otra, de 13.8 % a 9.8 %. Mejora 38 de 63, no todos. En esa zona quedan unas 5,200 personas, que todavía parecen muchas.
+- **Las 107,055 personas de diferencia, resueltas.** Los departamentos suman 5,922,921 y el total nacional es 6,029,976. La diferencia es el grupo «No especificado» del
+  censo, que no tiene departamento. En la base de viviendas esas personas aparecen en 14 viviendas codificadas como «Centro penal o readaptación de menores»; 94,112 son
+  hombres. No se reparten: quedan fuera del análisis.
+- La tabla `cod-ps-slv` de HDX, que antes se tomaba como población 2024, es una **proyección** del censo de 2007 según su nota técnica. Ya no se usa como base.
 
 ## Derecho a practicar deporte
 La Carta Internacional de la Educación Física, la Actividad Física y el Deporte (UNESCO, revisada en 2015) lo reconoce en su artículo 1. Aquí se miden dos
@@ -135,12 +132,128 @@ el formulario. Un porcentaje bajo señala una limitación probable, no prueba un
 Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
 aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
 
-## Distancias
-Por la red vial, no en línea recta, desde cada lugar poblado hasta el espacio más cercano de cada nivel y deporte.
-No hay una capa oficial de cantones a mano: se usan los lugares poblados de Overture y se dice así.
+## Distancias y traslado
+Por la red de calles de OpenStreetMap (`analisis/red.py`): 40,207 km de vías y 412,681 tramos. Se descartan 190 km de pedazos sueltos. `analisis/traslado.py` calcula, desde cada
+celda habitada, el recorrido hasta el espacio más cercano; el servidor traza con la misma red el camino desde cualquier punto (`lib/red.ts`), sin enviar la ubicación a nadie.
+En 90 puntos de prueba, el servidor y Python coinciden con diferencias de hasta 2 metros a pie y 0.06 minutos en carro.
+
+| Supuesto | Valor |
+|---|---|
+| A pie | 4.5 km por hora, por toda vía que no sea autopista; incluye orillas de carretera, así que el camino puede no ser seguro |
+| En carro | de 12 a 75 km por hora según el tipo de vía, **sin tráfico** |
+| Entrada al espacio | desde cualquier calle a 30 m de su orilla; si no hay ninguna, el punto más cercano de la red. No se sabe dónde está el portón |
+
+El supuesto de la entrada pesa poco: entre aceptar solo la esquina más cercana y aceptar calles a 100 m, la población sin espacio a 2 km va de 39.5 % a 38.0 %.
+
+| Recorrido por calle | Promedio | Mediana | 1 de cada 10 recorre más de |
+|---|---:|---:|---:|
+| A pie, a cualquier espacio | 2.5 km | 1.3 km | 6.5 km |
+| A pie, a fútbol | 2.7 km | 1.5 km | 6.7 km |
+| A pie, a baloncesto | 7.4 km | 4.2 km | 18.8 km |
+| En carro, a una sede municipal o mayor | 8.3 km · 15 min | 6.2 km · 11 min | 18.1 km · 31 min |
+| En carro, a una sede nacional o departamental | 12.3 km · 20 min | 9.6 km · 15 min | 26.6 km · 42 min |
+| En carro, a una instalación del INDES | 13.5 km · 21 min | 10.4 km · 17 min | 28.8 km · 46 min |
+
+«Municipal o mayor» incluye las nacionales: a quien tiene cerca un estadio nacional no le falta una sede municipal. Se entra por la orilla del predio cuando está dibujado, y por su punto cuando no.
+
+**Cuánto depende de la clasificación.** La distancia municipal resiste: si todos los estadios dudosos fueran municipales, bajaría de 8.3 a 7.6 km. La nacional **depende del criterio**: sin las 19 sedes que solo están
+en la lista del INDES subiría de 12.3 a 15.9 km. Se dice siempre qué se está contando.
+
+En línea recta el primer promedio de la tabla sería 1.6 km; a una sede municipal o mayor, 5.6 km, y a una nacional, 8.7. El camino por calle es 1.5 y 1.4 veces más largo. A pie, 6,317 personas viven donde no hay ruta mapeada: se muestran como sin ruta y no entran al promedio. El 59.5 % de los hogares que respondieron no tiene carro ni moto (censo); ese dato es del municipio completo.
+
+Los minutos en bus de la página son un **escenario** con velocidad y espera que la persona mueve. Las 897 paradas mapeadas en OpenStreetMap son una referencia incompleta.
+
+## Viajes al trabajo, en todo el país
+`analisis/viajes.py` usa el censo: 790,944 personas trabajan en un distrito distinto al suyo. De ellas, 761,894 tienen un destino publicado; las demás van juntas en «otros»:
+trayectos de menos de 10 personas o destinos que el censo no identifica con un distrito. El recorrido promedio es 22.9 km (mediana 15.6) y 29 minutos en carro sin tráfico.
+
+Verlos solo por tamaño engaña: los 8 trayectos con más gente son todos del área metropolitana, y ninguno que toque Chalatenango o Morazán entra entre los 200 mayores. Por eso la
+página muestra primero el **destino con más gente de cada distrito**, que da el mismo lugar a uno de 500 habitantes que a uno de 100,000:
+
+| Destino | Distritos que lo tienen primero | Personas que llegan |
+|---|---:|---:|
+| San Salvador | 82 | 312,178 |
+| San Miguel | 38 | 21,208 |
+| Chalatenango | 21 | 3,222 |
+| San Francisco Gotera | 15 | 3,368 |
+| Santa Ana | 9 | 19,998 |
+
+- El área metropolitana recibe el 64 % de los viajes; el 32 % ni sale de ella ni llega a ella.
+- «Primero» no quiere decir mayoría: en la mitad de los distritos ese destino reúne el 34 % o menos de quienes salen. En 31, el segundo lugar queda a menos de 10 personas.
+- Se mide de centro a centro de población. En 18 distritos el límite abierto no cuadra con el censo (contiene menos de la mitad o más del doble de su gente) y se usa la
+  cabecera. En los demás, los dos puntos están a 1 km de distancia mediana.
+- Los kilómetros son de la ruta más corta y los minutos de la más rápida. Meanguera del Golfo es una isla: sin ruta en carro.
+- El censo dice dónde trabaja la gente, no en qué viaja ni cada cuánto.
+
+## Tráfico y buses
+`analisis/movilidad.py` usa dos fuentes oficiales. Lo que no cubren queda como «Sin dato».
+
+**Hora pico en el área metropolitana.** La OPAMSS publica en su [geoportal](https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer), con datos del
+Ministerio de Obras Públicas y **sin indicar la fecha**, las calles que van a 20 km/h en hora pico (250 km) y cuántas rutas de bus pasan por cada eje principal (195 km).
+Los trazos no indican licencia: no se copian al repositorio y la página los muestra desde el servidor de la OPAMSS.
+
+| En carro y solo donde llega el mapa | Sin tráfico | Hora pico | A quién cubre |
+|---|---:|---:|---|
+| A la sede municipal o mayor más cercana, promedio | 5.7 min | 8.2 min | 61.3 % de la gente de los 14 distritos |
+| Al trabajo en otro distrito metropolitano, promedio | 10.5 min | 19.1 min | 148,457 de 288,691 personas |
+
+- Una calle de la red se toma como lenta si está a 20 m o menos de una línea del mapa y lleva su rumbo. La demora media hasta la sede es 2.5 min; con 10 m sería 2.1 y con 30 m, 2.6.
+- Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
+  gente cubierta no lleva cifra.
+- Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
+- Al menos el 43.2 % de la gente y 335 de 620 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
+  Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
+
+**Rutas del área metropolitana.** Dos respuestas del VMT a solicitudes de información, transcritas en `datos/vmt/`:
+- [septiembre de 2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzU2NDA5&inst=356409): 217 rutas con su código, por dónde pasan y sus unidades, 3,967 en total;
+- [marzo de 2026](https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzM2&inst=657336): 3,481 unidades en circulación, 12.3 % menos, y la frecuencia de 193 rutas urbanas. La mitad pasa cada 6 minutos o menos.
+
+La frecuencia es la del registro, no una medición en la calle. 42 rutas de 2019 no salen en la lista de 2026, pero **eso no prueba que se cerraran**: la de 2026 trae solo las
+principales rutas urbanas. Los totales pueden no cubrir exactamente la misma zona. El VMT cuenta 28 distritos al estimar usuarios; el análisis de tráfico usa los 14 de la OPAMSS.
+
+**Buses por departamento.** Hay dos cuentas distintas y no se mezclan:
+- *Inscritos*, según el padrón: 10,514 autobuses y microbuses en octubre de 2015 y 9,510 en abril de 2026, 9.5 % menos. Bajaron en 10 de 14 departamentos; San Salvador perdió 600.
+  Dice dónde está inscrito el vehículo, no dónde trabaja.
+- *Permisos de línea vigentes* en enero de 2026: 9,092 ([respuesta 04-2026](https://transparencia.gob.sv/descarga_archivo.php?id=NjU3MzMw&inst=657330)). Se acercan más al servicio:
+  Cuscatlán tiene 226 unidades inscritas y 417 con permiso. No hay la misma cuenta por departamento para años anteriores.
+
+**Sin dato todavía:** recorridos y paradas en mapa (en 2019 el VMT confirmó por escrito que no los tenía,
+[resolución 207-2019](https://transparencia.gob.sv/descarga_archivo.php?id=MzUzMzA2&inst=353306)); velocidades y tiempos medidos (en marzo de 2026 las direcciones consultadas
+respondieron que no los tienen; el GPS de las unidades está en instalación); unidades por ruta después de 2019; y frecuencias fuera del área metropolitana.
+
+## Dónde rendiría más una cancha
+Cobertura máxima paso a paso: se elige el punto que daría un espacio, dentro del radio y por calle, a más personas que hoy no lo tienen; se apartan y se repite. A 2 km y para
+cualquier deporte, 15 zonas alcanzarían a 138,820 personas. No garantiza la mejor combinación posible, no considera terreno, dueño ni costo, y no dice si la cancha alcanzaría para
+todos. Cada zona avisa si hay espacios privados cerca, porque abrirlos puede ser más rápido que construir.
+
+**Qué tan firme es cada zona.** Se vuelve a calcular de 9 formas: tres radios (1, 2 y 3 km) y tres grupos de gente (toda la población, jóvenes de 15 a 24 años y personas de hogares sin
+carro ni moto). La página dice en cuántas sale una zona a 2 km o menos de la propuesta. No se hizo un índice que sume criterios con pesos: los pesos serían inventados. La página
+también pide confirmar la población si una zona tiene más del triple de personas por edificio que el promedio del país. Hoy pasa en dos lugares, con radios de 1 y 3 km: uno en
+Chalatenango Sur, donde la estimación no es confiable, y otro en San Salvador Centro, donde puede ser densidad real.
 
 La relación entre cercanía y práctica no es uniforme: en adolescentes alemanas, vivir más lejos del gimnasio se asoció con menos
 deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no se asoció con la práctica [6]. **La distancia mide oportunidad, no práctica.**
+
+## Hasta dónde se llega a pie
+Desde cualquier punto, el servidor recorre las calles y dibuja las que se alcanzan en 15, 30 y 45 minutos, con cuánta gente vive ahí y cuántos espacios hay (`lib/red.ts`). No usa círculos ni
+envolventes, que saltan ríos y barrancos. Misma velocidad que el resto: 4.5 km por hora, sin contar cuestas. En 6 puntos de prueba, un cálculo aparte en Python dio los mismos espacios y una
+cantidad de personas con diferencias de hasta 3 %, porque el servidor junta por cruce a quienes viven cerca.
+
+## Qué tan firme es la falta (`analisis/patrones.py`)
+**¿Cuánto le falta al mapa?** Se compara con Overture Places, que según su documentación no toma datos de OpenStreetMap. De 168 canchas, estadios y polideportivos con nombre de instalación, el
+66.1 % tiene un espacio dibujado a 150 m o menos (intervalo de 95 %: 58.6 a 72.8; por casualidad sería 9.8 %). En Ahuachapán son 2 de 14, claramente menos que en el resto; ahí la falta puede ser del
+mapa. En los demás no se ve diferencia, pero hay pocos casos: de 0 a 44 por departamento.
+- Los 57 que no coinciden son **lugares por verificar**. Pueden estar cerrados, mal ubicados o no ser canchas. No cuentan en ninguna cifra; si todos existieran, el 38.8 % a 2 km bajaría a 37.7 %.
+- Si al mapa le faltara un tercio de los sitios en todo el país y estuvieran donde vive más gente, el 38.8 % bajaría a cerca de 30 %. **Es un supuesto**, no una medición.
+- Se probó antes si la proporción de edificios dibujados a mano servía para saber dónde falta mapear. No sirve: no predice si las canchas están dibujadas.
+
+**¿Es un patrón o es azar?** Los mismos sitios se reparten 1,998 veces al azar, en proporción a la gente, y se mide lo mismo. Se corrige por hacer muchas comparaciones a la vez (Benjamini-Hochberg, 5 %).
+- **En el país, pesa más cuántas canchas hay que dónde están.** Al azar quedaría sin espacio a 2 km entre 32.1 % y 38.7 % de la gente; hoy es el 38.8 %. El rango es amplio porque depende de si las canchas a
+  50, 100 o 250 m se cuentan como un solo sitio. Con 100 m la diferencia parecía clara; con 250 m desaparece. Por eso solo se señala lo que sale igual en los tres casos. La página toma como igual una diferencia nacional menor de 1 punto.
+- **Por municipio sí hay diferencias.** A 2 km falta más de lo esperable en 4 (Ahuachapán Centro, Santa Ana Centro, San Salvador Centro y Cuscatlán Norte) y menos en 7 (los tres de Sonsonate con centro, este y
+  oeste, Chalatenango Sur, San Miguel Norte y los dos de Morazán). Chalatenango Sur está en el borde: con la regla de conteo anterior no salía. «Más de lo esperable» no es «peor»: en San Salvador Centro falta al 8.8 % y al azar sería 1.6 %.
+- Se probó por bloques de 5 km y ninguno se distinguió: son 867 comparaciones con muy pocos sitios en cada una.
+- No se usa el índice de Moran sobre las distancias: dos vecinos comparten la cancha más cercana, así que siempre saldría agrupado.
 
 ## Escenarios
 - **A. Mínimo comunitario:** ¿a quién le falta un nivel 1 dentro del radio?
@@ -150,15 +263,17 @@ deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no s
 Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se reporta que cambia.
 
 ## Límites que hay que decir siempre
-- **OSM está incompleto**: de las canchas que menciona otra fuente, aparece el 65 %. «Sin cancha en el mapa» no es «sin cancha».
-- La cuadrícula de población es un modelo. Sin ajustar suma 6.50 millones; se ajusta por departamento al censo 2024, con factores de 0.78 (Chalatenango) a 1.02 (La Unión).
-  Dentro del departamento, dónde vive la gente sigue siendo una estimación. El ajuste supone que el error es igual en todas las edades.
+- **OSM está incompleto**: «sin cancha en el mapa» no es «sin cancha». En Ahuachapán falta claramente más que en el resto; que lo rural esté menos mapeado es posible, pero nuestros datos no alcanzan para afirmarlo.
+- La población de cada municipio es la del censo; dónde vive dentro del municipio es una estimación, con un error mediano cercano al 10 % por distrito.
+- Las cifras públicas por departamento siguen en línea recta. Son un piso: el camino real es igual o más largo.
+- Las calles y veredas sin mapear alargan el recorrido calculado, sobre todo en lo rural.
 - **Los límites distritales abiertos no son confiables.** Entre los 231 distritos comparables, las dos fuentes
-  coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda y por lugar poblado; sumar por distrito es provisional.
-- El nivel de cada espacio se deduce de su nombre, su tamaño y una lista parcial. «Comunitario» quiere decir que nada indica un nivel mayor, no que alguien lo haya comprobado.
-- Pueden faltar gimnasios techados: se leen terrenos deportivos dibujados, no edificios.
+  coinciden en 0.53 de mediana (intersección sobre unión; 1 sería idéntico) y en 109 no llegan a 0.5 (`analisis/contraste_limites.py`). Presión y distancia se calculan por celda; se presentan por municipio y departamento, con límites provisionales, y no por distrito.
+- «Estadio» es lo que alguien etiquetó o nombró así en OpenStreetMap. No dice aforo ni graderías.
+- El nivel municipal sale sobre todo del nombre: una sede que nadie nombró en el mapa aparece como comunitaria, y eso alarga la distancia.
+- La lista del INDES es de 2019: puede haber cierres, aperturas o cambios de nombre.
 - Tener un polígono no dice si la cancha está abierta, en buen estado o es gratuita.
-- Las tasas por habitante del inventario solo se publican cuando todos los distritos de un territorio están completos.
+- Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
 
 ## Referencias
 1. Tao et al. (2020), *Int. J. for Equity in Health*. [2SFCA jerárquico](https://scispace.com/papers/hierarchical-two-step-floating-catchment-area-2sfca-method-1bwyi42ar9)
