@@ -24,6 +24,7 @@ CERRADOS = {"private", "customers", "no"}
 USABLES = ["pitch", "stadium", "track"]  # donde se practica; parques, juegos infantiles y campos de golf se dibujan, no se cuentan
 ESTADIO_MIN_M2 = 1000  # supuesto: lo etiquetado como estadio y más chico que esto es una cancha (hay de tenis, de 264 m²)
 PIEZA_M2, PIEZA_M = 200, 150  # atletismo por debajo de esto, en área o en largo si es una línea, es una pieza (círculo de lanzamiento, foso, carril de salto) y no una pista
+MISMO_TRAZO_M = 15  # supuesto: dos pistas del mismo deporte cuyos bordes de afuera no se separan más que esto son la misma, dibujada dos veces
 # Los distritos del área metropolitana de San Salvador, según la OPAMSS
 AMSS = {"San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
         "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]}
@@ -216,6 +217,8 @@ def marcar(e):
     Devuelve `fuera` (por qué no se cuenta: «uso», «acceso», «pieza», «doble»; None si se cuenta), `estadio` y `nombre`.
     Un estadio que ya trae sus canchas dibujadas adentro cede el puesto, y el nombre si hace falta, a la principal: cada lugar cuenta una vez.
     La principal es la cancha más grande que se cuenta; si ninguna pasa de ESTADIO_MIN_M2, la pista.
+    De dos dibujos idénticos del mismo deporte queda uno: la cancha antes que el estadio, y el que registra más deportes.
+    De una pista dibujada como anillo y como relleno queda el anillo, que es la pista; el relleno abarca lo que hay en medio.
     """
     e = e.reset_index(drop=True)
     nombre, area = e["nombre"].astype(object).where(e["nombre"].notna(), ""), e["area_m2"].fillna(0)
@@ -227,7 +230,12 @@ def marcar(e):
     forma["geometry"] = forma.make_valid()
     dentro = forma.set_geometry(forma.representative_point())
     par = gpd.sjoin(dentro[["geometry"]], forma.loc[forma["clase"] != "track", ["geometry"]], predicate="within").reset_index(names="hijo").rename(columns={"index_right": "padre"})
-    par = par[(par["hijo"] != par["padre"]) & (area[par["padre"]].to_numpy() > area[par["hijo"]].to_numpy())]
+    # El que cede es el más grande; si miden lo mismo, el estadio, y si no, el que registra menos deportes
+    puesto = pd.DataFrame({"a": area, "b": e["clase"] == "stadium", "c": -e["deportes"].map(len)}).sort_values(["a", "b", "c"], kind="stable")
+    puesto = pd.Series(range(len(e)), index=puesto.index)
+    par = par[puesto[par["padre"]].to_numpy() > puesto[par["hijo"]].to_numpy()]
+    # Con el mismo contorno, una cancha y una pista son dos usos: solo cede el dibujo que no agrega ningún deporte
+    par = par[[area[p] > area[h] or set(e["deportes"][p]) <= set(e["deportes"][h]) for p, h in zip(par["padre"], par["hijo"])]]
     fuera = pd.Series(np.select([~usable, cerrado, pieza, e.index.isin(par["padre"])], ["uso", "acceso", "pieza", "doble"], ""), index=e.index)
     for padre, hijos in par.groupby("padre")["hijo"]:
         if not estadio[padre] or fuera[padre] != "doble":
@@ -237,6 +245,13 @@ def marcar(e):
         if hijos and not estadio[hijos].any():
             h = max(hijos, key=lambda h: (area[h] >= ESTADIO_MIN_M2, e["clase"][h] != "track", area[h]))
             estadio[h], nombre[h] = True, nombre[h] or nombre[padre]
+    pista = e[(e["clase"] == "track") & (fuera == "")]
+    borde = pista.geometry.map(lambda g: g.exterior if g.geom_type == "Polygon" else g)
+    par = gpd.sjoin(pista[["geometry"]], pista[["geometry"]], predicate="intersects").reset_index(names="hijo").rename(columns={"index_right": "padre"})
+    for hijo, padre in par[["hijo", "padre"]].itertuples(index=False):
+        if puesto[padre] > puesto[hijo] and set(e["deportes"][padre]) == set(e["deportes"][hijo]) and borde[padre].hausdorff_distance(borde[hijo]) <= MISMO_TRAZO_M:
+            fuera[padre], estadio[hijo], nombre[hijo] = "doble", estadio[hijo] | estadio[padre], nombre[hijo] or nombre[padre]
+            estadio[padre] = False
     assert not (estadio & (fuera != "")).any(), "un estadio quedó fuera del conteo"
     return pd.DataFrame({"fuera": fuera.where(fuera != "", None), "estadio": estadio, "nombre": nombre.where(nombre != "", None)})
 
@@ -264,22 +279,35 @@ def oferta(capas: Path, pais: str, utm):
 
 
 def sedes_por_nivel(capas: Path, pais: str, utm):
-    """Los lugares de nivel municipal (2) y nacional o departamental (3), una fila por lugar: id, nombre, nivel, por, indes, punto y geometry.
+    """Los lugares de nivel municipal (2) y nacional o departamental (3), una fila por lugar: id, nombre, departamento, nivel, por, indes,
+    jugadores, punto y geometry. `jugadores`: los que caben a la vez en todos sus dibujos; None si no está dibujado.
 
     Un estadio con su cancha y su pista es un solo destino. Los de la lista de sedes van siempre, estén dibujados o no y aunque
     el mapa los marque como privados: lo que se mide es a qué distancia queda la sede, no si presta la cancha.
     """
     e = _espacios(capas, pais, utm)
     e["lugar"] = e["sede"].where(e["sede"].notna(), e["nombre"])
-    dibujos = e[e["fuente"].notna()].groupby("lugar")["geometry"].agg(lambda g: g.union_all())
+    e["jugadores"] = [capacidad(f, None) if pd.isna(f["fuera"]) or f["fuera"] == "acceso" else 0 for _, f in e.iterrows()]
+    listados = e[e["fuente"].notna()].groupby("lugar")
+    dibujos, caben = listados["geometry"].agg(lambda g: g.union_all()), listados["jugadores"].sum()
     e = e[(e["nivel"] == 2) & e["fuera"].isna() & e["fuente"].isna()]
+    e["jugadores"] = e.groupby([e["lugar"].where(e["lugar"].notna(), e["id"]), "departamento"], dropna=False)["jugadores"].transform("sum")
     e = e.sort_values(["estadio", "area_m2"], ascending=False)
     e = e[e["lugar"].isna() | ~e.duplicated(["lugar", "departamento"])].sort_index()
     n = pd.DataFrame(json.loads((capas / pais / "sedes.json").read_text(encoding="utf-8")))
     n = gpd.GeoDataFrame(n, geometry=gpd.points_from_xy(n["lng"], n["lat"]), crs=4326).to_crs(utm)
     n["punto"], n["geometry"] = n.geometry, [dibujos.get(k, p) for k, p in zip(n["nombre"], n.geometry)]
-    columnas = ["id", "nombre", "nivel", "por", "indes", "punto", "geometry"]
+    n["jugadores"] = n["nombre"].map(caben).astype(object).where(n["nombre"].isin(caben.index), None)
+    columnas = ["id", "nombre", "departamento", "nivel", "por", "indes", "jugadores", "punto", "geometry"]
     return pd.concat([e.assign(indes=False, por=e["nivel_por"], nombre=e["lugar"], punto=e.representative_point())[columnas], n.assign(indes=n["indes"].notna())[columnas]], ignore_index=True)
+
+
+def otra_clasificacion(sedes, espacios):
+    """Al revés de la regla, para saber cuánto pesa: los que quedaron sin clasificar cuentan como municipales, y lo que solo está
+    en la lista del INDES no cuenta como nacional. `sedes`: sedes_por_nivel(); `espacios`: oferta(). Devuelve {nivel: lugares}."""
+    dudosos = espacios[espacios["nivel_por"].isin(["estadio_dudoso", "nombre_y_tamano"])]
+    dudosos = dudosos.assign(jugadores=[capacidad(f, None) for _, f in dudosos.iterrows()], punto=dudosos.representative_point())
+    return {"municipal": pd.concat([sedes, dudosos], ignore_index=True), "nacional": sedes[(sedes["nivel"] == 3) & (sedes["por"] != "indes")].reset_index(drop=True)}
 
 
 def instalaciones(ruta: Path, utm):

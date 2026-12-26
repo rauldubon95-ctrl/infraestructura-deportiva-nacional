@@ -32,7 +32,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 25 dic ✅ | Distancias por calle a los niveles municipal y nacional; esta rama y `main` unidas | servidor y Python coinciden en 180 de 180 trayectos; se dice cuánto dependen de la clasificación |
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
-| 26 dic | Antes de empezar, quitar 12 espacios que se cuentan dos veces (bitácora del 25). Presión en los niveles municipal y nacional, sobre la red vial | sensibilidad calculada; se reporta qué conclusión resiste |
+| 26 dic ✅ | 12 espacios que se contaban dos veces, fuera. Presión en los niveles municipal y nacional, sobre la red vial | calculada de 12 formas; se dice qué conclusión resiste |
 | 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |
 | 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
 | 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
@@ -94,8 +94,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
 9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
 10. **¿Qué es una sede nacional o departamental?** Hoy son 45: 19 de competencia nacional, 7 que solo están en Prodeporte II y 19 que solo están en la lista del INDES. Con las 45, la distancia promedio es 12.3 km; sin las que
-    solo están en la lista del INDES, 15.9. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
-11. **Publicar esta rama**, ya unida con `main`: agrega el nivel de cada espacio y las distancias municipal y nacional. No toca Supabase.
+    solo están en la lista del INDES, 15.9. De esto depende también cuánta gente hay por sede: hoy solo Ahuachapán y La Paz salen igual con los dos criterios. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
+11. **Publicar esta rama**, ya unida con `main`: agrega el nivel de cada espacio, las distancias y la presión municipal y nacional, y corrige 12 espacios contados dos veces. No toca Supabase.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -197,3 +197,13 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   **Hallazgo sin corregir:** 12 espacios se cuentan de más en 11 sitios: 2 canchas repetidas y 9 pistas dibujadas como anillo y como relleno. Es el 0.6 % del total. No se tocó hoy porque mueve cifras ya publicadas; va primero el 26.
   Verificado: 60 puntos al azar por tres destinos, servidor contra Python, diferencia máxima de 0.07 minutos; pruebas de la base; ida y vuelta con QGIS; tipos, lint, construcción, dependencias sin avisos y navegador a 390 px y en
   escritorio, incluida la vista institucional en local.
+- **26 dic (espacios repetidos, y presión por nivel).** En la rama; no se tocó Supabase, Vercel en producción ni `main`, que no ha avanzado.
+  **Corregido:** los 12 espacios de más del hallazgo de ayer. Se cuentan 2,064 en vez de 2,076; los estadios siguen en 102. Se comparó cada cifra con la del día anterior: zonas propuestas, patrones, promedios de
+  distancia y porcentajes de gente sin espacio cerca quedan idénticos; en el mapa, 2 de 42,825 celdas se mueven 10 metros. Cambian los conteos y, en el país, las personas por espacio, menos de 1 %. Alrededor de los 11 sitios la
+  presión sí sube, porque ahí se contaban jugadores dos veces.
+  Nuevo: `presion_sedes.py` y un selector en la vista «Presión» para ver espacios, sedes municipales o sedes nacionales, con mapa, tablas y descargas. Hay una sede municipal o mayor por cada 57,500 personas y una nacional por cada 131,600.
+  **Qué resiste:** en lo municipal, 10 de 14 departamentos quedan siempre del mismo lado del promedio del país; en lo nacional, solo 2. Lo nacional depende del criterio de sede: decisión 10.
+  Errores propios corregidos antes de subir: la capacidad de casi todas las sedes entraba como cero y la prueba de sensibilidad salía perfecta; el Gimnasio Sonsonateco figuraba como dibujado y no lo está; y la ficha de una sede
+  dibujaba un círculo de 2 km que no correspondía a su medida.
+  Verificado: recorridos y presión rehechos con otro cálculo, sin diferencias; pruebas de la base; ida y vuelta con QGIS; tipos, lint, construcción, dependencias sin avisos y navegador a 390 px y en escritorio, incluida la vista
+  institucional en local.

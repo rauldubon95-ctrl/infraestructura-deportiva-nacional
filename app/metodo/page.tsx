@@ -71,7 +71,7 @@ export default function Metodo() {
         <ul className="list-disc space-y-2 pl-5">
           <li>{fuera.uso} parques, áreas de juegos infantiles y campos de golf.</li>
           <li>{fuera.acceso} espacios marcados como privados o solo para clientes.</li>
-          <li>{fuera.doble} predios que ya tienen sus canchas dibujadas adentro. Cuentan esas canchas, no el predio.</li>
+          <li>{fuera.doble} espacios dibujados dos veces: predios que ya tienen sus canchas adentro, y pistas trazadas como anillo y otra vez como relleno. Cuenta la cancha, y en las pistas el anillo.</li>
           <li>{fuera.pieza} partes sueltas de una pista, como los círculos de lanzamiento.</li>
         </ul>
         <p>
@@ -115,7 +115,12 @@ export default function Metodo() {
           dependen de cada cancha. Luego se compara con los turnos que caben en una semana: jugadores a la vez, por horas de uso, entre una hora y media por sesión.
         </p>
         <p>
-          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Los estadios y las canchas de barrio se miden con la misma regla.
+          Las horas de uso, la duración y los jugadores por tipo de cancha son supuestos. Aquí los estadios y las canchas de barrio se miden con la misma regla.
+        </p>
+        <p>
+          Las sedes municipales y nacionales se miden aparte, en carro y a más distancia: 5, 10 y 15 kilómetros por calle las municipales; 25, 50 y 75 las nacionales o departamentales. Como no se sabe
+          su aforo, sus horas ni si se prestan, cada sede cuenta como una y el resultado son personas por sede. Se calcula de 12 formas, cambiando la distancia, el modo de contar y el criterio
+          de qué es una sede. Un territorio solo se señala si sale del mismo lado del promedio del país en las 12.
         </p>
       </section>
       <section>

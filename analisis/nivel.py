@@ -95,10 +95,10 @@ def clasificar(e, sedes, campus=None):
     sedes, dibujada = sedes.reset_index(drop=True), []
     for r in sedes.itertuples():
         junto = vivos[shapely.dwithin(f[vivos], r.geometry, r.radio_m)]
-        dibujada.append(len(junto) > 0)
         assert len(junto) or r.indes, f"no hay ningún espacio dibujado en la sede «{r.nombre}»"
         m = s["sitio"].isin(s["sitio"].iloc[junto]).to_numpy() & ~por.isin(["competencia", "programa"]).to_numpy()
         m[np.setdiff1d(np.arange(len(s)), vivos)] = False
+        dibujada.append(bool(m.any()))  # lo que está junto puede ser de otra sede
         nivel[m], por[m], sede[m], fuente[m] = int(r.nivel), r.por, r.nombre, r.fuente
 
     # ── Cada sitio toma el nivel municipal si alguna de sus partes lo tiene ─
@@ -157,6 +157,17 @@ def casos_a_mano():
         ("pitch", None, ["tenis"], caja(21000, 0, 24, 11), None, 3, "indes"),                             # instalación de la lista, sin nombre en el mapa
         ("pitch", None, ["tenis"], caja(21060, 0, 24, 11), None, 3, "indes"),                             # su otra cancha, dentro del radio que dice la lista
         ("pitch", None, ["tenis"], caja(21200, 0, 24, 11), None, 1, "cancha"),
+        ("stadium", "Estadio Repetido", ["futbol"], caja(24000, 0, 100, 60), "doble", 2, "nombre"),       # el mismo dibujo, dos veces
+        ("pitch", None, ["futbol"], caja(24000, 0, 100, 60), None, 2, "nombre"),
+        ("pitch", "Cancha B", ["futbol"], caja(27000, 0, 100, 60), "doble", 1, "cancha"),
+        ("pitch", "Cancha B", ["futbol", "baloncesto"], caja(27000, 0, 100, 60), None, 1, "cancha"),
+        ("track", None, ["atletismo"], caja(36000, 0, 170, 90), "doble", None, "pista"),                  # una pista como relleno…
+        ("track", None, ["atletismo"], caja(36003, 3, 164, 84) - caja(36013, 13, 144, 64), None, None, "pista"),  # …y como anillo
+        ("track", None, ["patinaje"], caja(36040, 30, 60, 30), None, None, "pista"),                      # otra pista, adentro: no es repetida
+        ("track", None, ["atletismo"], caja(39000, 0, 100, 60), None, None, "pista"),                     # pista y cancha con el mismo contorno: dos usos
+        ("pitch", None, ["futbol"], caja(39000, 0, 100, 60), None, 1, "cancha"),
+        ("pitch", None, ["baloncesto"], caja(33000, 0, 28, 15), None, 1, "cancha"),                       # dos canchas vecinas son dos
+        ("pitch", None, ["baloncesto"], caja(33000, 16, 28, 15), None, 1, "cancha"),
     ]
     e = gpd.GeoDataFrame({"clase": [c[0] for c in casos], "nombre": [c[1] for c in casos], "deportes": [c[2] for c in casos], "acceso": None},
                          geometry=[shapely.transform(c[3], lambda q: q + [300000, 1500000]) for c in casos], crs=32616)

@@ -29,36 +29,36 @@ el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara p
 A Garita Palmera no se le pregunta por qué no tiene un estadio nacional, sino si tiene su nivel 1 y a qué distancia
 quedan el 2 y el 3. La separación por niveles sigue el 2SFCA jerárquico [1].
 
-Cada espacio lleva su nivel: vea «Nivel de cada espacio». **Es una aproximación**: ninguna fuente dice el aforo ni el uso real. La distancia se calcula para los tres niveles; la presión de población, solo para el 1.
+Cada espacio lleva su nivel: vea «Nivel de cada espacio». **Es una aproximación**: ninguna fuente dice el aforo ni el uso real. La distancia y la presión de población se calculan para los tres.
 
 ## Qué se cuenta (`marcar`, en `analisis/comun.py`)
-Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,076**.
+Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,064**.
 
 | No se cuenta | Cuántos | Por qué |
 |---|---:|---|
 | Uso | 91 | parques, juegos infantiles, campos recreativos y golf |
 | Acceso | 58 | marcados privados, de clientes o cerrados |
-| Doble dibujo | 21 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas |
+| Doble dibujo | 33 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas. También la cancha repetida, y la pista trazada como anillo y otra vez como relleno: cuenta el anillo |
 | Pieza | 18 | círculos de lanzamiento y carriles de menos de 200 m² (o 150 m si es línea). Antes cada uno contaba como 20 deportistas |
 
 **Estadios: 102.** Los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén como cancha o pista. Una marca sola no basta si mide menos de 1,000 m²: había canchas de tenis de 264 m². Si el estadio
-ya trae sus canchas adentro, cede el puesto y el nombre a la principal, para contar una vez. Los tres límites de tamaño son **supuestos nuestros**.
+ya trae sus canchas adentro, cede el puesto y el nombre a la principal, para contar una vez. Dos pistas del mismo deporte son la misma si sus bordes de afuera no se separan más de 15 m. Ese límite y los tres de tamaño son **supuestos nuestros**.
 
 ## Nivel de cada espacio (`analisis/nivel.py`)
 OpenStreetMap no trae el nivel ni el aforo, y su etiqueta de estadio falla en los dos sentidos. Lo ponemos con reglas escritas, y la ficha de cada espacio dice cuál se le aplicó. No cambia qué se cuenta.
 
 | Nivel | Espacios | Cómo se asigna |
 |---|---:|---|
-| 3 Nacional o departamental | 78 | están dentro de una de las 45 sedes de `analisis/paises/sv_sedes.csv`. 38 están dibujadas; las otras 7 solo tienen su punto |
-| 2 Municipal | 65 | su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y no dice que sea de una colonia, un cantón o una comunidad |
-| 1 Comunitario | 1,879 | las demás canchas |
-| Sin clasificar | 54 | 22 pistas sin más señas, 22 estadios que nada más confirma y 10 lugares donde el nombre y el tamaño se contradicen |
+| 3 Nacional o departamental | 73 | están dentro de una de las 45 sedes de `analisis/paises/sv_sedes.csv`. 37 están dibujadas; las otras 8 solo tienen su punto |
+| 2 Municipal | 64 | su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y no dice que sea de una colonia, un cantón o una comunidad |
+| 1 Comunitario | 1,878 | las demás canchas |
+| Sin clasificar | 49 | 17 pistas sin más señas, 22 estadios que nada más confirma y 10 lugares donde el nombre y el tamaño se contradicen |
 
 - **Tres motivos para el nivel 3**, y se guarda cuál: 19 sedes de competencia nacional con una fuente que se leyó, 7 que solo están en Prodeporte II (un programa de obras, no una competencia) y 19
   que solo están en la lista del INDES de 2019. Dos canchas sueltas de esa lista quedan en nivel 2.
 - Un espacio dentro de una sede toma el nivel de la sede. Por eso hay más espacios que sedes.
 - **Supuestos:** que el nombre refleja la función, que lo que administra el INDES sirve a más de un municipio, y que un lugar de menos de 4,000 m² no es sede municipal de fútbol.
-- 194 espacios están dentro de una escuela y 25 dentro de una universidad. Cuentan, pero no se sabe si abren al público.
+- 192 espacios están dentro de una escuela y 25 dentro de una universidad. Cuentan, pero no se sabe si abren al público.
 
 ## Instalaciones del INDES (`datos/indes/`)
 Lista oficial de noviembre de 2019: 37 instalaciones con dirección, sin coordenadas. Se ubicaron 35 en mapas abiertos, tres como «probable». No dice el estado de cada una, no trae ninguna en Morazán y no es un
@@ -79,8 +79,8 @@ duración son supuestos por escenario. Cuando haya levantamiento se reemplazan p
 **El radio pesa.** En comparaciones de variantes del método, el tamaño del área de captación es el componente más crítico a escala
 pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
 
-### Lo que ya se calcula (`analisis/presion.py`)
-Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
+### A pie, todos los espacios (`analisis/presion.py`)
+Nivel comunitario. Entran también las sedes mayores, porque a quien las tiene a pie le sirven. **Por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
 
 - **Personas que dependen** de cada espacio: la población se reparte según cercanía y jugadores simultáneos. La suma de los espacios es igual a la
   población con al menos una opción; el programa lo comprueba en cada corrida, junto con un caso resuelto a mano.
@@ -91,7 +91,7 @@ Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimi
 |---|---|
 | Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
 | Horas de uso | 42 por semana; la página permite moverlas de 14 a 84. El [manual del INDES](https://transparencia.gob.sv/descarga_archivo.php?id=NjczNzYz&inst=673763) pide no pasar de 12 en grama natural: 42 puede ser demasiado para esas canchas, y casi nunca se sabe de qué es el piso |
-| Acceso | sin dato se cuenta como abierto: 1,947 de los 2,076 espacios |
+| Acceso | sin dato se cuenta como abierto: 1,935 de los 2,064 espacios |
 
 | Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
@@ -101,6 +101,33 @@ Nivel comunitario, **por la red de calles**, con radios de 1, 2 y 3 km y decaimi
 
 El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.86 a 0.98
 entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo: vea «Qué tan firme es la falta».
+
+### En carro, sedes municipales y nacionales (`analisis/presion_sedes.py`)
+El mismo modelo con otra oferta: cada **sede entera** cuenta como una, y el recorrido es en carro, respetando el sentido de las calles. Los radios son los de la tabla de niveles. No se sabe el aforo, las horas
+ni si la sede se presta; por eso el resultado son **personas por sede** y no turnos.
+
+| Sedes | Cuántas | Personas por sede en el país | Gente sin ninguna a su alcance, con radio bajo · medio · alto |
+|---|---:|---:|---|
+| Municipal o mayor | 103 | 57,500 | 57.5 · 31.1 · 15.1 % |
+| Nacional o departamental | 45 | 131,600 | 12.3 · 1.2 · 0.2 % |
+
+El promedio del país es población entre sedes y no cambia con el radio; lo que cambia es cómo se reparte entre territorios.
+
+**Qué resiste.** Se calcula de 12 formas: tres radios, dos maneras de contar (cada sede igual, o según los jugadores que caben en lo dibujado) y dos criterios de qué es una sede (la regla y la contraria, la
+misma de «Cuánto depende de la clasificación»). Un territorio se señala solo si en las 12 se aparta más de 5 % del promedio del país hacia el mismo lado. El 5 % es un **supuesto nuestro**.
+
+| Nivel | Más gente por sede en las 12 | Menos en las 12 | Depende de cómo se mida |
+|---|---|---|---|
+| Municipal | Ahuachapán, La Libertad, San Salvador y Santa Ana: de 70,000 a 108,000 | Cabañas, Chalatenango, La Unión, Morazán, San Miguel y San Vicente: de 24,000 a 37,000 | 4 departamentos y 16 de 44 municipios |
+| Nacional | Ahuachapán y La Paz: de 162,000 a 306,000 | ninguno | 12 departamentos y 40 de 44 municipios |
+
+- Las cifras de la tabla son de la forma principal: la regla, y cada sede contada igual, con los tres radios.
+- **La comparación municipal resiste; la nacional, casi nada.** El orden entre departamentos concuerda de 0.97 a 1.0 (Spearman) entre radios en lo municipal, y de 0.55 a 0.88 en lo nacional. Al cambiar el
+  criterio de sede baja a 0.91 en lo municipal y a 0.45 en lo nacional. Mientras no se decida qué es una sede nacional, no conviene comparar departamentos con esa cifra.
+- **Menos gente por sede no es estar cerca.** Chalatenango tiene menos gente por sede municipal que el país, y es donde más lejos queda la nacional. Se leen juntas la presión y la distancia.
+- Las 12 formas usan los mismos datos. Que coincidan dice que la conclusión no depende de esas decisiones, no que el mapa esté completo: una sede municipal que nadie nombró no cuenta.
+- De 10 sedes no hay cancha dibujada. Al contar por tamaño toman la mediana de las demás: es un supuesto.
+- Comprobado aparte en 25 casas al azar, con otro cálculo del recorrido, y rehaciendo la presión municipal a 10 km sin el modelo: mismas sedes y mismas cifras.
 
 ## Población: Censo 2024
 `analisis/censo.py` resume las bases públicas del Banco Central de Reserva a conteos por distrito (`datos/censo/`). Los 262 distritos coinciden con el tabulado oficial en
@@ -201,7 +228,7 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 - Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
   gente cubierta no lleva cifra.
 - Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
-- Al menos el 43.2 % de la gente y 335 de 620 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
+- Al menos el 43.2 % de la gente y 328 de 613 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
   Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
 
 **Rutas del área metropolitana.** Dos respuestas del VMT a solicitudes de información, transcritas en `datos/vmt/`:

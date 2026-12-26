@@ -116,10 +116,11 @@ class Red:
         g = csr_matrix((np.r_[t.data, extra.c], (np.r_[t.row, np.full(len(extra), n)], np.r_[t.col, extra.n])), shape=(n + 1, n + 1))
         return dijkstra(g, indices=n)[:n]
 
-    def pares(self, origenes, destinos, tope, lote=64):
-        """Todas las parejas (origen, destino, metros a pie) a menos de `tope`. Origen: nodo y metros; destino: entradas()."""
+    def pares(self, origenes, destinos, tope, modo="pie", lote=64):
+        """Todas las parejas (origen, destino, metros) a menos de `tope`, a pie o en carro («carro_m»). Origen: nodo y metros; destino: entradas()."""
         (no, ao), (predio, nodo, acceso) = origenes, destinos
-        m, i, j, d = self.matriz("pie").tocoo(), [], [], []
+        m, i, j, d = self.matriz(modo), [], [], []
+        m = (m if modo == "pie" else m.T).tocoo()  # se recorre desde el destino: en carro, al revés, para que cuenten los sentidos de circulación
         # Cada destino es un nodo extra del que solo se sale: así un predio con varias entradas no sirve de atajo
         n, total = m.shape[0], int(predio.max()) + 1
         g = csr_matrix((np.r_[m.data, np.maximum(acceso, 1e-6)], (np.r_[m.row, n + predio], np.r_[m.col, nodo])), shape=(n + total,) * 2)

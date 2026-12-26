@@ -65,11 +65,12 @@ export function Clave({ tema, encima, aportes, distrito }: Pick<Props, "tema" | 
         <div className="space-y-0.5">{t.tramos.map((x) => <Muestra key={x.texto} color={x.color} texto={x.texto} />)}</div>
       )}
       {tema !== "nada" && <>
-        {!["presion", "patron", "vehiculo"].includes(tema) && <Muestra color={SIN_DATO} texto={tema === "demora" ? "Sin dato: el mapa oficial no llega" : "Sin ruta mapeada"} />}
+        {!["presion", "sedes-municipal", "sedes-nacional", "patron", "vehiculo"].includes(tema) && <Muestra color={SIN_DATO} texto={tema === "demora" ? "Sin dato: el mapa oficial no llega" : "Sin ruta mapeada"} />}
         <p className="text-tenue">{t.nota} Hexágono pequeño: vive poca gente.</p>
         <p className="text-tenue">Fuente: {t.fuente}.</p>
       </>}
       {encima.has("espacios") && <Muestra redondo color="#f2a600" texto="Espacio deportivo: más grande, más gente depende" />}
+      {encima.has("sedes") && <Muestra redondo color="#f2a600" texto="Sede municipal o nacional: más grande, más gente depende" />}
       {encima.has("indes") && <Muestra color="#14201b" texto="Instalación del INDES, lista de 2019 (blanca: ubicación probable)" />}
       {encima.has("candidatos") && <Muestra redondo color="#ffffff" borde="#b3245f" texto="Lugar por verificar: quizá ya hay una cancha" />}
       {encima.has("zonas") && <Muestra redondo color="#14201b" texto="Zona donde rendiría más una cancha" />}

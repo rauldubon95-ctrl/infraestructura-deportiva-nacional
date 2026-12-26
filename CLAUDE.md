@@ -20,7 +20,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
 | `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden; lo común está en `comun.py` |
 | `analisis/paises/` | un archivo por país: niveles del territorio, censo y equivalencias de nombres. `territorio.py` genera de ahí la migración `0004`; no editarla a mano. `<pais>_sedes.csv` lista las sedes con su fuente y manda sobre las reglas de `nivel.py` |
-| `datos/analisis/sv/` | resultado de `presion.py`, `patrones.py`, `traslado.py`, `viajes.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
+| `datos/analisis/sv/` | resultado de `presion.py`, `presion_sedes.py`, `patrones.py`, `traslado.py`, `viajes.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
 | `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
 | `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. Dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
@@ -53,6 +53,7 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 - Instalaciones del INDES: siempre con «lista de 2019». Ubicación probable va en blanco. No se suman a los espacios.
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
 - Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
+- Sedes municipales y nacionales: se dan personas por sede, nunca turnos ni «de cada 100», porque no se sabe aforo ni horas. Un territorio se señala solo si resiste las 12 formas de `presion_sedes.py`.
 - Lo que «falta más de lo esperable» solo se señala si sale igual con las tres formas de contar sitios (`patrones.py`). Los lugares por verificar no cuentan en ninguna cifra.
 - Viajes al trabajo: por defecto, el destino principal de cada distrito. Los «más numerosos» son casi todos metropolitanos y esconden al resto del país. Lo que solo cubre el área metropolitana se rotula así.
 - Google Maps y Google Earth: solo enlaces para mirar. No se copia nada de ahí, ni a OpenStreetMap. La imagen satelital es la de EOX de 2016; las de 2018 en adelante no permiten uso comercial.

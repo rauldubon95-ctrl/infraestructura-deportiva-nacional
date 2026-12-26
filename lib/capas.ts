@@ -1,11 +1,12 @@
 import { type Deporte, TRAMOS_PRESION, alcanza, aprox, colorPresion } from "./presion";
-import { TRAMOS, distancia } from "./datos";
+import { TRAMOS, distancia, entero } from "./datos";
+import type { NivelSede } from "./sedes";
 import { duracion, minutosAPie } from "./traslado";
 
 /** Lo que se puede pintar sobre el territorio. Uno a la vez: dos colores encimados no se leen. */
-export type Tema = "presion" | "patron" | "pie" | "municipal" | "nacional" | "indes" | "demora" | "vehiculo" | "cruce" | "nada";
+export type Tema = "presion" | "sedes-municipal" | "sedes-nacional" | "patron" | "pie" | "municipal" | "nacional" | "indes" | "demora" | "vehiculo" | "cruce" | "nada";
 /** Lo que se puede encimar sobre el tema */
-export type Encima = "satelite" | "espacios" | "indes" | "candidatos" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
+export type Encima = "satelite" | "espacios" | "sedes" | "indes" | "candidatos" | "zonas" | "trabajo" | "paradas" | "ejes" | "pico";
 /** Lo que solo existe para el área metropolitana de San Salvador, y dónde mirarlo */
 export const SOLO_AMSS: ReadonlySet<Tema | Encima> = new Set(["demora", "ejes", "pico"]);
 export const AMSS = { lat: 13.7, lng: -89.24, zoom: 11.5 };
@@ -13,7 +14,8 @@ export const AMSS = { lat: 13.7, lng: -89.24, zoom: 11.5 };
 type Escalon = { hasta: number; texto: string; color: string };
 type Definicion = {
   nombre: string; pregunta: string; nota: string; fuente: string;
-  columnas: (d: Deporte, km: number) => string[];
+  /** `km`: lo que se camina hasta un espacio. `kmSede`: lo que se viaja en carro hasta una sede de cada nivel. */
+  columnas: (d: Deporte, km: number, kmSede: Record<NivelSede, number>) => string[];
   tramos: Escalon[];
   color: (v: (number | null)[], horas: number) => string;
   leer: (v: (number | null)[], horas: number) => string;
@@ -21,6 +23,21 @@ type Definicion = {
 
 export const SIN_DATO = "#c9cfcb";
 const enTramo = (t: Escalon[], v: number | null) => (v == null ? SIN_DATO : t.find((x) => v < x.hasta)!.color);
+
+/** Personas por cada sede. Los cortes van alrededor del promedio del país: cerca de 57,500 en la municipal y 131,600 en la nacional */
+const tramosSede = (a: string, b: string, c: string, cortes: [number, number, number]): Escalon[] => [
+  { hasta: cortes[0], texto: `Menos de ${a}`, color: "#ece6fa" }, { hasta: cortes[1], texto: `${a} a ${b}`, color: "#cdbff0" }, { hasta: cortes[2], texto: `${b} a ${c}`, color: "#a48ee0" },
+  { hasta: 1e12, texto: `Más de ${c}`, color: "#6f51bf" }, { hasta: Infinity, texto: "Ninguna a su alcance", color: "#3a1f78" },
+];
+const TRAMOS_SEDE: Record<NivelSede, Escalon[]> = { municipal: tramosSede("30,000", "60,000", "120,000", [3e4, 6e4, 12e4]), nacional: tramosSede("65,000", "130,000", "260,000", [65e3, 13e4, 26e4]) };
+/** La celda guarda sedes por cada 100,000 habitantes; cero es «ninguna» */
+const porSede = (v: number) => (v === 0 ? 1e13 : 1e5 / v);
+const temaSede = (n: NivelSede, nombre: string, una: string, fuente: string): Definicion => ({
+  nombre, pregunta: `Personas por cada ${una} a su alcance, por calle`,
+  nota: "Una sede que queda lejos cuenta menos. No se sabe el aforo ni si se presta. La distancia se elige en «Presión».", fuente,
+  columnas: (_, __, kmSede) => [`${n}-${kmSede[n]}`], tramos: TRAMOS_SEDE[n], color: ([v]) => (v == null ? SIN_DATO : enTramo(TRAMOS_SEDE[n], porSede(v))),
+  leer: ([v]) => (v == null ? "Sin dato" : v === 0 ? `Ninguna ${una} a su alcance` : porSede(v) >= 1e6 ? `Una ${una} por cada ${aprox(porSede(v))} personas` : `Una ${una} por cada ${entero(Math.round(porSede(v) / 1000) * 1000)} personas`),
+});
 
 const TRAMOS_CARRO: Escalon[] = [
   { hasta: 10, texto: "Menos de 10 min", color: "#ece6fa" }, { hasta: 20, texto: "10 a 20 min", color: "#cdbff0" }, { hasta: 30, texto: "20 a 30 min", color: "#a48ee0" },
@@ -62,6 +79,8 @@ export const TEMAS: Record<Tema, Definicion> = {
     color: ([v], horas) => (v == null ? SIN_DATO : colorPresion(v, horas)),
     leer: ([v], horas) => (!v ? "Ningún espacio a su alcance" : `${alcanza(v, 10000, horas) < 1 ? "Menos de 1" : alcanza(v, 10000, horas).toFixed(0)} de cada 100 podrían practicar una vez por semana`),
   },
+  "sedes-municipal": temaSede("municipal", "Gente por sede municipal", "sede municipal o mayor", "Censo 2024, red vial de OpenStreetMap; clasificación propia"),
+  "sedes-nacional": temaSede("nacional", "Gente por sede nacional", "sede nacional o departamental", "Censo 2024, red vial de OpenStreetMap; lista propia con la fuente de cada sede"),
   patron: {
     nombre: "Dónde falta más de lo esperable", pregunta: "Gente sin espacio cerca, comparada con repartir las mismas canchas al azar según dónde vive la población",
     nota: "Se compara por municipio, con límites provisionales. Donde el mapa está poco dibujado, la falta puede ser de dibujo y no de canchas.", fuente: "Censo 2024, OpenStreetMap; simulación propia",
@@ -111,6 +130,7 @@ export const TEMAS: Record<Tema, Definicion> = {
 export const ENCIMA: Record<Encima, { nombre: string; nota: string }> = {
   satelite: { nombre: "Imagen satelital", nota: "De 2016, con 10 metros por punto: muestra ciudad, cultivo y bosque, no canchas." },
   espacios: { nombre: "Espacios deportivos", nota: "Aparecen al acercar el mapa. Más grande, más gente depende." },
+  sedes: { nombre: "Sedes municipales o nacionales", nota: "Las del nivel que se elige en «Presión». Más grande, más gente depende." },
   indes: { nombre: "Instalaciones del INDES", nota: "Las de su lista de 2019 que se pudieron ubicar." },
   candidatos: { nombre: "Lugares por verificar", nota: "Los conoce otra fuente y nadie los ha dibujado. No cuentan en las cifras." },
   zonas: { nombre: "Zonas donde rendiría más una cancha", nota: "En orden de cuánta gente ganaría un espacio cerca." },

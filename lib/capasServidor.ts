@@ -2,7 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export type NombreCapa = "celdas" | "espacios" | "resumen" | "traslado" | "traslado_resumen" | "paradas" | "movilidad" | "pico" | "patron" | "patrones" | "candidatos" | "viajes";
+export type NombreCapa = "celdas" | "espacios" | "resumen" | "presion_sedes" | "celdas_sedes" | "traslado" | "traslado_resumen" | "paradas" | "movilidad" | "pico" | "patron" | "patrones" | "candidatos" | "viajes";
 
 const memoria = new Map<NombreCapa, Promise<unknown>>();
 

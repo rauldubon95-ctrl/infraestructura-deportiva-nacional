@@ -8,15 +8,16 @@ import { type Lugar, type Ubicada, entero } from "@/lib/datos";
 import type { Candidato } from "@/lib/patrones";
 import { type Punto, capaHexagonos, capaOpamss, capaSatelital, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres } from "@/lib/mapa";
 import { type CeldaValor, type Ficha, aprox } from "@/lib/presion";
+import type { SedePresion } from "@/lib/sedes";
 import { COLORES_VIAJE, type Trazo } from "@/lib/viajes";
 import { type Alcance, COLORES_ALCANCE, type Parada, type Zona } from "@/lib/traslado";
 
 type Props = {
   departamentos: GeoJSON.FeatureCollection; lugares: Lugar[]; territorio: string;
   tema: Tema; celdas: CeldaValor[]; horas: number; opacidad: number; encima: ReadonlySet<Encima>;
-  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Trazo[]; paradas: Parada[]; candidatos: Candidato[]; indes: Ubicada[]; radio: number;
+  fichas: Ficha[]; aportes: Aporte[]; zonas: Zona[]; flujos: Trazo[]; paradas: Parada[]; candidatos: Candidato[]; indes: Ubicada[]; sedes: SedePresion[]; pasoSede: number; radio: number;
   centro: Punto | null; ruta: [number, number][] | null; alcance: Alcance | null; enfoque: (Punto & { zoom?: number }) | null;
-  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alElegirIndes: (i: Ubicada) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
+  alElegir: (f: Ficha) => void; alElegirAporte: (a: Aporte) => void; alElegirZona: (z: Zona) => void; alElegirCandidato: (c: Candidato) => void; alElegirIndes: (i: Ubicada) => void; alElegirSede: (s: SedePresion) => void; alTocar: (p: Punto) => void; alFallarOficial: () => void; alFallarSatelite: () => void;
 };
 
 const ZOOM_ESPACIOS = 11;
@@ -31,7 +32,7 @@ function curva([a, b]: [number, number], [c, d]: [number, number]): L.LatLngTupl
 export default function MapaCapas(props: Props) {
   const caja = useRef<HTMLDivElement>(null), mapa = useRef<L.Map | null>(null), hexagonos = useRef<ReturnType<typeof capaHexagonos> | null>(null);
   const actual = useRef(props);
-  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, candidatos, indes, radio, centro, ruta, alcance, enfoque } = props;
+  const { tema, celdas, horas, opacidad, encima, fichas, aportes, zonas, flujos, paradas, candidatos, indes, sedes, pasoSede, radio, centro, ruta, alcance, enfoque } = props;
   useEffect(() => { actual.current = props; });
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function MapaCapas(props: Props) {
   }, [tema, celdas, horas]);
   useEffect(() => { hexagonos.current?.capa.setOpacity(opacidad); }, [opacidad, tema, celdas, horas]);
 
-  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico"), verSatelite = encima.has("satelite"), verCandidatos = encima.has("candidatos"), verIndes = encima.has("indes");
+  const verEspacios = encima.has("espacios"), verZonas = encima.has("zonas"), verTrabajo = encima.has("trabajo"), verParadas = encima.has("paradas"), verEjes = encima.has("ejes"), verPico = encima.has("pico"), verSatelite = encima.has("satelite"), verCandidatos = encima.has("candidatos"), verIndes = encima.has("indes"), verSedes = encima.has("sedes");
 
   useEffect(() => {
     if (!verSatelite) return;
@@ -89,6 +90,15 @@ export default function MapaCapas(props: Props) {
     dibujarInstalaciones(g, indes, (i) => actual.current.alElegirIndes(i));
     return () => { g.remove(); };
   }, [verIndes, indes]);
+
+  useEffect(() => {
+    if (!verSedes) return;
+    const g = L.layerGroup().addTo(mapa.current!);
+    // Las grandes primero, para que no tapen a las demás
+    for (const s of [...sedes].sort((a, b) => b.dependen[pasoSede] - a.dependen[pasoSede])) L.circleMarker([s.lat, s.lng], { radius: Math.max(4, Math.min(18, Math.sqrt(s.dependen[pasoSede]) / 27)), color: TINTA, weight: 1.5, fillColor: "#f2a600", fillOpacity: 0.9 })
+      .bindTooltip(`${s.nombre}. Dependen ${aprox(s.dependen[pasoSede])} personas`, { className: "lectura", opacity: 1 }).on("click", (ev) => { L.DomEvent.stop(ev); actual.current.alElegirSede(s); }).addTo(g);
+    return () => { g.remove(); };
+  }, [verSedes, sedes, pasoSede]);
 
   useEffect(() => {
     if (!verTrabajo) return;
@@ -149,7 +159,8 @@ export default function MapaCapas(props: Props) {
 
   useEffect(() => {
     const g = L.layerGroup().addTo(mapa.current!);
-    if (centro && !ruta && !alcance) L.circle([centro.lat, centro.lng], { radius: radio * 1000, color: TINTA, weight: 2, dashArray: "5 6", fill: false, interactive: false }).addTo(g);
+    // Radio cero: una sede se mide por calle a decenas de kilómetros, y un círculo diría otra cosa
+    if (centro && radio && !ruta && !alcance) L.circle([centro.lat, centro.lng], { radius: radio * 1000, color: TINTA, weight: 2, dashArray: "5 6", fill: false, interactive: false }).addTo(g);
     if (centro) L.circleMarker([centro.lat, centro.lng], { radius: 9, color: "#ffffff", weight: 3, fillColor: TINTA, fillOpacity: 1, interactive: false }).addTo(g);
     return () => { g.remove(); };
   }, [centro, ruta, alcance, radio]);

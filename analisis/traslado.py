@@ -24,7 +24,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, instalaciones, leer_censo, oferta, poblacion, sedes_por_nivel
+from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, instalaciones, leer_censo, oferta, otra_clasificacion, poblacion, sedes_por_nivel
 from red import A_PIE_KMH, cargar
 
 ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP = 15, 8, 500, 20
@@ -146,10 +146,8 @@ def main():
               "municipios": {k: {**f.to_dict(), **medir(m_ == k, censo[censo["muni"] == k])} for k, f in ficha.iterrows()}}
 
     # ── ¿Cuánto depende la distancia de cómo se clasificó? ──────────────────
-    # Al revés de la regla: los que quedaron sin clasificar cuentan como municipales, o lo que solo está en la lista del INDES no cuenta como nacional
-    dudosos = e[e["nivel_por"].isin(["estadio_dudoso", "nombre_y_tamano"])]
     salida["variantes"] = {}
-    for k, lugares in (("municipal", pd.concat([mayores, dudosos])), ("nacional", lejos["nacional"][lejos["nacional"]["por"] != "indes"])):
+    for k, lugares in otra_clasificacion(mayores, e).items():
         x = dict(zip(("m", "min"), en_carro(lugares)))
         salida["variantes"][k] = {"lugares": len(lugares), "regla_m": salida["total"][f"{k}-m"]["media"], **{u: {"media": round(float(np.average(q[ok], weights=hab[ok])), 1 if u == "min" else None), "mediana": round(cuantil(q[ok], hab[ok], .5), 1 if u == "min" else None)}
                                                               for u, q in x.items() for ok in [np.isfinite(q)]}}

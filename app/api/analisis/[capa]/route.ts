@@ -2,6 +2,7 @@ import { leerCapa } from "@/lib/capasServidor";
 import { responder } from "@/lib/peticion";
 import type { Candidato, Patrones } from "@/lib/patrones";
 import type { EspacioPresion, ResumenPresion } from "@/lib/presion";
+import type { NivelSede, PresionNivel, PresionSedes } from "@/lib/sedes";
 import { haySesion } from "@/lib/sesion";
 import type { Movilidad, Parada, ResumenTraslado } from "@/lib/traslado";
 import type { Viajes } from "@/lib/viajes";
@@ -20,6 +21,12 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
 
   if (capa === "resumen") {
     return responder(depto ? { ...resumen, total: resumen.departamentos[depto], departamentos: { [depto]: resumen.departamentos[depto] }, municipios: suyos(resumen.municipios), concordancia: null } : resumen);
+  }
+  if (capa === "sedes") {
+    const s = await leerCapa<PresionSedes>("presion_sedes");
+    if (!depto) return responder(s);
+    const recortar = (p: PresionNivel) => ({ ...p, total: p.departamentos[depto], departamentos: { [depto]: p.departamentos[depto] }, municipios: suyos(p.municipios), lista: p.lista.filter((x) => x.departamento === depto), concordancia: null });
+    return responder(Object.fromEntries((Object.keys(s) as NivelSede[]).map((n) => [n, recortar(s[n])])));
   }
   if (capa === "traslado") {
     const t = await leerCapa<ResumenTraslado>("traslado_resumen");
@@ -53,9 +60,9 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
   if (capa === "espacios") return responder(suyos(await leerCapa<Record<string, EspacioPresion>>("espacios")));
   if (capa === "paradas") return responder(await leerCapa<Parada[]>("paradas"));
   if (capa === "celdas") {
-    // Una columna o dos (para el mapa cruzado), de la capa de presión, de la de traslado, de la de hora pico o de la de azar
+    // Una columna o dos (para el mapa cruzado), de las capas de presión, de la de traslado, de la de hora pico o de la de azar
     const pedidas = (q.get("columnas") ?? "").split(",");
-    const capas = await Promise.all([leerCapa<Celdas>("celdas"), leerCapa<Celdas>("traslado"), leerCapa<Celdas>("pico"), leerCapa<Celdas>("patron")]);
+    const capas = await Promise.all([leerCapa<Celdas>("celdas"), leerCapa<Celdas>("celdas_sedes"), leerCapa<Celdas>("traslado"), leerCapa<Celdas>("pico"), leerCapa<Celdas>("patron")]);
     const fuente = capas.find((c) => pedidas.every((p) => c.columnas.indexOf(p) >= 4));
     if (!fuente || pedidas.length > 2) return responder({ error: "Capa no válida." }, 400);
     const col = pedidas.map((p) => fuente.columnas.indexOf(p)), d = depto ? fuente.departamentos.indexOf(depto) : -1;
