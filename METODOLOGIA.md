@@ -1,9 +1,41 @@
-# Metodología · versión 0 (escenarios hipotéticos)
+# Metodología · versión 1
+Del 27 de diciembre de 2026.
 
 ## Punto de partida
-No se conoce un inventario público y georreferenciado de la infraestructura deportiva de El Salvador
-(no apareció en la búsqueda; puede existir uno interno). Por eso esta versión **no describe la realidad: propone
-cómo medirla** y muestra qué se podría concluir. Sus parámetros son supuestos declarados, no hallazgos.
+No encontramos un inventario público y georreferenciado de la infraestructura deportiva de El Salvador. La ley encarga al INDES un listado cada año; lo único que hallamos publicado es una
+lista de 2019 con 37 instalaciones. Por eso esta nota **describe lo que está dibujado en los mapas abiertos, no todo lo que existe**. La población es la del Censo 2024. Los radios, las velocidades
+y la capacidad son supuestos, y cada sección dice cuáles.
+
+## Qué se puede concluir hoy
+«Más» y «menos» comparan con el país. Un territorio se señala solo si queda del mismo lado, y por más de 5 %, en todas las formas de medir. El 5 % es un **supuesto nuestro**.
+
+| Pregunta | Resultado | ¿Resiste? |
+|---|---|---|
+| ¿Hay un espacio al que se llegue a pie? | El 38.8 % de la gente, unos 2,296,000 habitantes, no tiene ninguno mapeado a 2 km por calle. Con 1 km es 57.6 % y con 3 km, 28.3 % | El porcentaje depende del radio. La comparación entre departamentos sí resiste en 13 de 14 |
+| ¿Cuánta gente hay por sede municipal? | Una sede municipal o mayor por cada 57,500 personas | Resiste en 10 de 14 departamentos |
+| ¿Y por sede nacional o departamental? | Una por cada 131,600 personas | **No resiste en ninguno.** No conviene comparar departamentos con esta cifra |
+| ¿La oferta de cada deporte está donde vive la gente? | La Libertad y San Salvador tienen el 63.0 % de la capacidad de baloncesto y el 39.3 % de la gente. En fútbol, el 29.9 % | Sí, aun en el caso menos favorable (52.0 % y 32.5 %) |
+| ¿Cuánto ayudaría construir? | 15 canchas en los mejores puntos darían un espacio a 2 km a 138,820 personas, el 6.0 % de quienes no lo tienen | El número es del modelo. Cuáles puntos cambia según cómo se mida |
+
+**Son dos carencias distintas, y casi no coinciden en el mapa:**
+
+| Lo que resiste | Departamentos |
+|---|---|
+| Más gente sin espacio a pie, y menos gente por sede municipal | Cabañas, Chalatenango, La Unión, San Miguel y San Vicente |
+| Menos gente sin espacio a pie, y más gente por sede municipal | La Libertad y San Salvador |
+| Más en las dos | Ahuachapán y Santa Ana |
+| Solo una de las dos se puede afirmar | Cuscatlán, La Paz y Usulután: más gente sin espacio a pie. Sonsonate: menos. Morazán: menos gente por sede municipal |
+
+- En Ahuachapán el mapa está claramente más incompleto que en el resto: parte de lo que falta puede ser dibujo y no canchas.
+- Menos gente por sede no quiere decir que la sede quede cerca. Vea «En carro, sedes municipales y nacionales».
+- Nada de esto dice en qué estado está cada lugar, si abre al público ni cuánta gente practica.
+
+### Cómo comprobar las cifras
+```bash
+python analisis/comprobar_nota.py
+```
+Compara las cifras de esta nota con los resultados guardados en el repositorio y falla si alguna no coincide. Al final dice qué números no puede comprobar: los de fuentes externas, los supuestos y las pruebas que se
+hicieron una sola vez. Con `--datos analisis/datos` repite también los tres contrastes sueltos. `python analisis/todo.py` rehace los resultados desde los datos.
 
 ## Por qué no basta «m² por habitante»
 Primer cálculo, en línea recta y con lo que hay en OpenStreetMap (`analisis/exploracion_inicial.py`):
@@ -27,7 +59,8 @@ el resto de la oferta queda lejos. Comparar los tres lugares con una sola vara p
 | 3 Nacional o departamental | sede de alto rendimiento o gran aforo | 25 · 50 · 75 km |
 
 A Garita Palmera no se le pregunta por qué no tiene un estadio nacional, sino si tiene su nivel 1 y a qué distancia
-quedan el 2 y el 3. La separación por niveles sigue el 2SFCA jerárquico [1].
+quedan el 2 y el 3. Separar niveles, con radios y medios de transporte distintos, viene del 2SFCA jerárquico [1]; no lo seguimos completo. Ese método suma los niveles en un solo puntaje y agrega una penalización
+por distancia absoluta. Aquí los niveles no se suman, porque una cancha de barrio no reemplaza a un estadio, y la distancia se da aparte.
 
 Cada espacio lleva su nivel: vea «Nivel de cada espacio». **Es una aproximación**: ninguna fuente dice el aforo ni el uso real. La distancia y la presión de población se calculan para los tres.
 
@@ -65,7 +98,7 @@ Lista oficial de noviembre de 2019: 37 instalaciones con dirección, sin coorden
 inventario de lo público. No se suman a los espacios, porque muchas ya están dibujadas. Las dos sin ubicar y las dudas están en `datos/indes/LEAME.md`.
 
 ## Presión de población
-Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2]:
+Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2, 3]:
 
     presión_j = Σ_i  P_i · f(d_ij) / Σ_k S_k · f(d_ik)
 
@@ -76,8 +109,16 @@ menos presión que uno solitario con la misma población alrededor.
 **Capacidad semanal (supuesta):** jugadores simultáneos según reglamento × horas útiles ÷ duración de la sesión. Horas útiles y
 duración son supuestos por escenario. Cuando haya levantamiento se reemplazan por horas, estado e iluminación medidos.
 
-**El radio pesa.** En comparaciones de variantes del método, el tamaño del área de captación es el componente más crítico a escala
-pequeña [3], y lo urbano y lo rural requieren radios distintos [4]. Por eso todo se calcula con los tres radios.
+**Dónde está probado y dónde no.** En los hospitales de Florida, lo que estima el 2SFCA invertido se comparó con los pacientes que de verdad tuvo cada uno: R² de 0.62 [3]. El 2SFCA ya se ha usado con instalaciones
+deportivas, por ejemplo en Gales [10] y en Dongguan, China [11]. De los 19 trabajos que dio una búsqueda en OpenAlex leímos el título y, cuando lo había, el resumen: no vimos uno que lo compare con cuánta gente llega a
+cada cancha. Aquí tampoco hay con qué hacerlo. Hasta entonces, *personas que dependen* es un reparto posible, no un conteo.
+
+**El radio y la curva pesan.** A escala de un barrio, lo más crítico es el tamaño del área; a la de un estado, pesa más la forma de la curva de distancia [4]. Y con un solo radio para todos las afueras de las ciudades
+salen peor de lo que están [5]. Por eso todo se calcula con tres radios, y además:
+- **sin decaimiento**: dentro del radio, cerca y lejos pesan igual;
+- **con radio variable**: cada persona usa el menor de los tres radios que le da al menos una opción. Es una **regla nuestra**, más simple que las de [5].
+
+A pie, ninguna de las dos cambia el orden de los departamentos: la concordancia (Spearman) va de 0.99 a 1.0 en jugadores por persona. En las sedes sí cuentan, y entran en las formas de medir de abajo.
 
 ### A pie, todos los espacios (`analisis/presion.py`)
 Nivel comunitario. Entran también las sedes mayores, porque a quien las tiene a pie le sirven. **Por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
@@ -102,6 +143,9 @@ Nivel comunitario. Entran también las sedes mayores, porque a quien las tiene a
 El porcentaje depende mucho del radio y de cómo se mida la distancia. El orden entre departamentos es más estable: su concordancia (Spearman) va de 0.86 a 0.98
 entre radios y de 0.95 a 1.0 entre calle y línea recta. Ese orden también puede reflejar dónde hay menos mapeo: vea «Qué tan firme es la falta».
 
+**Qué resiste.** Se compara cada departamento con el país de 6 formas: los tres radios, por calle y en línea recta. Tienen más gente sin espacio en las 6 Ahuachapán, Cabañas, Chalatenango, Cuscatlán, La Paz, La Unión,
+San Miguel, San Vicente, Santa Ana y Usulután; menos en las 6, La Libertad, San Salvador y Sonsonate. Morazán depende de cómo se mida. De los 44 municipios resisten 32.
+
 ### En carro, sedes municipales y nacionales (`analisis/presion_sedes.py`)
 El mismo modelo con otra oferta: cada **sede entera** cuenta como una, y el recorrido es en carro, respetando el sentido de las calles. Los radios son los de la tabla de niveles. No se sabe el aforo, las horas
 ni si la sede se presta; por eso el resultado son **personas por sede** y no turnos.
@@ -113,19 +157,20 @@ ni si la sede se presta; por eso el resultado son **personas por sede** y no tur
 
 El promedio del país es población entre sedes y no cambia con el radio; lo que cambia es cómo se reparte entre territorios.
 
-**Qué resiste.** Se calcula de 12 formas: tres radios, dos maneras de contar (cada sede igual, o según los jugadores que caben en lo dibujado) y dos criterios de qué es una sede (la regla y la contraria, la
-misma de «Cuánto depende de la clasificación»). Un territorio se señala solo si en las 12 se aparta más de 5 % del promedio del país hacia el mismo lado. El 5 % es un **supuesto nuestro**.
+**Qué resiste.** Se calcula de 32 formas: cuatro alcances (los tres radios y el variable), con y sin decaimiento, dos maneras de contar (cada sede igual, o según los jugadores que caben en lo dibujado) y dos
+criterios de qué es una sede (la regla y la contraria, la misma de «Cuánto depende de la clasificación»). Hasta el 26 de diciembre eran 12, sin el radio variable ni la curva plana.
 
-| Nivel | Más gente por sede en las 12 | Menos en las 12 | Depende de cómo se mida |
+| Nivel | Más gente por sede en las 32 | Menos en las 32 | Depende de cómo se mida |
 |---|---|---|---|
-| Municipal | Ahuachapán, La Libertad, San Salvador y Santa Ana: de 70,000 a 108,000 | Cabañas, Chalatenango, La Unión, Morazán, San Miguel y San Vicente: de 24,000 a 37,000 | 4 departamentos y 16 de 44 municipios |
-| Nacional | Ahuachapán y La Paz: de 162,000 a 306,000 | ninguno | 12 departamentos y 40 de 44 municipios |
+| Municipal | Ahuachapán, La Libertad, San Salvador y Santa Ana: de 70,000 a 108,000 | Cabañas, Chalatenango, La Unión, Morazán, San Miguel y San Vicente: de 24,000 a 37,000 | 4 departamentos y 20 de 44 municipios |
+| Nacional | ninguno | ninguno | los 14 departamentos y los 44 municipios |
 
 - Las cifras de la tabla son de la forma principal: la regla, y cada sede contada igual, con los tres radios.
-- **La comparación municipal resiste; la nacional, casi nada.** El orden entre departamentos concuerda de 0.97 a 1.0 (Spearman) entre radios en lo municipal, y de 0.55 a 0.88 en lo nacional. Al cambiar el
+- **La comparación municipal resiste; la nacional, no.** Con 12 formas parecían firmes Ahuachapán y La Paz en lo nacional; con 32 dejan de serlo. El orden entre departamentos concuerda de 0.97 a 1.0 (Spearman) entre radios en lo municipal, y de 0.55 a 0.88 en lo nacional. Al cambiar el
   criterio de sede baja a 0.91 en lo municipal y a 0.45 en lo nacional. Mientras no se decida qué es una sede nacional, no conviene comparar departamentos con esa cifra.
-- **Menos gente por sede no es estar cerca.** Chalatenango tiene menos gente por sede municipal que el país, y es donde más lejos queda la nacional. Se leen juntas la presión y la distancia.
-- Las 12 formas usan los mismos datos. Que coincidan dice que la conclusión no depende de esas decisiones, no que el mapa esté completo: una sede municipal que nadie nombró no cuenta.
+- **Menos gente por sede no es estar cerca.** Este método compara una sede con las demás que alcanza la gente; no ve si todas quedan lejos, un sesgo que ya está descrito [1]. Chalatenango tiene menos gente por sede
+  municipal que el país, y es donde más lejos queda la nacional. Se leen juntas la presión y la distancia.
+- Las 32 formas usan los mismos datos. Que coincidan dice que la conclusión no depende de esas decisiones, no que el mapa esté completo: una sede municipal que nadie nombró no cuenta.
 - De 10 sedes no hay cancha dibujada. Al contar por tamaño toman la mediana de las demás: es un supuesto.
 - Comprobado aparte en 25 casas al azar, con otro cálculo del recorrido, y rehaciendo la presión municipal a 10 km sin el modelo: mismas sedes y mismas cifras.
 
@@ -147,9 +192,14 @@ menos de 10 personas se juntan en «otros».
 - La tabla `cod-ps-slv` de HDX, que antes se tomaba como población 2024, es una **proyección** del censo de 2007 según su nota técnica. Ya no se usa como base.
 
 ## Derecho a practicar deporte
-La Carta Internacional de la Educación Física, la Actividad Física y el Deporte (UNESCO, revisada en 2015) lo reconoce en su artículo 1. Aquí se miden dos
-condiciones mínimas para ejercerlo: que haya un espacio cerca y que alcance. Seguridad, costo, horarios y participación de mujeres no salen del mapa; los pregunta
-el formulario. Un porcentaje bajo señala una limitación probable, no prueba una violación del derecho. Falta leer la Ley General de los Deportes antes de citarla.
+La Ley General de los Deportes [8] dice que «todos los habitantes tienen el derecho a la práctica del deporte y la actividad física sin discriminación alguna» (artículo 2, letra j) y obliga al Órgano Ejecutivo a
+garantizar «el derecho fundamental de acceder al deporte» (artículo 3). La carta de la UNESCO [9] también lo reconoce, en su artículo 1.
+
+La misma ley encarga al INDES «realizar anualmente un listado de las instalaciones deportivas», con las alcaldías y los sectores público y privado (artículo 8, letra i). El 27 de diciembre lo buscamos en las secciones
+del INDES en el portal de transparencia y no apareció. **Eso no prueba que no exista**: puede estar sin publicar o con otro nombre. Sería la mejor fuente para reemplazar buena parte de estos supuestos.
+
+Aquí se miden dos condiciones mínimas para ejercer el derecho: que haya un espacio cerca y que alcance. Seguridad, costo, horarios y participación de mujeres no salen del mapa; los pregunta
+el formulario. Un porcentaje bajo señala una limitación probable, no prueba una violación del derecho.
 
 ## Aportes de quienes practican
 `/aportar` recoge lugar, deporte, instalación, personas en un día normal y días por semana. **Asistencias por semana** = personas × días. Se comparan con:
@@ -258,8 +308,9 @@ carro ni moto). La página dice en cuántas sale una zona a 2 km o menos de la p
 también pide confirmar la población si una zona tiene más del triple de personas por edificio que el promedio del país. Hoy pasa en dos lugares, con radios de 1 y 3 km: uno en
 Chalatenango Sur, donde la estimación no es confiable, y otro en San Salvador Centro, donde puede ser densidad real.
 
-La relación entre cercanía y práctica no es uniforme: en adolescentes alemanas, vivir más lejos del gimnasio se asoció con menos
-deporte bajo techo [5]; en adolescentes de Países Bajos, la disponibilidad no se asoció con la práctica [6]. **La distancia mide oportunidad, no práctica.**
+**Cercanía no es práctica.** En Alemania, tener un gimnasio cerca se asoció con más deporte bajo techo solo en chicas adolescentes de zonas rurales; no en varones, ni en chicas de ciudad, ni con canchas de tenis o
+piscinas [6]. En Róterdam y sus alrededores, tener instalaciones o parques cerca no se asoció con la práctica de los adolescentes, y la cohesión del vecindario sí [7]. Los dos estudios son de un solo momento: muestran
+asociación, no causa. No encontramos uno de El Salvador. **La distancia mide oportunidad, no práctica.**
 
 ## Hasta dónde se llega a pie
 Desde cualquier punto, el servidor recorre las calles y dibuja las que se alcanzan en 15, 30 y 45 minutos, con cuánta gente vive ahí y cuántos espacios hay (`lib/red.ts`). No usa círculos ni
@@ -282,12 +333,13 @@ mapa. En los demás no se ve diferencia, pero hay pocos casos: de 0 a 44 por dep
 - Se probó por bloques de 5 km y ninguno se distinguió: son 867 comparaciones con muy pocos sitios en cada una.
 - No se usa el índice de Moran sobre las distancias: dos vecinos comparten la cancha más cercana, así que siempre saldría agrupado.
 
-## Escenarios
-- **A. Mínimo comunitario:** ¿a quién le falta un nivel 1 dentro del radio?
-- **B. Concentración:** ¿qué parte de la capacidad de cada deporte está en qué parte de la población?
-- **C. Intervención:** si se agregan *n* canchas de un deporte, ¿dónde baja más la presión?
+## Concentración por deporte
+¿La oferta de cada deporte está donde vive la gente? Se suman los jugadores que caben a la vez en lo mapeado. La Libertad y San Salvador, con el 39.3 % de la población, reúnen el 63.0 % de la capacidad de baloncesto y
+el 29.9 % de la de fútbol y futsal.
 
-Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se reporta que cambia.
+- 164 espacios no dicen de qué deporte son. Si todos los de afuera fueran de baloncesto, los dos departamentos todavía tendrían el 52.0 %; y si todos los de adentro fueran de fútbol, tendrían el 32.5 %. La conclusión no cambia.
+- Queda una duda que no podemos resolver: que en las ciudades se dibujen más las canchas de baloncesto, por ejemplo las de escuelas. Con lo que hay no se puede saber.
+- El otro deporte con más espacios registrados es tenis, con 78. Con tan pocos no se comparan departamentos.
 
 ## Límites que hay que decir siempre
 - **OSM está incompleto**: «sin cancha en el mapa» no es «sin cancha». En Ahuachapán falta claramente más que en el resto; que lo rural esté menos mapeado es posible, pero nuestros datos no alcanzan para afirmarlo.
@@ -303,13 +355,18 @@ Una conclusión se reporta solo si se mantiene en los tres radios. Si cambia, se
 - Las tasas por habitante del inventario solo se publican cuando un departamento está completo.
 
 ## Referencias
-1. Tao et al. (2020), *Int. J. for Equity in Health*. [2SFCA jerárquico](https://scispace.com/papers/hierarchical-two-step-floating-catchment-area-2sfca-method-1bwyi42ar9)
-2. Wang (2018), *The Professional Geographer*. [2SFCA invertido](https://scispace.com/papers/inverted-two-step-floating-catchment-area-method-for-3yt9hn87lg)
-3. Chen y Jia (2019), *IJGIS*. [Comparación de 24 modelos](https://scispace.com/papers/a-comparative-analysis-of-accessibility-measures-by-the-two-2wtlr7olyk)
-4. McGrail (2012), *Int. J. of Health Geographics*. [Mejoras recientes al 2SFCA](https://scispace.com/papers/spatial-accessibility-of-primary-health-care-utilising-the-3gvqfx9rd7)
-5. Reimers et al. (2014), *PLOS ONE*. [Cercanía y práctica en Alemania](https://scispace.com/papers/proximity-to-sports-facilities-and-sports-participation-for-5ekb7v1ed9)
-6. Prins et al. (2012), *IJBNPA*. [Disponibilidad y práctica en Países Bajos](https://scispace.com/papers/are-neighbourhood-social-capital-and-availability-of-sports-4ceha9zoe0)
+| | Fuente | Qué leímos |
+|---|---|---|
+| 1 | Tao, Cheng y Liu (2020). Hierarchical two-step floating catchment area (2SFCA) method. *International Journal for Equity in Health*. [10.1186/s12939-020-01280-7](https://doi.org/10.1186/s12939-020-01280-7) | Completo |
+| 2 | Wang (2018). Inverted two-step floating catchment area method for measuring facility crowdedness. *The Professional Geographer*. [10.1080/00330124.2017.1365308](https://doi.org/10.1080/00330124.2017.1365308) | Solo el resumen: es de pago |
+| 3 | Wang (2021). From 2SFCA to i2SFCA: integration, derivation and validation. *International Journal of Geographical Information Science*. [10.1080/13658816.2020.1811868](https://doi.org/10.1080/13658816.2020.1811868) | Completo. Trae la fórmula de [2], y es la misma que usamos |
+| 4 | Chen y Jia (2019). A comparative analysis of accessibility measures by the two-step floating catchment area (2SFCA) method. *International Journal of Geographical Information Science*. [10.1080/13658816.2019.1591415](https://doi.org/10.1080/13658816.2019.1591415) | Resumen y extractos. Compara 24 modelos con tiendas de alimentos en Arkansas |
+| 5 | McGrail (2012). Spatial accessibility of primary health care utilising the two step floating catchment area method. *International Journal of Health Geographics*. [10.1186/1476-072X-11-50](https://doi.org/10.1186/1476-072X-11-50) | Completo |
+| 6 | Reimers y otros (2014). Proximity to sports facilities and sports participation for adolescents in Germany. *PLOS ONE*. [10.1371/journal.pone.0093059](https://doi.org/10.1371/journal.pone.0093059) | Completo |
+| 7 | Prins y otros (2012). Are neighbourhood social capital and availability of sports facilities related to sports participation among Dutch adolescents? *International Journal of Behavioral Nutrition and Physical Activity*. [10.1186/1479-5868-9-90](https://doi.org/10.1186/1479-5868-9-90) | Completo |
+| 8 | Ley General de los Deportes de El Salvador, Decreto 491, Diario Oficial 32, tomo 426, 17 de febrero de 2020. [Texto](https://transparencia.gob.sv/descarga_archivo.php?id=NTMwNjY4) | Los artículos citados. Las [reformas de 2025](https://transparencia.gob.sv/descarga_archivo.php?id=NjE5NzMw) (Decreto 244) no los cambian. Deroga la ley de 2007 |
+| 9 | UNESCO (2015). [Carta Internacional de la Educación Física, la Actividad Física y el Deporte](https://webarchive.unesco.org/web/20160808125225/http://unesdoc.unesco.org/images/0023/002354/235409s.pdf) | Solo lo que muestra el buscador del artículo 1 |
+| 10 | Langford, Higgs y Radcliffe (2017). The application of network-based GIS tools to investigate spatial variations in the provision of sporting facilities. *Annals of Leisure Research*. [10.1080/11745398.2016.1272059](https://doi.org/10.1080/11745398.2016.1272059) | Solo el resumen |
+| 11 | Xiao y otros (2022). Spatial accessibility to sports facilities in Dongguan, China: a multi-preference Gaussian two-step floating catchment area method. *Applied Spatial Analysis and Policy*. [10.1007/s12061-022-09436-4](https://doi.org/10.1007/s12061-022-09436-4) | Solo el resumen |
 
-7. UNESCO (2015). [Carta Internacional de la Educación Física, la Actividad Física y el Deporte](https://webarchive.unesco.org/web/20160808125225/http://unesdoc.unesco.org/images/0023/002354/235409s.pdf)
-
-Consultadas por resumen o por buscador, no a texto completo. Leerlas completas es tarea del 27 de diciembre, antes de citar detalles.
+Los artículos se consultaron en PubMed Central, OpenAlex y SciSpace. Los textos de [1], [3] y [5] son de hospitales y atención médica: sus parámetros no se copian, solo la forma de calcular.

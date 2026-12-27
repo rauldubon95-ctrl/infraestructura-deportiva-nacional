@@ -6,8 +6,9 @@ export type NivelPresion = "espacios" | NivelSede;
 /** `toca`: sedes que le corresponden al repartir cada una entre la gente a su alcance. `personas_por_sede` es nulo si nadie tiene una a su alcance. */
 type MedidaKm = { sin_sede: number; pct_sin_sede: number; toca: number; personas_por_sede: number | null };
 export type MedidaSede = { habitantes: number; km: Record<string, MedidaKm> };
-/** En cuántas de las formas de medir hay más, o menos, gente por sede que en el país. `lado` es 1 o -1 solo si pasa en todas. */
-export type FirmeSede = MedidaSede & { mas: number; menos: number; lado: 1 | 0 | -1 };
+/** En cuántas de las formas de medir hay más, o menos, gente por sede que en el país. `lado` es 1 o -1 solo si pasa en todas.
+ *  `veces`: la menor y la mayor de esas comparaciones; nulo si alguna deja al territorio sin sede. */
+export type FirmeSede = MedidaSede & { mas: number; menos: number; lado: 1 | 0 | -1; veces: [number | null, number | null] };
 /** `dependen`: una cifra por cada radio. `jugadores` nulo: la sede no está dibujada y no se sabe cuántos caben. */
 export type SedePresion = { id: string; nombre: string; departamento: string; nivel: 2 | 3; indes: boolean; lat: number; lng: number; jugadores: number | null; dependen: number[] };
 export type PresionNivel = {

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LISTA_INDES, entero } from "@/lib/datos";
 import { mapeo, variantes } from "@/lib/mapeo";
+import { sede } from "@/lib/resultados";
 import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Método" };
@@ -23,14 +25,17 @@ const FUENTES = [
   ["Imagen satelital de 2016", "EOxCloudless, de EOX, con datos Copernicus Sentinel modificados", "CC BY 4.0", "https://cloudless.eox.at/documentation/license"],
 ] as const;
 
+const LEY = "https://transparencia.gob.sv/descarga_archivo.php?id=NTMwNjY4", formas = sede.municipal.formas;
+const Doi = ({ id, children }: { id: string; children: React.ReactNode }) => <a className={ENLACE} href={`https://doi.org/${id}`} rel="noopener noreferrer" target="_blank">{children}</a>;
+
 export default function Metodo() {
   return (
     <main className="mx-auto max-w-3xl space-y-10 px-4 py-8 sm:py-12 [&_h2]:mb-3 [&_h2]:font-titulo [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:leading-relaxed [&_section]:space-y-3">
       <section>
         <h1 className="font-titulo text-4xl font-bold leading-tight sm:text-5xl">Cómo se calcula y qué no se puede concluir</h1>
         <p>
-          No encontramos un inventario público con la ubicación de la infraestructura deportiva del país. Esta primera versión parte de datos abiertos
-          para mostrar qué se podría estudiar. Sus resultados orientan dónde mirar; no reemplazan un levantamiento en campo.
+          No encontramos un inventario público con la ubicación de la infraestructura deportiva del país. Por eso partimos de datos abiertos: describen lo que está dibujado en los mapas, no todo lo que existe.
+          Los <Link className={ENLACE} href="/resultados">resultados</Link> orientan dónde mirar; no reemplazan un levantamiento en campo.
         </p>
       </section>
       <section>
@@ -107,8 +112,8 @@ export default function Metodo() {
       <section>
         <h2>Presión sobre los espacios</h2>
         <p>
-          La carta de la UNESCO sobre educación física, actividad física y deporte (2015) reconoce la práctica como un derecho fundamental para todos. Para ejercerlo
-          hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros por calle.
+          La <a className={ENLACE} href={LEY} rel="noopener noreferrer" target="_blank">Ley General de los Deportes</a> dice que todos los habitantes tienen derecho a practicar deporte sin discriminación (artículo 2) y obliga al
+          Órgano Ejecutivo a garantizar el acceso (artículo 3). La carta de la UNESCO de 2015 también lo reconoce como un derecho fundamental. Para ejercerlo hacen falta, como mínimo, un lugar cerca y que ese lugar alcance. El análisis mide esas dos condiciones con radios de 1, 2 y 3 kilómetros por calle.
         </p>
         <p>
           La población de cada celda se reparte entre los espacios que tiene cerca: más para los cercanos y para los que admiten más jugadores. Así se estima cuántas personas
@@ -119,9 +124,23 @@ export default function Metodo() {
         </p>
         <p>
           Las sedes municipales y nacionales se miden aparte, en carro y a más distancia: 5, 10 y 15 kilómetros por calle las municipales; 25, 50 y 75 las nacionales o departamentales. Como no se sabe
-          su aforo, sus horas ni si se prestan, cada sede cuenta como una y el resultado son personas por sede. Se calcula de 12 formas, cambiando la distancia, el modo de contar y el criterio
-          de qué es una sede. Un territorio solo se señala si sale del mismo lado del promedio del país en las 12.
+          su aforo, sus horas ni si se prestan, cada sede cuenta como una y el resultado son personas por sede. Se calcula de {formas} formas, cambiando la distancia, cuánto pesa la cercanía, el modo de contar y el criterio
+          de qué es una sede. Un territorio solo se señala si sale del mismo lado del promedio del país en las {formas}.
         </p>
+      </section>
+      <section>
+        <h2>Qué dicen los estudios y qué hacemos distinto</h2>
+        <p>
+          La forma de repartir a la gente se llama 2SFCA. Nació para medir el acceso a la salud y ya se ha usado con instalaciones deportivas en{" "}
+          <Doi id="10.1080/11745398.2016.1272059">Gales</Doi> y en <Doi id="10.1007/s12061-022-09436-4">Dongguan, China</Doi>. No es una medición: es un reparto posible.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Está probada con hospitales, no con canchas.</strong> En Florida, lo que estima se parece a los pacientes que tuvo cada hospital, <Doi id="10.1080/13658816.2020.1811868">con un R² de 0.62</Doi>. No vimos una prueba igual con instalaciones deportivas.</li>
+          <li><strong>Los niveles no se suman.</strong> El <Doi id="10.1186/s12939-020-01280-7">método por niveles</Doi> los junta en un solo puntaje. Aquí no, porque una cancha de barrio no reemplaza a un estadio.</li>
+          <li><strong>Un solo radio para todos castiga a las afueras de las ciudades</strong>, <Doi id="10.1186/1476-072X-11-50">según un estudio en Australia</Doi>. Por eso también probamos un radio que crece para quien no tiene nada cerca. Esa regla es nuestra.</li>
+          <li><strong>Tener un lugar cerca no asegura que se practique.</strong> <Doi id="10.1371/journal.pone.0093059">En Alemania</Doi> la cercanía de un gimnasio se asoció con más deporte solo en chicas de zonas rurales. <Doi id="10.1186/1479-5868-9-90">En Róterdam</Doi> no se asoció, y la cohesión del vecindario sí. No encontramos un estudio de El Salvador.</li>
+        </ul>
+        <p>De Gales y Dongguan leímos solo el resumen; los demás, completos.</p>
       </section>
       <section>
         <h2>Zonas donde rendiría más una cancha</h2>

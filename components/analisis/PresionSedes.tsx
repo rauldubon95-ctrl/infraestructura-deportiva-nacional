@@ -51,7 +51,7 @@ export default function PanelPresionSedes({ p, nivel, paso, depto, alElegir }: P
           <li>No sabemos el aforo, las horas ni si la sede se presta a la gente. Por eso se cuenta cada sede como una y no se calcula cuántas personas podrían practicar.</li>
           <li>{nivel === "municipal" ? "El nivel municipal sale del nombre. Una sede que nadie nombró en el mapa no cuenta aquí, y donde pasa eso las personas por sede salen de más." : "La lista de sedes es nuestra, con la fuente de cada una. Puede faltar alguna."}</li>
           <li>Las distancias de {p.radios_km.join(", ")} km son supuestos nuestros, no una norma.</li>
-          <li>Las {p.formas} formas de medir combinan esas tres distancias, contar igual todas las sedes o según los jugadores que caben en lo dibujado, y dos criterios de qué es una sede de este nivel. {nivel === "municipal"
+          <li>Las {p.formas} formas de medir combinan esas tres distancias y una variable, donde quien no tiene nada cerca viaja más; que la cercanía pese o no; contar igual todas las sedes o según los jugadores que caben en lo dibujado; y dos criterios de qué es una sede de este nivel. {nivel === "municipal"
             ? `El criterio contrario suma los estadios que quedaron sin confirmar: ${p.sedes_contrario} sedes en el país en vez de ${p.sedes}.`
             : `El criterio contrario quita las que solo están en la lista del INDES: ${p.sedes_contrario} sedes en el país en vez de ${p.sedes}.`}</li>
           <li>De {p.sin_tamano} sedes del país la cancha no está dibujada y no se sabe cuántos jugadores caben. Al contar por tamaño se les pone la mediana de las demás.</li>

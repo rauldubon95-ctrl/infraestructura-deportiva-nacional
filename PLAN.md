@@ -33,7 +33,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 23 dic ✅ | Adelantado: presión de población a nivel comunitario, formulario permanente de aportes, acceso con contraseña y vista institucional simulada | probado de punta a punta en local; tabla creada en producción |
 | 23 dic ✅ | Adelantado: solicitud de acceso de instituciones, con lista para aprobar, rechazar o borrar | una solicitud se envía, se aprueba y se borra de punta a punta |
 | 26 dic ✅ | 12 espacios que se contaban dos veces, fuera. Presión en los niveles municipal y nacional, sobre la red vial | calculada de 12 formas; se dice qué conclusión resiste |
-| 27 dic | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | toda cifra se reproduce con un comando |
+| 27 dic ✅ | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | `analisis/todo.py` rehace las cifras y `analisis/comprobar_nota.py` las compara con la nota; lo que no sale de un archivo se lista |
 | 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
 | 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
@@ -94,8 +94,10 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 8. **Pedir a la OPAMSS** la fecha de sus mapas de tráfico y permiso escrito para usarlos en un producto.
 9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
 10. **¿Qué es una sede nacional o departamental?** Hoy son 45: 19 de competencia nacional, 7 que solo están en Prodeporte II y 19 que solo están en la lista del INDES. Con las 45, la distancia promedio es 12.3 km; sin las que
-    solo están en la lista del INDES, 15.9. De esto depende también cuánta gente hay por sede: hoy solo Ahuachapán y La Paz salen igual con los dos criterios. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
-11. **Publicar esta rama**, ya unida con `main`: agrega el nivel de cada espacio, las distancias y la presión municipal y nacional, y corrige 12 espacios contados dos veces. No toca Supabase.
+    solo están en la lista del INDES, 15.9. De esto depende también cuánta gente hay por sede: con 32 formas de medir, **ninguna comparación nacional entre departamentos resiste**, y por eso la página pública dice que todavía no se pueden comparar. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
+11. **Publicar esta rama**, ya unida con `main`: agrega el nivel de cada espacio, las distancias y la presión municipal y nacional, la página `/resultados`, y corrige 12 espacios contados dos veces. No toca Supabase.
+12. **Pedir al INDES**, por acceso a la información pública, el listado anual de instalaciones que la Ley General de los Deportes le pide llevar (artículo 8, letra i). No apareció entre lo que el INDES publica en
+    transparencia.gob.sv; eso no prueba que no exista. Con él se resolvería buena parte del punto 10.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -207,3 +209,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   dibujaba un círculo de 2 km que no correspondía a su medida.
   Verificado: recorridos y presión rehechos con otro cálculo, sin diferencias; pruebas de la base; ida y vuelta con QGIS; tipos, lint, construcción, dependencias sin avisos y navegador a 390 px y en escritorio, incluida la vista
   institucional en local.
+- **27 dic.** Nota metodológica, versión 1, y página pública `/resultados`. De los estudios, cuatro se leyeron completos y de los demás solo el resumen o extractos; la nota dice cuál es cuál. Dos frases decían más de lo que el estudio sostiene y se corrigieron.
+  `presion_sedes.py` pasa de 12 a 32 formas de medir: suma un radio que crece para quien no tiene nada cerca y la opción de que la cercanía no pese. En lo municipal resisten los mismos 10 departamentos y 24 de 44 municipios (antes 28).
+  **En lo nacional ya no resiste ninguno**: Ahuachapán y La Paz, que ayer se daban por firmes, dejan de serlo. A pie, con 6 formas, resisten 13 de 14 departamentos. Las cifras base no cambian.
+  Hallazgo: son dos carencias distintas. En Cabañas, Chalatenango, La Unión, San Miguel y San Vicente falta un espacio cerca pero hay menos gente por sede municipal; en La Libertad y San Salvador es al revés; en Ahuachapán y Santa Ana, las dos.
+  `comprobar_nota.py` busca en la nota 131 frases con 287 números, armadas desde los resultados; con seis errores puestos a propósito detectó los seis (uno necesita los datos descargados). Otros 147 números no se comprueban
+  ahí: son fuentes externas, supuestos o pruebas de una vez, y se listan con `--resto`.
+  Probado: base, ida y vuelta con QGIS, tipos, lint, build, y navegador a 390 px y en escritorio, también la vista institucional.
+  No se pudo leer: la carta de la UNESCO en su sitio y el artículo de Chen y Jia, porque la red de la sesión no permite esos servidores. No se encontró ningún estudio que contraste este método con la asistencia real a canchas.

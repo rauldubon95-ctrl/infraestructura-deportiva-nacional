@@ -1,4 +1,4 @@
-"""Rehace todas las capas y cifras, en orden y con un comando.
+"""Rehace todas las capas y cifras, en orden y con un comando. Al final comprueba que METODOLOGIA.md diga lo mismo.
 
   python analisis/todo.py              con los datos ya descargados
   python analisis/todo.py --descargar  baja antes las fuentes abiertas
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 AQUI, DATOS = Path(__file__).parent, "analisis/datos"
-PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["presion_sedes.py", DATOS], ["patrones.py", DATOS], ["traslado.py", DATOS], ["viajes.py", DATOS], ["movilidad.py", DATOS]]
+PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["presion_sedes.py", DATOS], ["patrones.py", DATOS], ["traslado.py", DATOS], ["viajes.py", DATOS], ["movilidad.py", DATOS], ["comprobar_nota.py"]]
 
 if "--descargar" in sys.argv:
     PASOS[:0] = [["obtener_datos.py", "--salida", DATOS], ["obtener_opamss.py", "--salida", DATOS]]

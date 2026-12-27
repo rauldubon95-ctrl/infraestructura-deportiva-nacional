@@ -43,6 +43,9 @@ Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`
 npm run typecheck && npm run lint && npm run build && npm audit
 ```
 ```bash
+python analisis/comprobar_nota.py
+```
+```bash
 bash supabase/pruebas/probar.sh
 ```
 Después, abrir la página en navegador a 390 px y en escritorio.
@@ -53,7 +56,9 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 - Instalaciones del INDES: siempre con «lista de 2019». Ubicación probable va en blanco. No se suman a los espacios.
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
 - Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
-- Sedes municipales y nacionales: se dan personas por sede, nunca turnos ni «de cada 100», porque no se sabe aforo ni horas. Un territorio se señala solo si resiste las 12 formas de `presion_sedes.py`.
+- Sedes municipales y nacionales: se dan personas por sede, nunca turnos ni «de cada 100», porque no se sabe aforo ni horas. Un territorio se señala solo si resiste las 32 formas de `presion_sedes.py`; en el nivel comunitario, las 6 de `presion.py`.
+- `/resultados` es pública y lee de `lib/resultados.ts` solo el país y los departamentos; el detalle por municipio se queda en `/analisis`. Sus cifras no se escriben a mano.
+- `METODOLOGIA.md` se compara con los resultados (`analisis/comprobar_nota.py`): si cambia un cálculo, se corrige la nota. «Firme» lo decide `firme`, en `presion.py`.
 - Lo que «falta más de lo esperable» solo se señala si sale igual con las tres formas de contar sitios (`patrones.py`). Los lugares por verificar no cuentan en ninguna cifra.
 - Viajes al trabajo: por defecto, el destino principal de cada distrito. Los «más numerosos» son casi todos metropolitanos y esconden al resto del país. Lo que solo cubre el área metropolitana se rotula así.
 - Google Maps y Google Earth: solo enlaces para mirar. No se copia nada de ahí, ni a OpenStreetMap. La imagen satelital es la de EOX de 2016; las de 2018 en adelante no permiten uso comercial.

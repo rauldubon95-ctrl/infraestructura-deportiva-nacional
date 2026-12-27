@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 const enlaces = [
   ["/", "Mapa"],
   ["/departamentos", "Cifras"],
+  ["/resultados", "Resultados"],
   ["/metodo", "Método"],
   ["/aportar", "Aportar"],
   ["/analisis", "Instituciones"],
@@ -34,9 +35,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <span className="font-titulo text-2xl font-bold">ONID</span>
             <span className="text-sm text-white/85">Infraestructura deportiva de El Salvador</span>
           </Link>
-          <nav aria-label="Principal" className="-mx-2 flex text-sm font-medium sm:mx-0 sm:gap-1 sm:text-base">
+          <nav aria-label="Principal" className="-mx-2 flex grow flex-wrap justify-between text-[0.8125rem] font-medium sm:mx-0 sm:grow-0 sm:gap-1 sm:text-base">
             {enlaces.map(([ruta, nombre]) => (
-              <Link key={ruta} href={ruta} prefetch={ruta === "/analisis" ? false : undefined} className="rounded px-2 py-2.5 hover:bg-white/15 sm:px-3">
+              <Link key={ruta} href={ruta} prefetch={ruta === "/analisis" ? false : undefined} className="rounded px-1 py-2.5 hover:bg-white/15 min-[380px]:px-1.5 sm:px-2.5">
                 {nombre}
               </Link>
             ))}

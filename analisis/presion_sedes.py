@@ -10,9 +10,11 @@ Es el mismo modelo de presion.py. Cambia la oferta: aquí cada lugar es una sede
 sedes de nivel mayor, igual que en las distancias.
 
 SUPUESTOS, no mediciones: los radios (METODOLOGIA.md) y que cada sede cuenta igual, porque ninguna fuente dice el aforo, las horas
-ni si presta la cancha. Por eso todo se calcula de 12 formas: tres radios, dos maneras de contar lo que ofrece una sede (igual, o según
-los jugadores que caben en lo que está dibujado) y dos criterios de qué es una sede (la regla, y la contraria de otra_clasificacion()).
-Un territorio se señala solo si en las 12 se aparta del promedio del país hacia el mismo lado, y más de 5 % (MARGEN, también supuesto).
+ni si presta la cancha. Por eso todo se calcula de 32 formas: cuatro alcances (los tres radios y uno variable, donde quien no tiene nada
+cerca viaja más), con y sin decaimiento por distancia, dos maneras de contar lo que ofrece una sede (igual, o según los jugadores que caben
+en lo que está dibujado) y dos criterios de qué es una sede (la regla, y la contraria de otra_clasificacion()).
+El alcance variable y la curva se agregaron al leer completos a McGrail (2012) y a Chen y Jia (2019): eran decisiones sin probar.
+Un territorio se señala solo si en todas se aparta del promedio del país hacia el mismo lado, y más de 5 % (MARGEN en presion.py, también supuesto).
 """
 import argparse
 from itertools import product
@@ -23,11 +25,12 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from comun import cuadricula, departamentos, escribir, escribir_celdas, leer_censo, oferta, otra_clasificacion, poblacion, sedes_por_nivel
-from presion import caso_a_mano, en_recta, modelo
+from presion import caso_a_mano, decaimiento, en_recta, firme, modelo, radio_variable, sin_decaimiento
 from red import CLASES, IDA, VUELTA, Red, cargar
 
 RADIOS_SEDE = {"municipal": (5, 10, 15), "nacional": (25, 50, 75)}  # km por calle
-MARGEN = 0.05  # diferencias menores con el promedio del país se toman como iguales
+CURVAS = {"gauss": decaimiento, "plana": sin_decaimiento}
+VARIABLE = "variable"
 
 
 def caben(sedes):
@@ -86,49 +89,53 @@ def main():
             minimo = np.full(len(hab), np.inf)
             np.minimum.at(minimo, pares[0], pares[2])
             assert np.allclose(minimo[cerca <= tope], cerca[cerca <= tope]) and np.isinf(minimo[cerca > tope]).all(), "las parejas no cuadran con la distancia al más cercano"
-            for capacidad, cap in (("igual", np.ones(len(sedes))), ("tamano", caben(sedes))):
-                for r in radios:
-                    dependen[criterio, capacidad, r], v = modelo(pares, hab, cap, r * 1000)
-                    por_hab[criterio, capacidad, r] = v * len(sedes) / cap.sum()  # en sedes equivalentes: las dos maneras de contar suman lo mismo
+            alcances = {**{r: r * 1000 for r in radios}, VARIABLE: radio_variable(pares, len(hab), [r * 1000 for r in radios])}
+            for (capacidad, cap), (r, metros), (curva, peso) in product((("igual", np.ones(len(sedes))), ("tamano", caben(sedes))), alcances.items(), CURVAS.items()):
+                k = criterio, capacidad, r, curva
+                dependen[k], v = modelo(pares, hab, cap, metros, peso)
+                por_hab[k] = v * len(sedes) / cap.sum()  # en sedes equivalentes: las dos maneras de contar suman lo mismo
             if criterio == "regla":
                 punto = sedes["punto"]
                 recta = en_recta(xy, np.array([[p.x, p.y] for p in punto]), tope)
                 uno = np.ones(len(sedes))
-                comparar = {"en línea recta": {r: modelo(recta, hab, uno, r * 1000)[1] for r in radios}, "según el tamaño de la sede": {r: por_hab["regla", "tamano", r] for r in radios}}
+                comparar = {"en línea recta": {r: modelo(recta, hab, uno, r * 1000)[1] for r in radios}, "según el tamaño de la sede": {r: por_hab["regla", "tamano", r, "gauss"] for r in radios}}
 
-        formas = list(product(criterios, ("igual", "tamano"), radios))
+        formas, base_ = list(por_hab), {r: por_hab["regla", "igual", r, "gauss"] for r in (*radios, VARIABLE)}
+        assert len(formas) == 32
         toca = lambda v, t: np.bincount(zonas[t].codes, v * hab, len(gente[t]))         # sedes equivalentes que le tocan a cada territorio
         todos = {k: float((por_hab[k] * hab).sum() / hab.sum()) for k in formas}
-        posicion = {t: np.array([toca(por_hab[k], t) / gente[t] / todos[k] for k in formas]) for t in zonas}  # menos de 1: más gente por sede que en el país
+        posicion = {t: np.array([toca(por_hab[k], t) / gente[t] / todos[k] for k in formas]) for t in zonas}  # sedes por persona, entre las del país
 
         def medir(sel):
             """`toca` son sedes equivalentes; `personas_por_sede` es None si nadie del territorio tiene una a su alcance."""
             m = {"habitantes": int(round(hab[sel].sum())), "km": {}}
             for r in radios:
-                v = por_hab["regla", "igual", r]
+                v = base_[r]
                 t = float((v * hab)[sel].sum())
                 m["km"][str(r)] = {"sin_sede": int(round(hab[sel & (v == 0)].sum())), "pct_sin_sede": round(100 * float(hab[sel & (v == 0)].sum() / hab[sel].sum()), 1), "toca": round(t, 2), "personas_por_sede": int(round(hab[sel].sum() / t)) if t > 0.005 else None}
             return m
         sedes = criterios["regla"][nivel]
         serie = lambda v: toca(v, "departamentos") / gente["departamentos"]
         rho = lambda x, y: round(float(spearmanr(serie(x), serie(y))[0]), 2)
-        def firme(t, k):
-            """En cuántas de las formas hay más gente por sede que en el país, y en cuántas menos."""
-            mas, menos = int((posicion[t][:, k] < 1 / (1 + MARGEN)).sum()), int((posicion[t][:, k] > 1 + MARGEN).sum())
-            return {"mas": mas, "menos": menos, "lado": 1 if mas == len(formas) else -1 if menos == len(formas) else 0}
+        def gente_por_sede(t, k):
+            """Personas por sede, entre las del país. Sin ninguna a su alcance no tiene límite."""
+            with np.errstate(divide="ignore"):
+                return firme(1 / posicion[t][:, k])
         p_ll = sedes.set_geometry("punto", crs=utm)["punto"].to_crs(4326)
         salida[nivel] = {
             "radios_km": radios, "formas": len(formas), "sedes": len(sedes), "sin_tamano": int(pd.to_numeric(sedes["jugadores"]).isna().sum()), "sedes_contrario": len(criterios["contrario"][nivel]),
             "total": medir(np.ones(len(hab), bool)),
-            "departamentos": {n: {**medir(d_ == n), **firme("departamentos", k)} for k, n in enumerate(nombres)},
-            "municipios": {q: {**f.to_dict(), **medir(m_ == q), **firme("municipios", k)} for k, (q, f) in enumerate(ficha.iterrows())},
+            "departamentos": {n: {**medir(d_ == n), **gente_por_sede("departamentos", k)} for k, n in enumerate(nombres)},
+            "municipios": {q: {**f.to_dict(), **medir(m_ == q), **gente_por_sede("municipios", k)} for k, (q, f) in enumerate(ficha.iterrows())},
             "lista": [{"id": s["id"], "nombre": s["nombre"], "departamento": s["departamento"], "nivel": int(s["nivel"]), "indes": bool(s["indes"]), "lat": round(q.y, 5), "lng": round(q.x, 5),
-                       "jugadores": None if pd.isna(s["jugadores"]) else int(s["jugadores"]), "dependen": [int(round(dependen["regla", "igual", r][k])) for r in radios]} for k, ((_, s), q) in enumerate(zip(sedes.iterrows(), p_ll))],
-            "concordancia": {**{f"{x} y {y} km": rho(por_hab["regla", "igual", x], por_hab["regla", "igual", y]) for x, y in ((radios[0], radios[1]), (radios[1], radios[2]), (radios[0], radios[2]))},
-                             "criterio contrario": {str(r): rho(por_hab["regla", "igual", r], por_hab["contrario", "igual", r]) for r in radios},
-                             **{n: {str(r): rho(por_hab["regla", "igual", r], x[r]) for r in radios} for n, x in comparar.items()}}}
+                       "jugadores": None if pd.isna(s["jugadores"]) else int(s["jugadores"]), "dependen": [int(round(dependen["regla", "igual", r, "gauss"][k])) for r in radios]} for k, ((_, s), q) in enumerate(zip(sedes.iterrows(), p_ll))],
+            "concordancia": {**{f"{x} y {y} km": rho(base_[x], base_[y]) for x, y in ((radios[0], radios[1]), (radios[1], radios[2]), (radios[0], radios[2]))},
+                             "criterio contrario": {str(r): rho(base_[r], por_hab["contrario", "igual", r, "gauss"]) for r in radios},
+                             "alcance variable": {str(r): rho(base_[r], base_[VARIABLE]) for r in radios},
+                             "sin decaimiento": {str(r): rho(base_[r], por_hab["regla", "igual", r, "plana"]) for r in radios},
+                             **{n: {str(r): rho(base_[r], x[r]) for r in radios} for n, x in comparar.items()}}}
         for r in radios:
-            celda = ((por_hab["regla", "igual", r] * c["hab"]).groupby(claves).sum() / base * 1e5).to_numpy()
+            celda = ((base_[r] * c["hab"]).groupby(claves).sum() / base * 1e5).to_numpy()
             columnas[f"{nivel}-{r}"] = np.where(celda > 0, np.maximum(celda.round(2), 0.01), 0)  # lo muy bajo no se redondea a cero: cero es «ninguna»
 
         s = salida[nivel]
@@ -139,7 +146,7 @@ def main():
             print(f"{r} km: sin ninguna {t['pct_sin_sede']} % ({t['sin_sede']:,}) · {t['personas_por_sede']:,} personas por sede · por sede, de {q[0]:,} a {q[-1]:,}, mediana {q[len(q) // 2]:,}")
         print("concordancia entre departamentos:", s["concordancia"])
         for t in zonas:
-            print(t, {n: [x.get("nombre", k) for k, x in s[t].items() if x["lado"] == v] for v, n in ((1, "más gente por sede en las 12"), (-1, "menos en las 12"))}, "· depende:", sum(x["lado"] == 0 for x in s[t].values()))
+            print(t, {n: [x.get("nombre", k) for k, x in s[t].items() if x["lado"] == v] for v, n in ((1, "más gente por sede en todas"), (-1, "menos en todas"))}, "· depende:", sum(x["lado"] == 0 for x in s[t].values()))
         print({n: ([x["km"][str(r)]["personas_por_sede"] for r in radios], x["mas"], x["menos"]) for n, x in s["departamentos"].items()})
         print("con más gente a cargo:", [(x["nombre"], x["departamento"], x["dependen"]) for x in sorted(s["lista"], key=lambda x: -x["dependen"][1])[:6]])
 
