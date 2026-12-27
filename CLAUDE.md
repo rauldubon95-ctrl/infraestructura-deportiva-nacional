@@ -25,7 +25,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. `deportes.csv` e `historia.csv`, de sus memorias y de prensa, los lee `deportes.py`. Dudas en su `LEAME.md` |
 | `datos/universidades/` | sedes de educación superior (matrícula de 2018 del Ministerio de Educación), ubicadas en mapas abiertos. Las lee `universidades.py`; dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
-| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **no está aplicada**: sin ella el aporte se guarda igual, sin esos detalles |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **está aplicada** desde el 27 dic 2026 |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |

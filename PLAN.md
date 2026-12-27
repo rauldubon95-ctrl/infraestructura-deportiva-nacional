@@ -96,7 +96,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 9. **Confirmar los 57 lugares por verificar**, empezando por Ahuachapán (12). Si existen, se dibujan en OpenStreetMap y entran al actualizar los datos.
 10. **¿Qué es una sede nacional o departamental?** Hoy son 45: 19 de competencia nacional, 7 que solo están en Prodeporte II y 19 que solo están en la lista del INDES. Con las 45, la distancia promedio es 12.3 km; sin las que
     solo están en la lista del INDES, 15.9. De esto depende también cuánta gente hay por sede: con 32 formas de medir, **ninguna comparación nacional entre departamentos resiste**, y por eso la página pública dice que todavía no se pueden comparar. Se cambia en `analisis/paises/sv_sedes.csv`. Conviene revisar esa lista, que sale de notas de prensa, y conseguir el inventario actual del INDES.
-11. **Aplicar la migración `0007` y publicar la rama.** La migración agrega diez columnas opcionales a `aportes_publicos` y no cambia los aportes que ya existen. Se puede publicar antes: el formulario funciona, pero avisa que no guardó las medidas ni los demás detalles.
+11. ✅ 27 dic: migración `0007` aplicada en Supabase y versión publicada, con autorización del responsable.
 12. **Pedir al INDES**, por acceso a la información pública, el listado anual de instalaciones que la Ley General de los Deportes le pide llevar (artículo 8, letra i). No apareció entre lo que el INDES publica en
     transparencia.gob.sv; eso no prueba que no exista. Con él se resolvería buena parte del punto 10.
 13. **¿Pedir fotos en `/aportar`?** Ayudarían a verificar, pero pueden mostrar caras, menores de edad y la posición de quien la tomó. No se construyó; si se quiere, va junto con la decisión 4.
@@ -221,7 +221,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Probado: base, ida y vuelta con QGIS, tipos, lint, build, y navegador a 390 px y en escritorio, también la vista institucional.
   No se pudo leer: la carta de la UNESCO en su sitio y el artículo de Chen y Jia, porque la red de la sesión no permite esos servidores. No se encontró ningún estudio que contraste este método con la asistencia real a canchas.
   Publicado en `main` ese mismo día, con autorización del responsable, y comprobado en la dirección principal.
-- **27 dic (universidades, deportes, registro y propósito).** A pedido del responsable. En la rama; no se tocó `main`, Supabase ni Vercel en producción.
+- **27 dic (universidades, deportes, registro y propósito).** A pedido del responsable. Se hizo en la rama y ese mismo día, con su autorización, se aplicó la migración `0007` en Supabase y se publicó en `main`. La tabla de aportes estaba vacía; no se tocó ninguna otra.
   Nuevo: `/universidades`, con 64 sedes de 41 instituciones. 16 tienen instalaciones dibujadas, 24 no muestran ninguna y de 24 no se puede saber. Son 39 instalaciones, 7 de ellas piscinas y gimnasios que Overture trae en otras capas y que hasta hoy no se
   descargaban. También es una capa del mapa, apagada al entrar. Escenario: a 2 km, casi toda la gente que vive cerca de una universidad ya tiene otro espacio; por eso su aporte a la cobertura es pequeño.
   Nuevo: `/deportes`, con los 50 que nombran las memorias del INDES. El mapa puede contar 13; de 37 no hay dato. Nueve hechos, de 1935 a 2024, cada uno con enlace.
