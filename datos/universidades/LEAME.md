@@ -7,7 +7,7 @@
 - **La ubicación no viene en esos documentos.** Se buscó cada nombre en OpenStreetMap y Overture Maps.
 
 Es la lista más reciente que se encontró con detalle por sede. No se sabe qué instituciones abrieron o cerraron después de 2018. Hay una lista de instituciones autorizadas de abril de 2021 en el sitio del
-Ministerio que no se pudo leer: la red de trabajo no permite ese servidor.
+Ministerio (`enlaces.mined.gob.sv/descarga/instituciones2021.pdf`) que no se pudo leer: el 27 de diciembre de 2026 el servidor cortaba la conexión. Hay que probar desde otra red o bajarla a mano.
 
 ## `sedes.csv`
 | Columna | Qué trae |

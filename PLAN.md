@@ -228,4 +228,4 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Nuevo: `/proposito`, y el menú ordenado para celular.
   Registro más exacto: marca que se arrastra, la mejor de varias lecturas del teléfono con su precisión, aviso si ya hay un espacio a 60 m o menos, medidas con cinta, a ojo o contando pasos, y cómo es la instalación. La revisión muestra todo.
   **Error propio corregido:** una pista de atletismo se contaba dos veces, dibujada una vez como anillo y otra como línea. Ahora son 2,063 espacios y no 2,064. La diferencia no cambia ninguna conclusión.
-  Lo que no se pudo: la lista de instituciones autorizadas de 2021, porque la red de la sesión no permite el servidor del Ministerio. Diez sedes quedaron sin ubicar.
+  Lo que no se pudo: leer la lista de instituciones autorizadas de 2021: se permitió el servidor del Ministerio en la red de la sesión, pero corta la conexión. Diez sedes quedaron sin ubicar.
