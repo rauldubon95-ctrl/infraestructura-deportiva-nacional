@@ -32,6 +32,7 @@ VERSION_OVERTURE = "2026-12-16.0"
 RAIZ = f"overturemaps-us-west-2/release/{VERSION_OVERTURE}"
 HRSL = "https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs"
 DEPORTIVAS = ["pitch", "stadium", "track", "sports_centre", "swimming_pool", "recreation_ground", "golf_course", "playground"]
+TECHADOS = r"(?i)gimnasi|polideport|deportiv|cancha|\bgym"  # Overture casi nunca clasifica estos edificios: se buscan por nombre
 
 
 def s3():
@@ -53,6 +54,20 @@ def leer(sistema, tema, caja, columnas, filtro=None):
         columns=["id", "geometry", *columnas], filter=dentro if filtro is None else dentro & filtro)
     d = tabla.to_pandas()
     return gpd.GeoDataFrame(d.drop(columns="geometry"), geometry=shapely.from_wkb(d["geometry"].tolist()), crs=4326)
+
+
+def piscinas(sistema, caja, pais):
+    """Overture no las trae entre los usos del suelo, donde están las canchas, sino entre las aguas."""
+    d = leer(sistema, "theme=base/type=water", caja, ["names", "source_tags"], pc.field("class") == "swimming_pool")
+    d["nombre"] = d.pop("names").map(nombre)
+    d["acceso"] = d.pop("source_tags").map(lambda t: dict(t).get("access") if t is not None else None)
+    return d[d.representative_point().within(pais)]
+
+
+def techados(sistema, caja, pais):
+    d = leer(sistema, "theme=buildings/type=building", caja, ["names"], pc.match_substring_regex(pc.field("names", "primary"), TECHADOS))
+    d["nombre"] = d.pop("names").map(nombre)
+    return d[d.representative_point().within(pais)]
 
 
 def edificios(sistema, caja, pais, utm):
@@ -102,6 +117,9 @@ def main():
     dep["deporte_osm"], dep["etiquetas"] = etiquetas.map(lambda t: t.get("sport")), etiquetas.map(lambda t: json.dumps(t, ensure_ascii=False))
     dep = dep[dep.representative_point().within(pais)]
     dep.to_file(destino, layer="deportivos", driver="GPKG")
+
+    for capa, f in (("piscinas", piscinas), ("techados", techados)):
+        f(sistema, caja, pais).to_file(destino, layer=capa, driver="GPKG")
 
     campus = leer(sistema, "theme=base/type=land_use", caja, ["names", "class"], pc.field("subtype") == "education")
     campus["nombre"] = campus.pop("names").map(nombre)

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 AQUI, DATOS = Path(__file__).parent, "analisis/datos"
-PASOS = [["publicar_capas.py", DATOS], ["red.py", DATOS], ["presion.py", DATOS], ["presion_sedes.py", DATOS], ["patrones.py", DATOS], ["traslado.py", DATOS], ["viajes.py", DATOS], ["movilidad.py", DATOS], ["comprobar_nota.py"]]
+PASOS = [["publicar_capas.py", DATOS], ["deportes.py", DATOS], ["red.py", DATOS], ["universidades.py", DATOS], ["presion.py", DATOS], ["presion_sedes.py", DATOS], ["patrones.py", DATOS], ["traslado.py", DATOS], ["viajes.py", DATOS], ["movilidad.py", DATOS], ["comprobar_nota.py"]]
 
 if "--descargar" in sys.argv:
     PASOS[:0] = [["obtener_datos.py", "--salida", DATOS], ["obtener_opamss.py", "--salida", DATOS]]

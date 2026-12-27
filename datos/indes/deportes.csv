@@ -1,0 +1,51 @@
+id,deporte,adaptado,donde,etiquetas,memoria_2014_2019,memoria_2020_2021,memoria_2021_2022,nota
+ajedrez,Ajedrez,,Gimnasio o salón,,si,si,si,
+atletismo,Atletismo,,Pista,athletics;running,si,si,si,
+badminton,Bádminton,,Gimnasio o salón,badminton,si,si,si,
+baile-deportivo,Baile deportivo,,Gimnasio o salón,,,,si,
+baloncesto,Baloncesto,,Cancha,basketball,si,si,si,
+baloncesto-silla,Baloncesto en silla de ruedas,si,Cancha,,si,si,si,El mapa no dice qué canchas de baloncesto son accesibles
+balonmano,Balonmano,,Cancha,handball;team_handball,si,si,si,
+beisbol,Béisbol,,Cancha,baseball,si,si,si,
+boccia,Boccia,si,Gimnasio o salón,boccia,si,si,si,
+boliche,Boliche,,Instalación especial,,si,si,si,
+boxeo,Boxeo,,Gimnasio o salón,boxing,si,si,si,También hay una asociación de boxeo profesional
+ciclismo,Ciclismo,,"Calle, montaña o aire libre",cycling;bmx,si,si,si,
+ecuestres,Ecuestres,,Instalación especial,equestrian,si,si,si,
+esgrima,Esgrima,,Gimnasio o salón,fencing,si,si,si,
+fisicoculturismo,Fisicoculturismo,,Gimnasio o salón,,si,si,si,
+futbol,Fútbol,,Cancha,soccer;football;fútbol;futsal;five-a-side,si,,,Incluye futsal. No tiene renglón propio en las tablas de 2020 a 2022
+futbol-americano,Fútbol americano,,Cancha,american_football,,,si,
+futbol-amputados,Fútbol para personas amputadas,si,Cancha,,si,si,si,Usa canchas que el mapa registra como fútbol
+futbol-cinco,Fútbol cinco,si,Cancha,,,si,si,El INDES lo lista entre los deportes para personas con discapacidad
+futbol-playa,Fútbol playa,,Cancha,beachsoccer;beach_soccer;fútbol_playa,,si,si,
+futbol-siete,Fútbol siete,,Cancha,,,,si,Usa canchas que el mapa registra como fútbol
+gimnasia,Gimnasia,,Gimnasio o salón,gymnastics,si,si,si,
+goalball,Goalball,si,Gimnasio o salón,goalball,si,si,si,
+golf,Golf,,Instalación especial,,si,si,si,"El mapa dibuja 3 campos de golf, que no entran en las cifras de espacios"
+hockey,Hockey,,Cancha,hockey;field_hockey,,,si,
+judo,Judo,,Gimnasio o salón,judo,si,si,si,
+karate,Karate do,,Gimnasio o salón,karate,si,si,si,
+kickboxing,Kickboxing,,Gimnasio o salón,kickboxing,si,si,si,
+pesas,Levantamiento de pesas,,Gimnasio o salón,weightlifting,si,si,si,
+lima-lama,Lima lama,,Gimnasio o salón,,si,si,si,
+luchas,Luchas,,Gimnasio o salón,wrestling,si,si,si,
+montanismo,Montañismo,,"Calle, montaña o aire libre",climbing,si,si,si,
+motociclismo,Motociclismo,,Instalación especial,motocross;motor,si,si,si,
+natacion,Natación,,"Piscina, lago o mar",swimming,si,si,si,
+paracaidismo,Paracaidismo,,Instalación especial,,si,si,si,
+patinaje,Patinaje,,Pista,skateboard;patinaje;roller_skating,si,si,si,Incluye patinetas
+pesca,Pesca,,"Piscina, lago o mar",,,,si,
+remo,Remo,,"Piscina, lago o mar",rowing,si,si,si,
+rugby,Rugby,,Cancha,rugby;rugby_union;rugby_league,,,si,
+softbol,Sóftbol,,Cancha,softball,si,si,si,
+squash,Squash,,Gimnasio o salón,squash,si,si,si,
+surf,Surf,,"Piscina, lago o mar",surfing,si,si,si,
+taekwondo,Taekwondo,,Gimnasio o salón,taekwondo,si,si,si,
+tenis,Tenis,,Cancha,tennis,si,si,si,
+tenis-mesa,Tenis de mesa,,Gimnasio o salón,table_tennis,si,si,si,
+tiro,Tiro olímpico,,Instalación especial,shooting,si,si,si,
+tiro-arco,Tiro con arco,,Instalación especial,archery,si,si,si,
+triatlon,Triatlón,,"Piscina, lago o mar",triathlon,si,si,si,También corre y pedalea por la calle
+vela,Vela,,"Piscina, lago o mar",sailing,si,si,si,
+voleibol,Voleibol,,Cancha,volleyball;beachvolleyball,si,si,si,Incluye voleibol de playa

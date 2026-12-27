@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LISTA_INDES, entero } from "@/lib/datos";
 import { mapeo, variantes } from "@/lib/mapeo";
 import { sede } from "@/lib/resultados";
+import { resumen as universidades } from "@/lib/universidades";
 import resumen from "@/public/datos/sv/resumen.json";
 
 export const metadata: Metadata = { title: "Método" };
@@ -13,6 +14,8 @@ const ENLACE = "font-medium text-cancha underline underline-offset-2";
 const FUENTES = [
   ["Espacios deportivos, lugares poblados y límites", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
   ["Instalaciones nacionales, con dirección", "INDES, memorando DI-M-189-2019, del 12 de noviembre de 2019", null, LISTA_INDES],
+  ["Universidades e institutos superiores, con su matrícula", "Ministerio de Educación, matrícula por institución y sede de 2018", null, "https://transparencia.gob.sv/descarga_archivo.php?id=Mzk2OTM1&inst=396935"],
+  ["Deportes con federación o asociación", "INDES, memorias de labores 2014-2019, 2020-2021 y 2021-2022", null, "https://transparencia.gob.sv/descarga_archivo.php?id=NTEyNTEz&inst=512513"],
   ["Red de calles y paradas de bus", "OpenStreetMap, a través de Overture Maps", "ODbL 1.0", "https://docs.overturemaps.org/attribution/"],
   ["Población, hogares con vehículo y lugar de trabajo", "Censo de Población y Vivienda 2024, Banco Central de Reserva", null, "https://censo2024.bcr.gob.sv/"],
   ["Calles lentas en hora pico y ejes con rutas de bus", "Geoportal de la OPAMSS, con datos del Ministerio de Obras Públicas", null, "https://geovisor.opamss.org.sv/server/rest/services/Transporte_y_Movilidad/MapServer"],
@@ -110,6 +113,17 @@ export default function Metodo() {
         </p>
       </section>
       <section>
+        <h2>Universidades y deportes</h2>
+        <p>
+          Las <Link className={ENLACE} href="/universidades">{universidades.sedes} sedes universitarias</Link> salen de la matrícula de 2018 del Ministerio de Educación, que no trae direcciones: las buscamos por nombre en mapas abiertos.
+          Una instalación se le atribuye a una sede si está dentro del contorno de su campus. Donde no hay contorno se dice que no se sabe.
+        </p>
+        <p>
+          Los <Link className={ENLACE} href="/deportes">deportes</Link> son los que el INDES nombra en las tablas de presupuesto de tres memorias de labores. Los espacios se cuentan por la etiqueta de OpenStreetMap, así que esas cifras pueden
+          diferir un poco de los grupos del mapa, donde «tenis» incluye pádel y «fútbol» incluye futsal.
+        </p>
+      </section>
+      <section>
         <h2>Presión sobre los espacios</h2>
         <p>
           La <a className={ENLACE} href={LEY} rel="noopener noreferrer" target="_blank">Ley General de los Deportes</a> dice que todos los habitantes tienen derecho a practicar deporte sin discriminación (artículo 2) y obliga al
@@ -154,6 +168,10 @@ export default function Metodo() {
         <p>
           El formulario pregunta dónde se practica, qué deporte y cuántas personas llegan. El equipo revisa cada aporte antes de usarlo. Las asistencias por semana son
           las personas de un día normal por los días de uso: quien va tres veces cuenta tres. Son cálculos de quienes practican ahí, no conteos, y se muestran aparte de las cifras del modelo.
+        </p>
+        <p>
+          Para que el lugar quede exacto, el teléfono busca la mejor señal durante 20 segundos, la marca se puede arrastrar y se pregunta si ya hay un espacio dibujado a 60 metros o menos. Si alguien mide la cancha contando pasos, cada paso se
+          toma como 0.75 metros. Es un supuesto, y queda anotado que se midió así.
         </p>
       </section>
       <section>

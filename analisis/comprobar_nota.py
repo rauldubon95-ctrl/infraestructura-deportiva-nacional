@@ -46,6 +46,7 @@ def frases():
     por_sede = lambda nivel, d=None: (nivel["departamentos"][d] if d else nivel["total"])["km"]
     pct = lambda g, r, k="pct_sin_espacio": f"{pie[g][str(r)][k]:.1f}"
     rango = lambda v: f"{min(v)} a {max(v)}"
+    entre = lambda v: f"va de {rango(v)}" if min(v) != max(v) else f"es de {min(v)}"
     zonas = {r: tras["zonas"]["todos"][str(r)]["pais"] for r in (1, 2, 3)}
     gana, sin2 = sum(z["gana"] for z in zonas[2]), pie["todos"]["2"]["sin_espacio"]
     dos = lambda a, b: lista([d for d in dep if a_pie[d] == a and M["departamentos"][d]["lado"] == b])
@@ -76,13 +77,26 @@ def frases():
         f"{tot['en_centro_educativo']['escuela']} espacios están dentro de una escuela y {tot['en_centro_educativo']['universidad']} dentro de una universidad"]
     yield "Instalaciones del INDES", [f"{pub['indes']['lista']} instalaciones con dirección", f"Se ubicaron {pub['indes']['ubicadas']}"]
 
+    cap = leer("public/datos/sv/universidades.geojson")["resumen"]
+    s, e = cap["por_situacion"], cap["escenario"]["2"]
+    assert cap["sedes"] - cap["sedes_en_la_lista"] == 2, "cambió cuántas sedes no están en la lista oficial"
+    yield "Universidades", [f"{cap['instituciones']} instituciones y {cap['sedes']} sedes", *(f"| {t} | {s[k]['sedes']} | {m(s[k]['estudiantes'])} |" for t, k in (
+        ("Con instalaciones dibujadas", "con_instalaciones"), ("Campus dibujado, sin instalaciones", "ninguna_dibujada"), ("Ubicada, sin contorno: no se puede saber", "sin_contorno"), ("Sin ubicar", "sin_ubicar"))),
+        f"Son {cap['instalaciones']} instalaciones; {cap['cerradas']} están marcadas como privadas", f"{cap['por_clase']['piscina']} son piscinas y {cap['por_clase']['edificio']} son edificios", f"Otras {cap['por_verificar']} son puntos de Overture Places", f"viven unas {m(cap['viven_cerca']['2'])} personas",
+        f"{m(e['si_las_universitarias_cierran'] - e['sin_espacio_hoy'])} más quedarían sin ninguno", f"{m(e['sin_espacio_hoy'] - e['si_abren_las_privadas'])} pasarían a tener uno"]
+    D = leer("public/datos/sv/deportes.json")
+    medidos = [d for d in D["deportes"] if d["espacios"] is not None]
+    en_todos, ninguno = ([d["deporte"] for d in medidos if d["departamentos"] == n] for n in (D["total_departamentos"], 0))
+    assert en_todos == ["Baloncesto", "Fútbol"] and ninguno == ["Balonmano", "Hockey", "Rugby"], f"cambió qué deportes están en todos los departamentos o en ninguno: {en_todos}, {ninguno}"
+    yield "Deportes según el INDES", [f"Son {len(D['deportes'])} deportes con nombre propio", f"Solo {len(medidos)} se pueden contar", f"en los {D['total_departamentos']} departamentos", f"Hay {D['piscinas']['dibujadas']} piscinas dibujadas y {D['piscinas']['de_25_m']} miden"]
+
     c = pre["concordancia"]
     fila = lambda t, g: f"| {t} | " + " | ".join(f"{pct(g, r)} % ({pct(g, r, 'pct_sin_espacio_recta')})" for r in (1, 2, 3)) + " |"
     rho = lambda nivel: rango([v for v in nivel["concordancia"].values() if not isinstance(v, dict)])
     contrario = lambda nivel: min(nivel["concordancia"]["criterio contrario"].values())
     sin = lambda nivel: " · ".join(f"{x['pct_sin_sede']:.1f}" for x in nivel["total"]["km"].values())
     yield "Presión de población", [
-        f"va de {rango([v for x in c.values() for k, v in x.items() if k.startswith('jugadores')])} en jugadores por persona",
+        f"{entre([v for x in c.values() for k, v in x.items() if k.startswith('jugadores')])} en jugadores por persona",
         f"{m(pre['sin_dato_de_acceso'])} de los {m(pre['espacios_usados'])} espacios",
         fila("Cualquier deporte", "todos"), fila("Fútbol y futsal", "futbol"), fila("Baloncesto", "baloncesto"),
         f"va de {rango([v for x in c.values() for k, v in x.items() if k[:3] in ('1 y', '2 y')])} entre radios y de {rango([v for x in c.values() for k, v in x.items() if k.startswith('calle')])} entre calle y línea recta",

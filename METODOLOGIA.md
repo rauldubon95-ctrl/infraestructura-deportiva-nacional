@@ -65,13 +65,13 @@ por distancia absoluta. Aquí los niveles no se suman, porque una cancha de barr
 Cada espacio lleva su nivel: vea «Nivel de cada espacio». **Es una aproximación**: ninguna fuente dice el aforo ni el uso real. La distancia y la presión de población se calculan para los tres.
 
 ## Qué se cuenta (`marcar`, en `analisis/comun.py`)
-Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,064**.
+Una sola regla para el mapa, las cifras y el análisis. De los 2,264 espacios dibujados se cuentan **2,063**.
 
 | No se cuenta | Cuántos | Por qué |
 |---|---:|---|
 | Uso | 91 | parques, juegos infantiles, campos recreativos y golf |
 | Acceso | 58 | marcados privados, de clientes o cerrados |
-| Doble dibujo | 33 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas. También la cancha repetida, y la pista trazada como anillo y otra vez como relleno: cuenta el anillo |
+| Doble dibujo | 34 | el predio que ya trae sus canchas dibujadas adentro: cuentan ellas. También la cancha repetida, y la pista trazada como anillo y otra vez como relleno o como línea: cuenta el anillo |
 | Pieza | 18 | círculos de lanzamiento y carriles de menos de 200 m² (o 150 m si es línea). Antes cada uno contaba como 20 deportistas |
 
 **Estadios: 102.** Los que OpenStreetMap marca así y los que se llaman «Estadio» aunque estén como cancha o pista. Una marca sola no basta si mide menos de 1,000 m²: había canchas de tenis de 264 m². Si el estadio
@@ -83,7 +83,7 @@ OpenStreetMap no trae el nivel ni el aforo, y su etiqueta de estadio falla en lo
 | Nivel | Espacios | Cómo se asigna |
 |---|---:|---|
 | 3 Nacional o departamental | 73 | están dentro de una de las 45 sedes de `analisis/paises/sv_sedes.csv`. 37 están dibujadas; las otras 8 solo tienen su punto |
-| 2 Municipal | 64 | su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y no dice que sea de una colonia, un cantón o una comunidad |
+| 2 Municipal | 63 | su nombre dice estadio, polideportivo, complejo deportivo, parque de pelota o municipal, y no dice que sea de una colonia, un cantón o una comunidad |
 | 1 Comunitario | 1,878 | las demás canchas |
 | Sin clasificar | 49 | 17 pistas sin más señas, 22 estadios que nada más confirma y 10 lugares donde el nombre y el tamaño se contradicen |
 
@@ -91,11 +91,36 @@ OpenStreetMap no trae el nivel ni el aforo, y su etiqueta de estadio falla en lo
   que solo están en la lista del INDES de 2019. Dos canchas sueltas de esa lista quedan en nivel 2.
 - Un espacio dentro de una sede toma el nivel de la sede. Por eso hay más espacios que sedes.
 - **Supuestos:** que el nombre refleja la función, que lo que administra el INDES sirve a más de un municipio, y que un lugar de menos de 4,000 m² no es sede municipal de fútbol.
-- 192 espacios están dentro de una escuela y 25 dentro de una universidad. Cuentan, pero no se sabe si abren al público.
+- 192 espacios están dentro de una escuela y 24 dentro de una universidad. Cuentan, pero no se sabe si abren al público.
 
 ## Instalaciones del INDES (`datos/indes/`)
 Lista oficial de noviembre de 2019: 37 instalaciones con dirección, sin coordenadas. Se ubicaron 35 en mapas abiertos, tres como «probable». No dice el estado de cada una, no trae ninguna en Morazán y no es un
 inventario de lo público. No se suman a los espacios, porque muchas ya están dibujadas. Las dos sin ubicar y las dudas están en `datos/indes/LEAME.md`.
+
+## Universidades (`analisis/universidades.py`)
+La lista de sedes es la de la matrícula de 2018 del Ministerio de Educación, la más reciente que se encontró con detalle por sede: 41 instituciones y 64 sedes, dos de ellas agregadas porque están en el mapa y no en la lista. No trae
+direcciones; se buscaron por nombre en mapas abiertos (`datos/universidades/LEAME.md`). Una instalación es del campus si su punto interior cae dentro del contorno.
+
+| Qué se sabe | Sedes | Estudiantes en 2018 |
+|---|---|---|
+| Con instalaciones dibujadas | 16 | 102,701 |
+| Campus dibujado, sin instalaciones | 24 | 70,777 |
+| Ubicada, sin contorno: no se puede saber | 14 | 13,748 |
+| Sin ubicar | 10 | 3,293 |
+
+Son 39 instalaciones; 8 están marcadas como privadas. De ellas, 2 son piscinas y 5 son edificios con nombre deportivo, que en Overture vienen en otras capas y se buscan por nombre: un gimnasio sin nombre no aparece, así que **el vacío no
+prueba que falten**. Otras 4 son puntos de Overture Places: se muestran como «por verificar» y no se cuentan.
+
+**Escenario.** A 2 km a pie de una instalación universitaria viven unas 323,163 personas, pero casi todas tienen otro espacio cerca: si las que hoy se cuentan cerraran al público, 4,608 más quedarían sin ninguno, y si abrieran las
+privadas, 10,062 pasarían a tener uno. Mide cobertura, no calidad ni saturación; solo usa canchas, estadios y pistas, como el resto del análisis; y supone que las que no dicen su acceso están abiertas.
+
+## Deportes según el INDES (`analisis/deportes.py`)
+Son 50 deportes con nombre propio en las tablas de presupuesto de tres memorias de labores. Solo 13 se pueden contar en el mapa, los que se juegan en cancha o pista con etiqueta propia. Fútbol y baloncesto tienen espacios en los 14 departamentos; de
+balonmano, hockey y rugby no hay ninguno dibujado, y eso no prueba que no se jueguen en otra cancha. De los demás no se da cifra. En qué tipo de lugar se practica cada uno es clasificación nuestra.
+
+Hay 487 piscinas dibujadas y 121 miden 24.5 metros o más de largo, pero solo 8 dicen que son para nadar. No se distingue una deportiva de la de un hotel, y por eso natación queda sin dato.
+
+Estos conteos usan la etiqueta original de OpenStreetMap y pueden diferir de los grupos del mapa: ahí «tenis» incluye pádel y «fútbol» incluye futsal.
 
 ## Presión de población
 Para cada instalación *j*, dentro de su nivel y deporte, con el 2SFCA invertido [2, 3]:
@@ -118,7 +143,7 @@ salen peor de lo que están [5]. Por eso todo se calcula con tres radios, y adem
 - **sin decaimiento**: dentro del radio, cerca y lejos pesan igual;
 - **con radio variable**: cada persona usa el menor de los tres radios que le da al menos una opción. Es una **regla nuestra**, más simple que las de [5].
 
-A pie, ninguna de las dos cambia el orden de los departamentos: la concordancia (Spearman) va de 0.99 a 1.0 en jugadores por persona. En las sedes sí cuentan, y entran en las formas de medir de abajo.
+A pie, ninguna de las dos cambia el orden de los departamentos: la concordancia (Spearman) es de 1.0 en jugadores por persona. En las sedes sí cuentan, y entran en las formas de medir de abajo.
 
 ### A pie, todos los espacios (`analisis/presion.py`)
 Nivel comunitario. Entran también las sedes mayores, porque a quien las tiene a pie le sirven. **Por la red de calles**, con radios de 1, 2 y 3 km y decaimiento gaussiano. La misma cuenta en línea recta se guarda al lado, como piso.
@@ -132,7 +157,7 @@ Nivel comunitario. Entran también las sedes mayores, porque a quien las tiene a
 |---|---|
 | Jugadores simultáneos | fútbol 22, 14 o 10 según área (4,000 y 1,500 m²); futsal, playa y baloncesto 10; voleibol 12; béisbol 18; tenis 4; atletismo 20; patinaje 15; otros y sin dato 10 |
 | Horas de uso | 42 por semana; la página permite moverlas de 14 a 84. El [manual del INDES](https://transparencia.gob.sv/descarga_archivo.php?id=NjczNzYz&inst=673763) pide no pasar de 12 en grama natural: 42 puede ser demasiado para esas canchas, y casi nunca se sabe de qué es el piso |
-| Acceso | sin dato se cuenta como abierto: 1,935 de los 2,064 espacios |
+| Acceso | sin dato se cuenta como abierto: 1,934 de los 2,063 espacios |
 
 | Población sin ningún espacio mapeado a su alcance, por calle (en línea recta) | 1 km | 2 km | 3 km |
 |---|---:|---:|---:|
@@ -206,6 +231,13 @@ el formulario. Un porcentaje bajo señala una limitación probable, no prueba un
 - los turnos posibles del espacio, cuando el aporte señala uno que ya está en el mapa;
 - la población que vive dentro del radio, en todos los casos.
 
+También pregunta, sin obligar, cómo es la instalación: cuántas canchas, piso, techo, luz y medida. **Lo que hace más exacto un registro:**
+- **Ubicación.** El teléfono se escucha hasta 20 segundos y se toma la lectura con menor error, sin promediar: las lecturas seguidas arrastran el mismo error. La persona puede arrastrar la marca, y se guarda a cuántos metros
+  quedó del teléfono y con qué precisión.
+- **Repetidos.** Si hay un espacio dibujado a 60 m o menos, pregunta si es el mismo. Los 60 m son un supuesto.
+- **Medida.** Con cinta, a ojo o contando pasos. Cada paso se toma como 0.75 m, **un supuesto**; se guarda cómo se midió para no mezclar una cinta con un cálculo a ojo.
+- **Quién lo cuenta.** Si practica ahí, si ha estado o si se lo contaron.
+
 Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
 aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
 
@@ -278,7 +310,7 @@ Los trazos no indican licencia: no se copian al repositorio y la página los mue
 - Solo se calcula para quien vive a 1 km o menos de una calle del mapa. Nejapa, Apopa, San Martín y Tonacatepeque quedan fuera. Un municipio con menos de la cuarta parte de su
   gente cubierta no lleva cifra.
 - Las demás calles conservan su velocidad sin tráfico, así que la demora real es probablemente mayor.
-- Al menos el 43.2 % de la gente y 328 de 613 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
+- Al menos el 43.2 % de la gente y 327 de 612 espacios deportivos están a 500 m o menos, caminando por calle, de un eje con buses. Es un mínimo: el mapa trae solo las calles principales.
   Se supone que el bus se puede tomar en cualquier punto del eje, porque no hay paradas publicadas.
 
 **Rutas del área metropolitana.** Dos respuestas del VMT a solicitudes de información, transcritas en `datos/vmt/`:
@@ -337,7 +369,7 @@ mapa. En los demás no se ve diferencia, pero hay pocos casos: de 0 a 44 por dep
 ¿La oferta de cada deporte está donde vive la gente? Se suman los jugadores que caben a la vez en lo mapeado. La Libertad y San Salvador, con el 39.3 % de la población, reúnen el 63.0 % de la capacidad de baloncesto y
 el 29.9 % de la de fútbol y futsal.
 
-- 164 espacios no dicen de qué deporte son. Si todos los de afuera fueran de baloncesto, los dos departamentos todavía tendrían el 52.0 %; y si todos los de adentro fueran de fútbol, tendrían el 32.5 %. La conclusión no cambia.
+- 163 espacios no dicen de qué deporte son. Si todos los de afuera fueran de baloncesto, los dos departamentos todavía tendrían el 52.0 %; y si todos los de adentro fueran de fútbol, tendrían el 32.5 %. La conclusión no cambia.
 - Queda una duda que no podemos resolver: que en las ciudades se dibujen más las canchas de baloncesto, por ejemplo las de escuelas. Con lo que hay no se puede saber.
 - El otro deporte con más espacios registrados es tenis, con 78. Con tan pocos no se comparan departamentos.
 

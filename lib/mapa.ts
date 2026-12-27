@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Lugar, Ubicada } from "./datos";
+import { CLASES, GRUPOS, type Lugar, type SedeUniversitaria, type Ubicada, type Universidad } from "./datos";
 
 export type Punto = { lat: number; lng: number };
 export const PAIS: L.LatLngBoundsLiteral = [[13.15, -90.13], [14.45, -87.69]];
@@ -13,7 +13,7 @@ L.Canvas.include({ _redraw(this: { _ctx?: unknown }) { if (this._ctx) _redraw.ca
 export function crearMapa(caja: HTMLElement, atribucion: string) {
   const m = L.map(caja, { zoomControl: false, preferCanvas: true, minZoom: 7, zoomSnap: 0.25, maxBounds: [[11.5, -92], [16, -86]] });
   // De abajo hacia arriba: base, imagen satelital, dato pintado, vecinos apagados y límites, símbolos, nombres
-  for (const [nombre, z] of [["satelite", 210], ["celdas", 250], ["limites", 300], ["oficial", 350], ["rotulos", 610]] as const) {
+  for (const [nombre, z] of [["satelite", 210], ["celdas", 250], ["limites", 300], ["oficial", 350], ["rotulos", 590]] as const) {
     const p = m.createPane(nombre);
     p.style.zIndex = String(z);
     p.style.pointerEvents = "none";
@@ -105,11 +105,65 @@ export function dibujarNombres(m: L.Map, departamentos: GeoJSON.FeatureCollectio
   return () => { m.off("moveend", dibujar); g.remove(); };
 }
 
+const JUNTO_PX = 24, SEPARADAS = 17;
+
+/** Las marcas que se enciman se juntan en una con su número. Al tocarla, el mapa se acerca hasta separarlas. */
+export function agruparMarcas<T extends Punto>(m: L.Map, puntos: readonly T[], marca: (p: T) => { icono: L.DivIcon; nombre: string }, claseGrupo: string, alElegir: (p: T) => void) {
+  const g = L.layerGroup().addTo(m);
+  const dibujar = () => {
+    g.clearLayers();
+    const grupos: { en: L.Point; de: T[] }[] = [], sueltas = m.getZoom() >= SEPARADAS;
+    for (const p of puntos) {
+      const en = m.project([p.lat, p.lng]), otro = sueltas ? undefined : grupos.find((x) => x.en.distanceTo(en) < JUNTO_PX);
+      if (otro) otro.de.push(p); else grupos.push({ en, de: [p] });
+    }
+    for (const { de } of grupos) {
+      const uno = de.length === 1 ? marca(de[0]) : null, limites = L.latLngBounds(de.map((p) => [p.lat, p.lng]));
+      const nombre = uno?.nombre ?? `${de.length} juntas: ${de.slice(0, 3).map((p) => marca(p).nombre).join("; ")}${de.length > 3 ? "…" : ""}`;
+      L.marker(uno ? [de[0].lat, de[0].lng] : limites.getCenter(), { icon: uno?.icono ?? L.divIcon({ className: `junta ${claseGrupo}`, html: `<span>${de.length}</span>`, iconSize: [30, 30] }), title: nombre, alt: nombre })
+        .on("click", (e) => { L.DomEvent.stop(e); if (uno) alElegir(de[0]); else m.fitBounds(limites.pad(0.4), { maxZoom: SEPARADAS }); }).addTo(g);
+    }
+  };
+  dibujar();
+  m.on("zoomend", dibujar);
+  return () => { m.off("zoomend", dibujar); g.remove(); };
+}
+
 /** Cuadros oscuros para las instalaciones del INDES. Los de ubicación probable llevan el borde punteado. */
-export function dibujarInstalaciones(g: L.LayerGroup, instalaciones: Ubicada[], alElegir: (i: Ubicada) => void) {
-  for (const i of instalaciones)
-    L.marker([i.lat, i.lng], { icon: L.divIcon({ className: `instalacion ${i.ubicacion === "probable" ? "instalacion-probable" : ""}`, html: "<span></span>", iconSize: [26, 26] }), title: i.nombre, alt: `${i.nombre}, instalación del INDES` })
-      .on("click", (e) => { L.DomEvent.stop(e); alElegir(i); }).addTo(g);
+export const dibujarInstalaciones = (m: L.Map, instalaciones: Ubicada[], alElegir: (i: Ubicada) => void) => agruparMarcas(m, instalaciones, (i) => ({
+  icono: L.divIcon({ className: `instalacion ${i.ubicacion === "probable" ? "instalacion-probable" : ""}`, html: "<span></span>", iconSize: [26, 26] }), nombre: `${i.nombre}, instalación del INDES`,
+}), "junta-indes", alElegir);
+
+const BIRRETE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5 12 5l10 4.5L12 14Z"/><path d="M6 11.5V16c3 2.6 9 2.6 12 0v-4.5"/></svg>';
+type EnMapa = Universidad & Punto;
+
+/** Lleva el mapa a un punto o, si hay contorno, a verlo completo: las canchas de un campus suelen estar en la orilla. */
+export function encuadrar(m: L.Map, punto: Punto, zoom: number, forma: GeoJSON.Geometry | null | undefined, animate: boolean) {
+  if (forma && forma.type !== "Point") m.fitBounds(L.geoJSON(forma).getBounds(), { padding: [24, 24], maxZoom: 18, animate });
+  else m.setView([punto.lat, punto.lng], zoom, { animate });
+}
+
+/** Universidades: birrete lleno si tiene instalaciones dibujadas, vacío si no. El contorno del campus aparece al acercarse. */
+export function dibujarUniversidades(m: L.Map, sedes: SedeUniversitaria[], alElegir: (u: Universidad) => void) {
+  const g = L.layerGroup().addTo(m);
+  const contornos = () => {
+    g.clearLayers();
+    if (m.getZoom() < 13) return;
+    for (const { geometry: f, properties: u } of sedes) {
+      for (const i of u.instalaciones ?? []) if (i.forma) {
+        const color = i.deportes.length ? GRUPOS.otro.color : GRUPOS.sin_dato.color;
+        L.polygon(i.forma.map(([x, y]) => [y, x] as [number, number]), { color, weight: 2, fillColor: color, fillOpacity: 0.35 }).bindTooltip(i.nombre ?? CLASES[i.clase]).addTo(g);
+      }
+      if (f && f.type !== "Point") L.geoJSON(f, { interactive: false, style: { color: "#0b5d43", weight: 2, dashArray: "6 5", fillColor: "#0b5d43", fillOpacity: 0.06 } }).addTo(g);
+    }
+  };
+  contornos();
+  m.on("zoomend", contornos);
+  const quitar = agruparMarcas(m, sedes.map((s) => s.properties).filter((u): u is EnMapa => u.lat != null), (u) => ({
+    icono: L.divIcon({ className: `universidad ${u.instalaciones?.length ? "" : "universidad-vacia"} ${u.ubicacion === "probable" ? "universidad-probable" : ""}`, html: `<span>${BIRRETE}</span>`, iconSize: [30, 30] }),
+    nombre: `${u.institucion}, ${u.departamento}`,
+  }), "junta-universidad", alElegir);
+  return () => { m.off("zoomend", contornos); g.remove(); quitar(); };
 }
 
 /** Ancho del hexágono en km según el acercamiento. La celda original mide 0.5 km: por debajo de eso no hay más detalle. */

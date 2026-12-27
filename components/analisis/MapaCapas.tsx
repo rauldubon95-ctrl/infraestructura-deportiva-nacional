@@ -86,9 +86,7 @@ export default function MapaCapas(props: Props) {
 
   useEffect(() => {
     if (!verIndes) return;
-    const g = L.layerGroup().addTo(mapa.current!);
-    dibujarInstalaciones(g, indes, (i) => actual.current.alElegirIndes(i));
-    return () => { g.remove(); };
+    return dibujarInstalaciones(mapa.current!, indes, (i) => actual.current.alElegirIndes(i));
   }, [verIndes, indes]);
 
   useEffect(() => {

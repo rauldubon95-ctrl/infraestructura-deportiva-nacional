@@ -22,9 +22,10 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `analisis/paises/` | un archivo por país: niveles del territorio, censo y equivalencias de nombres. `territorio.py` genera de ahí la migración `0004`; no editarla a mano. `<pais>_sedes.csv` lista las sedes con su fuente y manda sobre las reglas de `nivel.py` |
 | `datos/analisis/sv/` | resultado de `presion.py`, `presion_sedes.py`, `patrones.py`, `traslado.py`, `viajes.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
 | `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
-| `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. Dudas en su `LEAME.md` |
+| `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. `deportes.csv` e `historia.csv`, de sus memorias y de prensa, los lee `deportes.py`. Dudas en su `LEAME.md` |
+| `datos/universidades/` | sedes de educación superior (matrícula de 2018 del Ministerio de Educación), ubicadas en mapas abiertos. Las lee `universidades.py`; dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
-| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026 |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **no está aplicada**: sin ella el aporte se guarda igual, sin esos detalles |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
@@ -35,7 +36,8 @@ La vista `/analisis` se arma en `components/Analisis.tsx` con las piezas de `com
 Velocidades y permisos de las calles están en `analisis/red.py` y en `lib/red.ts`: si cambia uno, cambia el otro.
 Los números de `BIT` en `lib/traslado.ts` deben coincidir con los que escribe `analisis/traslado.py` en `accesos.json`.
 Un código de territorio es la ruta completa: `sv.san-miguel.san-miguel-centro.quelepa`. Las fichas van en el último nivel; una suscripción puede cubrir un país o un territorio de cualquier nivel. Los límites cargados son provisionales.
-Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005` y `0006`.
+Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005`, `0006` y `0007`. Las medidas y el GPS, en `lib/medidas.ts`.
+Las páginas públicas se listan en `lib/paginas.ts`: de ahí salen el menú, el pie y el `sitemap.xml`.
 `solicitudes_acceso` guarda nombres y correos: no llevarla a mapas, descargas, registros ni capturas.
 
 ## Comprobar antes de subir
@@ -54,6 +56,8 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 - Qué se cuenta: solo `marcar`, en `analisis/comun.py`, lo decide y lo deja en `fuera` y `estadio` de cada espacio. La página y los cálculos lo leen; no se vuelve a filtrar en otro lado.
 - Nivel de cada espacio: solo `analisis/nivel.py`. Una sede entra en nivel 3 únicamente con una fuente que se haya leído, y se guarda el motivo. «Municipal» en distancias incluye las sedes de nivel mayor, y así se rotula.
 - Instalaciones del INDES: siempre con «lista de 2019». Ubicación probable va en blanco. No se suman a los espacios.
+- Universidades: sin contorno del campus se dice «no se sabe», nunca cero. Sus piscinas y gimnasios se listan, pero no entran en distancias, escenarios ni cifras del país.
+- Deportes: la lista es la del INDES; el tipo de lugar donde se practican es clasificación nuestra y así se rotula. Historia: solo hechos leídos, con enlace.
 - Color de deporte: azul fútbol, naranja baloncesto, aqua otros, gris sin registrar. Distancia: una sola tonalidad violeta, más oscuro es más lejos.
 - Hexágonos: el color es el dato y el tamaño es cuánta gente vive ahí.
 - Sedes municipales y nacionales: se dan personas por sede, nunca turnos ni «de cada 100», porque no se sabe aforo ni horas. Un territorio se señala solo si resiste las 32 formas de `presion_sedes.py`; en el nivel comunitario, las 6 de `presion.py`.

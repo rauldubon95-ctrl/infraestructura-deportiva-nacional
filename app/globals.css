@@ -105,6 +105,44 @@ div.instalacion-probable span {
   }
 }
 
+div.universidad,
+div.junta {
+  display: grid;
+  place-items: center;
+}
+
+div.universidad span,
+div.junta span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--color-cancha);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--color-cancha);
+  font: 600 12px/1 var(--fuente-texto);
+}
+
+div.universidad-vacia span {
+  background: #fff;
+  color: var(--color-cancha);
+}
+
+div.universidad-probable span {
+  box-shadow: none;
+  border: 2px dashed var(--color-cancha);
+}
+
+div.junta-indes span {
+  border-radius: 3px;
+  width: 21px;
+  height: 21px;
+  background: var(--color-tinta);
+  box-shadow: 0 0 0 1px var(--color-tinta);
+}
+
 div.zona {
   display: grid;
   place-items: center;

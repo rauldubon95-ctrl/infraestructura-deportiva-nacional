@@ -178,6 +178,32 @@ select prueba.espera_error('select prueba.aporte()', 'limite_diario');
 select prueba.aporte('{"huella":"00000000000000000000000000000002"}');
 reset role;
 
+-- 7b. Detalles de la instalación (0007): opcionales, completos y dentro de rango
+create function prueba.detalle(p jsonb) returns void language sql set search_path = public as $f$
+  insert into aportes_publicos (lat, lng, punto_origen, precision_gps_m, deportes, infraestructura, personas_dia, dias_semana, huella,
+                                conoce, gps_a_m, dentro_de, cantidad, superficie, techada, luz, largo_m, ancho_m, medida_como)
+  select 13.48, -88.18, coalesce(p->>'origen', 'mapa'), (p->>'precision')::numeric, array['futbol'], 'cancha', 10, 2, '00000000000000000000000000000003',
+         p->>'conoce', (p->>'gps_a_m')::int, p->>'dentro_de', (p->>'cantidad')::smallint, p->>'superficie', (p->>'techada')::boolean, p->>'luz',
+         (p->>'largo')::numeric, (p->>'ancho')::numeric, p->>'como'
+$f$;
+grant execute on function prueba.detalle to service_role;
+set role service_role;
+select prueba.detalle('{}');
+select prueba.detalle('{"conoce":"practica","dentro_de":"universidad","cantidad":2,"superficie":"grama","techada":false,"luz":"no_hay","largo":100.5,"ancho":64,"como":"pasos","gps_a_m":40,"precision":12}');
+select prueba.espera_error($q$select prueba.detalle('{"largo":100}')$q$, 'aportes_medida_completa');
+select prueba.espera_error($q$select prueba.detalle('{"largo":100,"ancho":60}')$q$, 'aportes_medida_completa');
+select prueba.espera_error($q$select prueba.detalle('{"largo":60,"ancho":100,"como":"cinta"}')$q$, 'aportes_largo_mayor');
+select prueba.espera_error($q$select prueba.detalle('{"largo":600,"ancho":100,"como":"cinta"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.detalle('{"gps_a_m":40}')$q$, 'aportes_gps_con_precision');
+select prueba.espera_error($q$select prueba.detalle('{"gps_a_m":40,"precision":5,"origen":"gps"}')$q$, 'aportes_gps_con_precision');
+select prueba.espera_error($q$select prueba.detalle('{"cantidad":0}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.detalle('{"superficie":"mármol"}')$q$, 'check constraint');
+select prueba.espera_error($q$select prueba.detalle('{"dentro_de":"mi casa"}')$q$, 'check constraint');
+select prueba.espera_error('update aportes_publicos set largo_m = 1', 'permission denied');
+reset role; set role anon;
+select prueba.espera_error($q$select prueba.detalle('{}')$q$, 'permission denied');
+reset role;
+
 -- 8. Solicitudes de acceso: datos personales, cerradas a toda cuenta
 create function prueba.solicitud(p jsonb default '{}') returns void language sql set search_path = public as $f$
   insert into solicitudes_acceso (institucion, tipo, contacto_nombre, contacto_correo, territorio, uso, acepto_en, huella, estado)

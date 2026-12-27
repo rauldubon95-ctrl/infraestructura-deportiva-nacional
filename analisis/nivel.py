@@ -163,6 +163,7 @@ def casos_a_mano():
         ("pitch", "Cancha B", ["futbol", "baloncesto"], caja(27000, 0, 100, 60), None, 1, "cancha"),
         ("track", None, ["atletismo"], caja(36000, 0, 170, 90), "doble", None, "pista"),                  # una pista como relleno…
         ("track", None, ["atletismo"], caja(36003, 3, 164, 84) - caja(36013, 13, 144, 64), None, None, "pista"),  # …y como anillo
+        ("track", None, [], shapely.LineString(shapely.box(36010, 10, 36160, 80).exterior), "doble", None, "pista"),          # …y otra vez como línea, dentro del anillo
         ("track", None, ["patinaje"], caja(36040, 30, 60, 30), None, None, "pista"),                      # otra pista, adentro: no es repetida
         ("track", None, ["atletismo"], caja(39000, 0, 100, 60), None, None, "pista"),                     # pista y cancha con el mismo contorno: dos usos
         ("pitch", None, ["futbol"], caja(39000, 0, 100, 60), None, 1, "cancha"),

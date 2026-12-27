@@ -27,3 +27,21 @@ Son 37 instalaciones y 35 están ubicadas, tres de ellas como «probable»: Cara
 - Ocho puntos no tienen un espacio deportivo dibujado a menos de 60 m en OpenStreetMap: SS-1, SS-2, OC-1, OC-5, PC-1, PC-11, OR-2 y OR-4. Conviene verificarlos en campo.
 
 Para corregir un punto, cambie el CSV y corra `python analisis/publicar_capas.py analisis/datos` y `python analisis/traslado.py analisis/datos`.
+
+## `deportes.csv`
+Los deportes que aparecen con nombre propio en las tablas de presupuesto de federaciones y asociaciones de tres memorias de labores: 2014-2019 (documento 319425, página 111 del archivo), 2020-2021 (452258, páginas 84 y 85) y
+2021-2022 (512513, páginas 110 y 111). Las columnas `memoria_…` dicen en cuáles aparece.
+
+- `donde` (cancha, gimnasio, piscina…) es **una clasificación nuestra**, según dónde se practica normalmente cada deporte. El INDES no la da.
+- `etiquetas` son las de OpenStreetMap que se cuentan como ese deporte. Vacía: el mapa no lo distingue.
+- Las piscinas se cuentan aparte. «De 25 metros» son las que miden 24.5 o más en su lado mayor, con medio metro de holgura por cómo se dibujan (supuesto). No quiere decir que sean deportivas.
+- `adaptado`: el INDES lo lista entre las asociaciones de personas con discapacidad.
+- El fútbol solo aparece con renglón propio en 2014-2019. No se sabe por qué falta en las otras dos.
+- Quedan fuera las entidades de varios deportes (Comité Olímpico, Comité Paralímpico, Olimpiadas Especiales, asociaciones de personas sordas, con discapacidad intelectual o con parálisis cerebral) y tres siglas cuyo
+  significado no se encontró: ADUSAL, ASDEPORTE y ADBRUJOS.
+- Esas tablas traen montos. Aquí no se transcribieron.
+
+## `historia.csv`
+Hechos con fecha, detalle, fuente y enlace. Solo entra lo que se leyó en el documento o la nota citada. No es una historia completa.
+
+Tras cambiar cualquiera de los dos, corra `python analisis/deportes.py analisis/datos`.

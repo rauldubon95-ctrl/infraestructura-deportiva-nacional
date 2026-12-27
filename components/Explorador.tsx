@@ -2,15 +2,17 @@
 
 import { Crosshair, Download, Link2, Ruler, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  type Analisis, type Celda, DEPORTES, DESTINOS, type Datos, type Espacio, FUERA, GRUPOS, type Grupo, NIVELES, type Nivel, type Sede, type Ubicada,
-  analizar, cargarCeldas, cargarDatos, distancia, entero, grupoDe, metros, motivo, nivelDe, superficie, tipo, titulo, tramosDe,
+  type Analisis, type Celda, DEPORTES, DESTINOS, type Datos, type Espacio, FUERA, GRUPOS, type Grupo, NIVELES, type Nivel, type Sede, type SedeUniversitaria, type Ubicada, type Universidad,
+  analizar, cargarCeldas, cargarDatos, cargarUniversidades, distancia, entero, grupoDe, metros, motivo, nivelDe, sinTildes, superficie, tipo, titulo, tramosDe,
 } from "@/lib/datos";
-import { aEnlace, deEnlace } from "@/lib/enlaces";
+import { aEnlace, aportarCerca, deEnlace } from "@/lib/enlaces";
 import { aCSV, aGeoJSON, aKML, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
 import FichaInstalacion from "./FichaInstalacion";
+import FichaUniversidad, { subtitulo } from "./FichaUniversidad";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false });
 
@@ -19,8 +21,7 @@ const EJEMPLOS = [
   { nombre: "Estadio de Sonsonate", busca: "Ana Mercedes Campos" },
 ];
 const TODOS = Object.keys(GRUPOS) as Grupo[], ORDEN: Nivel[] = ["3", "2", "1", "0"];
-const NINGUNA: Ubicada[] = [];
-const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const NINGUNA: Ubicada[] = [], NADA: SedeUniversitaria[] = [];
 const MIA = "Mi ubicación";
 /** Los enlaces solo traen coordenadas: el nombre se busca aquí, para que nadie pueda poner texto propio en la página. */
 function nombrar(d: Datos, p: Punto) {
@@ -39,11 +40,14 @@ export default function Explorador() {
   const [verFuera, setVerFuera] = useState(false);
   const [verIndes, setVerIndes] = useState(true);
   const [sede, setSede] = useState<Ubicada | null>(null);
+  const [superior, setSuperior] = useState<SedeUniversitaria[]>(NADA);
+  const [verSuperior, setVerSuperior] = useState(false);
+  const [universidad, setUniversidad] = useState<Universidad | null>(null);
   const [depto, setDepto] = useState("");
   const [destino, setDestino] = useState<number | null>(null);
   const [seleccion, setSeleccion] = useState<Espacio | null>(null);
   const [lugares, setLugares] = useState<Analisis[]>([]);
-  const [enfoque, setEnfoque] = useState<{ punto: Punto; zoom: number } | null>(null);
+  const [enfoque, setEnfoque] = useState<{ punto: Punto; zoom: number; forma?: GeoJSON.Geometry | null } | null>(null);
   const [medida, setMedida] = useState<Punto[] | null>(null);
   const [texto, setTexto] = useState("");
   const [aviso, setAviso] = useState("");
@@ -52,6 +56,7 @@ export default function Explorador() {
   useEffect(() => { cargarDatos().then(setDatos).catch((e: Error) => setError(e.message)); }, []);
   useEffect(() => {
     if (!datos) return;
+    cargarUniversidades().then(setSuperior).catch(() => {}); // sin ellas el mapa sirve igual: la capa solo no aparece
     const pedidos = deEnlace(window.location.hash);
     cargarCeldas().then((c) => {
       setCeldas(c);
@@ -77,18 +82,20 @@ export default function Explorador() {
     return { ...c, fuera, niveles: n };
   }, [datos, depto, nivel]);
   const sedes = useMemo(() => (datos?.indes ?? []).filter((i) => !depto || i.departamento === depto), [datos, depto]);
+  const universidades = useMemo(() => superior.filter(({ properties: u }) => u.lat != null && (!depto || u.departamento === depto)), [superior, depto]);
   const departamentos = useMemo(() => [...new Set((datos?.espacios ?? []).map((e) => e.properties.departamento).filter((d): d is string => !!d))].sort((a, b) => a.localeCompare(b, "es")), [datos]);
 
   const sugerencias = useMemo(() => {
     const q = sinTildes(texto.trim());
     if (!datos || q.length < 3) return [];
-    const r = [
+    const r: { clave: string; nombre: string; detalle: string; lat: number; lng: number; universidad?: Universidad }[] = [
       ...datos.indes.filter((i) => sinTildes(i.nombre).includes(q)).map((i) => ({ clave: i.numero, nombre: i.nombre, detalle: `Instalación del INDES · ${i.departamento}`, lat: i.lat, lng: i.lng })),
       ...datos.espacios.filter((e) => e.properties.nombre && !e.properties.fuera && sinTildes(e.properties.nombre).includes(q)).map(({ properties: e }) => ({ clave: e.id, nombre: e.nombre!, detalle: `${tipo(e)} · ${e.departamento ?? "sin departamento"}`, lat: e.lat, lng: e.lng })),
       ...datos.lugares.filter((l) => sinTildes(l[0]).includes(q)).map((l, i) => ({ clave: `${l[0]}-${l[3]}-${i}`, nombre: l[0], detalle: `Lugar poblado · ${l[1] ?? "sin departamento"}`, lat: l[3], lng: l[4] })),
+      ...superior.filter(({ properties: u }) => u.lat != null && sinTildes(`${u.institucion} ${u.siglas}`).includes(q)).map(({ properties: u }) => ({ clave: `sup-${u.id}`, nombre: u.institucion, detalle: subtitulo(u), lat: u.lat!, lng: u.lng!, universidad: u })),
     ];
     return r.sort((a, b) => Number(!sinTildes(a.nombre).startsWith(q)) - Number(!sinTildes(b.nombre).startsWith(q)) || a.nombre.localeCompare(b.nombre, "es")).slice(0, 8);
-  }, [datos, texto]);
+  }, [datos, superior, texto]);
 
   const agregar = async (nuevos: { nombre: string; lat: number; lng: number }[], zoom = 12) => {
     if (!datos || !nuevos.length) return;
@@ -101,7 +108,7 @@ export default function Explorador() {
     const hechos = nuevos.map((n) => analizar(datos, gente, n.nombre, n.lat, n.lng));
     const fuera = hechos.find((h) => h.radios[2].habitantes === 0);
     if (fuera) return setAviso("Ese punto está fuera del territorio con datos.");
-    setAviso(""); setSeleccion(null); setSede(null); setTexto("");
+    setAviso(""); setSeleccion(null); setSede(null); setUniversidad(null); setTexto("");
     setLugares((v) => [...v.filter((x) => !hechos.some((h) => h.lat === x.lat && h.lng === x.lng)), ...hechos].slice(-3));
     const u = hechos[hechos.length - 1];
     setEnfoque({ punto: u, zoom });
@@ -136,8 +143,13 @@ export default function Explorador() {
     const url = `${window.location.origin}/${aEnlace(lugares)}`;
     await navigator.clipboard.writeText(url).then(() => setAviso("Enlace copiado. Quien lo abra verá estos mismos lugares."), () => setAviso(`Copie este enlace: ${url}`));
   };
-  const elegirEspacio = (e: Espacio) => { setSede(null); setSeleccion(e); };
-  const elegirSede = (i: Ubicada) => { setSeleccion(null); setSede(i); };
+  const elegirEspacio = (e: Espacio) => { setSede(null); setUniversidad(null); setSeleccion(e); };
+  const elegirSede = (i: Ubicada) => { setSeleccion(null); setUniversidad(null); setSede(i); };
+  const elegirUniversidad = (u: Universidad) => { setSeleccion(null); setSede(null); setUniversidad(u); };
+  const elegirSugerencia = (s: (typeof sugerencias)[number]) => {
+    if (!s.universidad) return agregar([s]);
+    setVerSuperior(true); elegirUniversidad(s.universidad); setTexto(""); setEnfoque({ punto: s, zoom: 16, forma: superior.find((f) => f.properties === s.universidad)?.geometry });
+  };
 
   const largoTotal = (medida ?? []).slice(1).reduce((s, q, i) => s + metros(medida![i].lat, medida![i].lng, q.lat, q.lng), 0);
 
@@ -154,8 +166,8 @@ export default function Explorador() {
     <main className="flex flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row-reverse">
       <section className="relative isolate h-[52dvh] min-h-72 shrink-0 lg:h-auto lg:flex-1" aria-label="Mapa">
         {datos ? (
-          <Mapa datos={datos} celdas={celdas} visibles={visibles} destino={destino} instalaciones={verIndes ? sedes : NINGUNA} seleccion={seleccion ?? sede} lugar={ultimo} enfoque={enfoque}
-            midiendo={!!medida} medida={medida ?? []} alElegir={elegirEspacio} alElegirInstalacion={elegirSede} alTocar={tocar} />
+          <Mapa datos={datos} celdas={celdas} visibles={visibles} destino={destino} instalaciones={verIndes ? sedes : NINGUNA} universidades={verSuperior ? universidades : NADA} seleccion={seleccion ?? sede ?? (universidad?.lat != null ? { lat: universidad.lat, lng: universidad.lng! } : null)} lugar={ultimo} enfoque={enfoque}
+            midiendo={!!medida} medida={medida ?? []} alElegir={elegirEspacio} alElegirInstalacion={elegirSede} alElegirUniversidad={elegirUniversidad} alTocar={tocar} />
         ) : (
           <div className="grid h-full place-items-center bg-[#e9edea] p-6 text-center">
             {error ? (
@@ -184,18 +196,18 @@ export default function Explorador() {
 
       <aside className="w-full border-linea bg-white lg:w-[25rem] lg:overflow-y-auto lg:border-r" aria-label="Consulta y capas">
         <div className="space-y-3 border-b border-linea p-4">
-          <h1 className="font-titulo text-3xl font-bold leading-none">¿Qué hay para practicar cerca?</h1>
-          <p className="text-sm text-tenue">Busque un lugar o toque el mapa para ver población, espacios y distancias a su alrededor.</p>
+          <h1 className="font-titulo text-3xl font-bold leading-none">¿Dónde se puede practicar deporte en El Salvador?</h1>
+          <p className="text-sm text-tenue">ONID muestra qué espacios hay, cuánta gente vive cerca y dónde falta información. <Link className="font-medium text-cancha underline underline-offset-2" href="/proposito">Para qué sirve</Link></p>
           <div className="relative">
-            <label htmlFor="buscar" className="sr-only">Buscar un cantón, caserío, ciudad o estadio</label>
+            <label htmlFor="buscar" className="sr-only">Buscar un cantón, caserío, ciudad, estadio o universidad</label>
             <Search size={18} aria-hidden className="absolute left-3 top-3 text-tenue" />
-            <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} disabled={!datos} autoComplete="off" placeholder="Cantón, ciudad o estadio"
-              onKeyDown={(e) => { if (e.key === "Enter" && sugerencias[0]) agregar([sugerencias[0]]); if (e.key === "Escape") setTexto(""); }}
+            <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} disabled={!datos} autoComplete="off" placeholder="Cantón, ciudad, estadio o universidad"
+              onKeyDown={(e) => { if (e.key === "Enter" && sugerencias[0]) elegirSugerencia(sugerencias[0]); if (e.key === "Escape") setTexto(""); }}
               className="h-11 w-full rounded border border-linea pl-10 pr-3 placeholder:text-tenue" />
             {texto.trim().length >= 3 && datos && (
               <ul className="absolute inset-x-0 top-12 z-20 max-h-72 overflow-y-auto rounded border border-linea bg-white shadow-lg">
                 {sugerencias.map((s) => (
-                  <li key={s.clave}><button className="block w-full px-3 py-2 text-left hover:bg-cancha-claro" onClick={() => agregar([s])}>
+                  <li key={s.clave}><button className="block w-full px-3 py-2 text-left hover:bg-cancha-claro" onClick={() => elegirSugerencia(s)}>
                     <span className="block font-medium">{s.nombre}</span><span className="block text-xs text-tenue">{s.detalle}</span>
                   </button></li>
                 ))}
@@ -212,6 +224,7 @@ export default function Explorador() {
 
         {seleccion && <Ficha e={seleccion} enLista={datos?.sedes.find((s) => s.nombre === (seleccion.sede ?? seleccion.nombre)) ?? null} cerrar={() => setSeleccion(null)} analizar={() => agregar([{ nombre: titulo(seleccion), lat: seleccion.lat, lng: seleccion.lng }])} />}
         {sede && <FichaInstalacion i={sede} cerrar={() => setSede(null)}><button className={boton} onClick={() => agregar([sede])}>Analizar su entorno</button></FichaInstalacion>}
+        {universidad && <FichaUniversidad u={universidad} cerrar={() => setUniversidad(null)}><button className={boton} onClick={() => agregar([{ nombre: universidad.institucion, lat: universidad.lat!, lng: universidad.lng! }], 14)}>Analizar su entorno</button></FichaUniversidad>}
         {ultimo && <Comparacion compartir={compartir} lugares={lugares} quitar={(i) => setLugares(lugares.filter((_, j) => j !== i))} ver={(e) => { elegirEspacio(e); setEnfoque({ punto: e, zoom: 17 }); }} />}
 
         <div className="space-y-4 border-b border-linea p-4">
@@ -238,6 +251,11 @@ export default function Explorador() {
             <span className="size-3 shrink-0 bg-tinta outline-1 outline-offset-1 outline-tinta" />Instalaciones del INDES (lista de 2019)
             <span className="ml-auto tabular-nums text-tenue">{entero(sedes.length)}</span>
           </label>
+          {universidades.length > 0 && <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
+            <input type="checkbox" className="size-4 accent-cancha" checked={verSuperior} onChange={() => { setVerSuperior(!verSuperior); setUniversidad(null); }} />
+            <span className="size-3 shrink-0 rounded-full bg-cancha outline-1 outline-offset-1 outline-cancha" />Universidades e institutos superiores
+            <span className="ml-auto tabular-nums text-tenue">{entero(universidades.length)}</span>
+          </label>}
           {!nivel && <label className="flex min-h-9 cursor-pointer items-start gap-3 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-cancha" checked={verFuera} onChange={() => setVerFuera(!verFuera)} />
             <span>Ver también lo que no se cuenta<span className="block text-xs text-tenue">Privados, parques, juegos infantiles y lo dibujado dos veces</span></span>
@@ -265,7 +283,7 @@ export default function Explorador() {
           </div>
         </div>
         <p className="p-4 text-sm text-tenue">
-          Los espacios vienen de OpenStreetMap, no de un levantamiento propio. Que un lugar aparezca vacío puede significar que nadie lo ha mapeado.
+          Los espacios vienen de OpenStreetMap, no de un levantamiento propio. Que un lugar aparezca vacío puede significar que nadie lo ha mapeado. <Link className="font-medium text-cancha underline underline-offset-2" href={ultimo ? aportarCerca(ultimo) : "/aportar"}>Registrar un lugar que falta</Link>
         </p>
       </aside>
     </main>

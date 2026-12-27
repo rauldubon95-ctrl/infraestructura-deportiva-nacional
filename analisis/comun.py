@@ -219,6 +219,7 @@ def marcar(e):
     La principal es la cancha más grande que se cuenta; si ninguna pasa de ESTADIO_MIN_M2, la pista.
     De dos dibujos idénticos del mismo deporte queda uno: la cancha antes que el estadio, y el que registra más deportes.
     De una pista dibujada como anillo y como relleno queda el anillo, que es la pista; el relleno abarca lo que hay en medio.
+    Si además alguien la trazó como línea dentro del anillo, la línea no cuenta aparte.
     """
     e = e.reset_index(drop=True)
     nombre, area = e["nombre"].astype(object).where(e["nombre"].notna(), ""), e["area_m2"].fillna(0)
@@ -252,6 +253,11 @@ def marcar(e):
         if puesto[padre] > puesto[hijo] and set(e["deportes"][padre]) == set(e["deportes"][hijo]) and borde[padre].hausdorff_distance(borde[hijo]) <= MISMO_TRAZO_M:
             fuera[padre], estadio[hijo], nombre[hijo] = "doble", estadio[hijo] | estadio[padre], nombre[hijo] or nombre[padre]
             estadio[padre] = False
+    linea = pista[(pista.geom_type == "LineString") & (fuera[pista.index] == "")]
+    anillo = pista[(pista.geom_type == "Polygon") & (fuera[pista.index] == "")]
+    for i, g in linea.geometry.items():
+        if any(set(e["deportes"][i]) <= set(e["deportes"][k]) and p.buffer(1).covers(g) for k, p in anillo.geometry.items()):
+            fuera[i], estadio[i] = "doble", False
     assert not (estadio & (fuera != "")).any(), "un estadio quedó fuera del conteo"
     return pd.DataFrame({"fuera": fuera.where(fuera != "", None), "estadio": estadio, "nombre": nombre.where(nombre != "", None)})
 

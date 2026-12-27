@@ -2,8 +2,8 @@
 
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, type Ubicada, grupoDe, tramosDe } from "@/lib/datos";
-import { type Punto, capaHexagonos, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres } from "@/lib/mapa";
+import { type Celda, type Datos, type Entidad, type Espacio, GRUPOS, type SedeUniversitaria, type Ubicada, type Universidad, grupoDe, tramosDe } from "@/lib/datos";
+import { type Punto, capaHexagonos, crearMapa, dibujarInstalaciones, dibujarLimites, dibujarNombres, dibujarUniversidades, encuadrar } from "@/lib/mapa";
 
 type Props = {
   datos: Datos;
@@ -11,14 +11,16 @@ type Props = {
   celdas: Celda[] | null;
   visibles: Entidad[];
   instalaciones: Ubicada[];
+  universidades: SedeUniversitaria[];
   destino: number | null;
   seleccion: Punto | null;
   lugar: Punto | null;
-  enfoque: { punto: Punto; zoom: number } | null;
+  enfoque: { punto: Punto; zoom: number; forma?: GeoJSON.Geometry | null } | null;
   midiendo: boolean;
   medida: Punto[];
   alElegir: (e: Espacio) => void;
   alElegirInstalacion: (i: Ubicada) => void;
+  alElegirUniversidad: (u: Universidad) => void;
   alTocar: (p: Punto) => void;
 };
 
@@ -77,11 +79,12 @@ export default function Mapa(props: Props) {
   }, [props.visibles]);
 
   useEffect(() => {
-    const g = L.layerGroup().addTo(mapa.current!);
     // Al medir se quitan: un marcador atrapa el toque y no dejaría poner el punto
-    if (!props.midiendo) dibujarInstalaciones(g, props.instalaciones, (i) => actual.current.alElegirInstalacion(i));
-    return () => { g.remove(); };
+    if (!props.midiendo) return dibujarInstalaciones(mapa.current!, props.instalaciones, (i) => actual.current.alElegirInstalacion(i));
   }, [props.instalaciones, props.midiendo]);
+  useEffect(() => {
+    if (!props.midiendo) return dibujarUniversidades(mapa.current!, props.universidades, (u) => actual.current.alElegirUniversidad(u));
+  }, [props.universidades, props.midiendo]);
 
   useEffect(() => {
     const m = mapa.current!, g = L.layerGroup().addTo(m);
@@ -104,9 +107,9 @@ export default function Mapa(props: Props) {
 
   useEffect(() => {
     if (!props.enfoque) return;
-    const { punto, zoom } = props.enfoque;
+    const { punto, zoom, forma } = props.enfoque;
     const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    mapa.current!.setView([punto.lat, punto.lng], zoom, { animate: !quieto });
+    encuadrar(mapa.current!, punto, zoom, forma, !quieto);
   }, [props.enfoque]);
 
   // La clase va en el contenedor de afuera: Leaflet administra las del suyo y React las borraría

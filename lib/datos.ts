@@ -43,6 +43,25 @@ export type Sede = {
   id: string; nombre: string; nivel: 2 | 3; indes: string | null; por: "competencia" | "programa" | "indes"; motivo: string; fuente: string; dibujada: boolean;
   departamento: string | null; lat: number; lng: number;
 };
+/** Piscinas y edificios vienen de otras capas del mapa abierto: traen su forma porque no están entre los espacios, y no entran en las distancias */
+export type InstalacionUniversitaria = {
+  id: string; nombre: string | null; clase: Clase | "piscina" | "edificio"; estadio: boolean; deportes: string[]; area_m2: number | null; cerrada: boolean; forma?: [number, number][] | null;
+};
+/** Una sede de universidad o instituto superior (datos/universidades/) */
+export type Universidad = {
+  id: string; institucion: string; siglas: string; tipo: "universidad" | "especializado" | "tecnologico"; departamento: string; publica: boolean; matricula_2018: number | null;
+  ubicacion: "campus" | "punto" | "probable" | null; como: string; lat: number | null; lng: number | null; campus_m2: number | null;
+  /** Dentro del contorno del campus. Null: no hay contorno y no se puede saber */
+  instalaciones: InstalacionUniversitaria[] | null;
+  junto: number; por_verificar: { que: string; fuente: string; enlace: string | null }[];
+  /** Metros por calle a un espacio abierto fuera de cualquier campus */
+  pie: Record<"todos" | "futbol" | "baloncesto", number | null> | null;
+};
+export type SedeUniversitaria = { type: "Feature"; geometry: GeoJSON.Geometry | null; properties: Universidad };
+export const TIPOS_SUPERIOR: Record<Universidad["tipo"], string> = { universidad: "Universidad", especializado: "Instituto especializado", tecnologico: "Instituto tecnológico" };
+export type Situacion = "con" | "ninguna" | "sin_contorno" | "sin_ubicar";
+export const SITUACIONES: Record<Situacion, string> = { con: "Con instalaciones dibujadas", ninguna: "Ninguna dibujada", sin_contorno: "Campus sin contorno", sin_ubicar: "Sin ubicar" };
+export const situacion = (u: Universidad): Situacion => (u.lat == null ? "sin_ubicar" : !u.instalaciones ? "sin_contorno" : u.instalaciones.length ? "con" : "ninguna");
 export const LISTA_INDES = "https://transparencia.gob.sv/descarga_archivo.php?id=MzMyNTUy&inst=332552";
 
 /** lat, lng, habitantes, jóvenes 15-24 y distancia media (m) a: espacio, fútbol, baloncesto, sede municipal o mayor, sede nacional o departamental, instalación del INDES */
@@ -81,7 +100,8 @@ export const GRUPOS: Record<Grupo, { nombre: string; color: string }> = {
   sin_dato: { nombre: "Deporte sin registrar", color: "#7b8680" },
 };
 
-export const CLASES: Record<Clase, string> = {
+export const CLASES: Record<InstalacionUniversitaria["clase"], string> = {
+  piscina: "Piscina", edificio: "Edificio deportivo",
   pitch: "Cancha",
   stadium: "Estadio",
   track: "Pista",
@@ -100,6 +120,7 @@ export const DEPORTES: Record<string, string> = {
   atletismo: "Atletismo",
   beisbol: "Béisbol y softbol",
   patinaje: "Patinaje",
+  natacion: "Natación",
   otros: "Otros",
   sin_dato: "Sin registrar",
 };
@@ -158,6 +179,8 @@ export const tipo = (e: Espacio) => (e.estadio ? "Estadio" : CLASES[e.clase]);
 export const titulo = (e: Espacio) => e.nombre ?? `${tipo(e)} sin nombre`;
 
 export const superficie = (e: Espacio) => (e.superficie ? (SUPERFICIES[e.superficie] ?? e.superficie) : null);
+
+export const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const numero = new Intl.NumberFormat("es-SV", { maximumFractionDigits: 0 });
 export const entero = (n: number) => numero.format(Math.round(n));
@@ -226,6 +249,12 @@ export function cargarDatos(): Promise<Datos> {
     .then(([e, l, d, i, s]) => ({ espacios: e.features, lugares: l.filas, departamentos: d, indes: ubicadas(i), sedes: s }))
     .catch((error) => { carga = null; throw error; });
   return carga;
+}
+
+let superior: Promise<SedeUniversitaria[]> | null = null;
+export function cargarUniversidades(): Promise<SedeUniversitaria[]> {
+  superior ??= pedir("universidades.geojson", "low").then((u) => u.features).catch((error) => { superior = null; throw error; });
+  return superior;
 }
 
 /** La población pesa más que todo lo demás junto: se pide aparte, con el mapa ya a la vista */

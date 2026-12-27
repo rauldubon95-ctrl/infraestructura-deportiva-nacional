@@ -1,0 +1,65 @@
+id,institucion,siglas,tipo,publica,departamento,matricula_2018,campus,lat,lng,ubicacion,como
+UAE,Universidad Albert Einstein,UAE,universidad,no,La Libertad,365,e47feb8f-d78d-3a47-8c05-187b65b23efc,,,campus,Campus dibujado en OpenStreetMap
+UNASA,Universidad Autónoma de Santa Ana,UNASA,universidad,no,Santa Ana,1801,da6ae316-13a9-373c-bdea-d7d64a714df3;6d25552e-87fd-352a-a012-ffd04455b501,,,campus,Campus dibujado en OpenStreetMap (dos predios)
+UGB-SM,Universidad Capitán General Gerardo Barrios,UGB,universidad,no,San Miguel,6714,ff9344cd-6f95-3acc-8919-d5e14970c987,,,campus,Campus dibujado en OpenStreetMap
+UGB-US,Universidad Capitán General Gerardo Barrios,UGB,universidad,no,Usulután,2283,48b89e9d-b906-3ee4-b5b7-7dc493eced8a,,,campus,Campus dibujado en OpenStreetMap
+UNICAES-SA,Universidad Católica de El Salvador,UNICAES,universidad,no,Santa Ana,5916,8cff280e-a30a-3e24-acae-42e23dbbd9be,,,campus,Campus dibujado en OpenStreetMap
+UNICAES-CA,Universidad Católica de El Salvador,UNICAES,universidad,no,Cabañas,1978,fdc8cf91-c064-3d81-96fa-6818bcd2f52e,,,campus,Campus dibujado en OpenStreetMap
+UNICAES-ME,Universidad Católica de El Salvador · Metapán,UNICAES,universidad,no,Santa Ana,,8bf8b962-74e5-3e0a-912b-2316303d235e,,,campus,Campus dibujado en OpenStreetMap. No aparece como sede en la lista oficial de 2018
+UCA,Universidad Centroamericana José Simeón Cañas,UCA,universidad,no,La Libertad,8395,b4fd6cf4-44b2-3ae3-a003-9a0200784eb7,,,campus,Campus dibujado en OpenStreetMap
+UCAD,Universidad Cristiana de las Asambleas de Dios,UCAD,universidad,no,San Salvador,525,6edf22ba-faa0-3bfe-8d83-bb1410f72a02,,,campus,Campus dibujado en OpenStreetMap con el nombre «Universidad Cristiana»
+UES-SS,Universidad de El Salvador,UES,universidad,si,San Salvador,33885,df1808fe-3d65-3a10-b078-5ea19b4edeb9,,,campus,Campus dibujado en OpenStreetMap
+UES-SM,Universidad de El Salvador,UES,universidad,si,San Miguel,6398,38688c0d-5c89-3ef0-a4a6-eedee66ee000,,,campus,Campus dibujado en OpenStreetMap
+UES-SA,Universidad de El Salvador,UES,universidad,si,Santa Ana,8091,e2427737-ff75-321a-ae50-835e2de5f18f,,,campus,Campus dibujado en OpenStreetMap
+UES-SV,Universidad de El Salvador,UES,universidad,si,San Vicente,1974,cb3e1c9a-173f-3644-b0fc-78945d495e14,,,campus,Campus dibujado en OpenStreetMap
+UNIVO,Universidad de Oriente,UNIVO,universidad,no,San Miguel,5464,86569262-56e3-33aa-8ebd-b45fc96de09a,,,campus,Ciudad universitaria dibujada en OpenStreetMap. También tiene edificios en la ciudad que no están dibujados
+USO,Universidad de Sonsonate,USO,universidad,no,Sonsonate,2882,bbb95389-9a9b-30e3-bd8e-6f2b7cbb9b55,,,campus,Campus dibujado en OpenStreetMap
+UDB,Universidad Don Bosco,UDB,universidad,no,San Salvador,9307,8315e243-612c-33f9-ac0e-9560dac96a7b,,,campus,Campus dibujado en OpenStreetMap
+UDB-AC,Universidad Don Bosco · Antiguo Cuscatlán,UDB,universidad,no,La Libertad,,52a499b8-622c-35fc-b07e-30586120ee9c,,,campus,Campus dibujado en OpenStreetMap. No aparece como sede en la lista oficial de 2018
+UNAB-SS,Universidad Doctor Andrés Bello,UNAB,universidad,no,San Salvador,4852,348a716f-cb94-39fe-8ea9-9bb2fcbdab95;21387b9b-e715-318a-a58b-a3a7295c81af,,,campus,Campus dibujado en OpenStreetMap (dos predios)
+UNAB-SM,Universidad Doctor Andrés Bello,UNAB,universidad,no,San Miguel,2301,,13.47675,-88.17666,punto,Punto de Overture Places con el nombre de la sede
+UNAB-CH,Universidad Doctor Andrés Bello,UNAB,universidad,no,Chalatenango,1832,6c6af420-bac5-3be9-b2b4-804949b3236d,,,campus,Campus dibujado en OpenStreetMap
+UNAB-SO,Universidad Doctor Andrés Bello,UNAB,universidad,no,Sonsonate,1480,7c7fa86c-356f-3839-bacc-a53e442c07b5,,,campus,Campus dibujado en OpenStreetMap
+UJMD,Universidad Dr. José Matías Delgado,UJMD,universidad,no,La Libertad,7026,d62beddd-0ef9-3ee3-abc9-4fb77e78ad05;2b80770a-9a2c-388c-b8bd-98a4aa1c0774,,,campus,Campus I y II dibujados en OpenStreetMap
+UEES,Universidad Evangélica de El Salvador,UEES,universidad,no,San Salvador,5092,9521503f-e00e-3f77-8311-ad90fec48d1a;047e8492-8850-39ef-abe9-6e29aa60da50,,,campus,Campus dibujado en OpenStreetMap
+UFG-SS,Universidad Francisco Gavidia,UFG,universidad,no,San Salvador,10182,f514e3e2-bcbf-3ad1-83f9-840e8b155beb,,,campus,Campus dibujado en OpenStreetMap
+UFG-SA,Universidad Francisco Gavidia,UFG,universidad,no,Santa Ana,341,,13.9926,-89.56542,punto,Punto de Overture Places con el nombre de la institución
+ULS-SS,Universidad Luterana Salvadoreña,ULS,universidad,no,San Salvador,1885,,13.67541,-89.19399,punto,Punto de Overture Places con el nombre de la institución
+ULS-CA,Universidad Luterana Salvadoreña,ULS,universidad,no,Cabañas,547,,,,,No se encontró en los mapas abiertos
+UMA-SS,Universidad Modular Abierta,UMA,universidad,no,San Salvador,2209,b0a9f3b3-5a69-3b0d-94c4-e06d640dbd12,,,campus,Campus dibujado en OpenStreetMap
+UMA-SA,Universidad Modular Abierta,UMA,universidad,no,Santa Ana,1369,,13.99107,-89.55488,punto,Punto de Overture Places con el nombre de la sede
+UMA-SM,Universidad Modular Abierta,UMA,universidad,no,San Miguel,690,,13.4755,-88.17404,punto,Punto de Overture Places con el nombre de la institución
+UMA-SO,Universidad Modular Abierta,UMA,universidad,no,Sonsonate,1329,3c965d34-6065-319d-abce-7c6a8ffb1b93;1a738fc4-e6af-37dd-b4c9-7dde1ff4dd5b,,,campus,Campus dibujado en OpenStreetMap (dos predios)
+UMOAR,Universidad Monseñor Oscar Arnulfo Romero,UMOAR,universidad,no,Chalatenango,1116,08bed947-6570-3bb8-bdb2-123c55cf6700,,,campus,Predio universitario sin nombre en OpenStreetMap; dentro están los puntos de Overture Places con el nombre de la institución
+UNSSA,Universidad Nueva San Salvador,UNSSA,universidad,no,San Salvador,1077,,13.6995,-89.21273,punto,Punto de Overture Places con el nombre de la institución
+UPAN-SS,Universidad Panamericana,UPAN,universidad,no,San Salvador,634,3966a147-16e6-3e86-ae5f-83240a4d38cf,,,campus,Campus dibujado en OpenStreetMap
+UPAN-AH,Universidad Panamericana,UPAN,universidad,no,Ahuachapán,1254,,13.92226,-89.84778,punto,Punto de Overture Places con el nombre de la sede
+UPAN-SV,Universidad Panamericana,UPAN,universidad,no,San Vicente,1022,6df41846-e47a-3775-af86-b926616328a8,,,campus,Edificio dibujado en OpenStreetMap
+UPED,Universidad Pedagógica de El Salvador,UPED,universidad,no,San Salvador,5772,93d37586-da43-3b90-b08f-db8b5563f107,,,campus,Campus dibujado en OpenStreetMap
+UPES,Universidad Politécnica de El Salvador,UPES,universidad,no,San Salvador,1188,,13.70556,-89.2073,probable,Overture Places trae dos puntos a nombre de la UPES separados por más de un kilómetro; se tomó el de una facultad
+USAM,Universidad Salvadoreña Alberto Masferrer,USAM,universidad,no,San Salvador,5101,e8bcedde-fcac-38c6-8602-924c7178adfa,,,campus,Campus dibujado en OpenStreetMap
+UTLA,Universidad Técnica Latinoamericana,UTLA,universidad,no,La Libertad,928,3f046fee-0e8a-3206-90e3-244c17230320,,,campus,Edificio dibujado en OpenStreetMap
+UTEC,Universidad Tecnológica de El Salvador,UTEC,universidad,no,San Salvador,21063,2b9bec82-2916-3495-ad50-7e1449786730;60762632-8e22-37de-966b-8e3c24599b4a,,,campus,Campus y sede de maestrías dibujados en OpenStreetMap
+IEES,Instituto Especializado de Educación Superior El Espíritu Santo,,especializado,no,La Libertad,305,,,,,No se encontró en los mapas abiertos
+IEESFORD,Instituto Especializado de Educación Superior para la Formación Diplomática,IEESFORD,especializado,si,La Libertad,14,,,,,No se encontró en los mapas abiertos con ese nombre
+IEPROES-SS,Instituto Especializado de Profesionales de la Salud de El Salvador,IEPROES,especializado,no,San Salvador,643,144c95b3-b54c-3a92-8406-663d56b3355a;5eed0cc1-93ff-310d-99d2-74e95e94b509,,,campus,Dos predios dibujados en OpenStreetMap
+IEPROES-SM,Instituto Especializado de Profesionales de la Salud de El Salvador,IEPROES,especializado,no,San Miguel,917,,13.47425,-88.17005,punto,Punto de Overture Places con el nombre de la sede
+IEPROES-SA,Instituto Especializado de Profesionales de la Salud de El Salvador,IEPROES,especializado,no,Santa Ana,892,9b3e5b94-2801-3eaf-9eb0-22fae2be409a,,,probable,OpenStreetMap dibuja en Santa Ana un «Instituto Especializado de Educación Superior» sin decir cuál; se supone que es este
+EMH,Escuela de Comunicación Mónica Herrera,ECMH,especializado,no,La Libertad,475,c1c07a56-c3d3-3335-a413-4dab23d71b86,,,campus,Campus dibujado en OpenStreetMap
+ITCA-LL,Escuela Especializada en Ingeniería ITCA-FEPADE,ITCA,especializado,si,La Libertad,3378,27c58be8-6fe2-37fe-a2f9-fe35ed4fa0da,,,campus,Campus dibujado en OpenStreetMap
+ITCA-LU,Escuela Especializada en Ingeniería ITCA-FEPADE,ITCA,especializado,si,La Unión,892,,13.33917,-87.85841,punto,Punto de Overture Places con el nombre de la sede
+ITCA-SA,Escuela Especializada en Ingeniería ITCA-FEPADE,ITCA,especializado,si,Santa Ana,534,,13.97422,-89.56958,punto,Punto de Overture Places con el nombre de la sede
+ITCA-LP,Escuela Especializada en Ingeniería ITCA-FEPADE,ITCA,especializado,si,La Paz,517,,13.4976,-88.86653,probable,Overture Places trae en La Paz dos puntos a nombre del ITCA; se tomó el más confiable
+ITCA-SM,Escuela Especializada en Ingeniería ITCA-FEPADE,ITCA,especializado,si,San Miguel,422,,,,,No se encontró en los mapas abiertos
+ESEN,Escuela Superior de Economía y Negocios,ESEN,especializado,no,La Libertad,833,c2b9691f-8037-3665-8033-da08c8bdb3c5,,,campus,Campus dibujado en OpenStreetMap
+ESFE,Escuela Superior Franciscana Especializada ESFE-ÁGAPE,ESFE,especializado,si,Sonsonate,845,99985a9d-fb7a-3903-b8e9-d19e81795c50,,,campus,Campus dibujado en OpenStreetMap
+ANSP,Academia Nacional de Seguridad Pública,ANSP,especializado,si,La Paz,1059,,,,,No se encontró en La Paz. OpenStreetMap dibuja una «Academia de Seguridad Pública» en La Libertad y no se sabe si sigue en uso
+EMCGGB,Escuela Militar Capitán General Gerardo Barrios,EMCGGB,especializado,si,La Libertad,465,,,,,No se encontró en los mapas abiertos
+CCSA,Centro Cultural Salvadoreño Americano,CCSA,especializado,no,San Salvador,365,,,,,No se encontró en los mapas abiertos
+ISEADE,Instituto Superior de Economía y Administración de Empresas ISEADE-FEPADE,ISEADE,especializado,no,La Libertad,257,f1b60349-aad8-3f66-b00b-89f67e79d358,,,campus,Campus dibujado en OpenStreetMap
+ITAES,Instituto Tecnológico Americano de Educación Superior,,tecnologico,no,San Salvador,38,,,,,No se encontró en los mapas abiertos
+ITCHA,Instituto Tecnológico de Chalatenango,ITCHA,tecnologico,si,Chalatenango,490,,14.04119,-88.96553,punto,Punto de Overture Places con el nombre de la institución
+ITU,Instituto Tecnológico de Usulután,,tecnologico,si,Usulután,28,,,,,No se encontró en los mapas abiertos
+ENA,Escuela Nacional de Agricultura Roberto Quiñónez,ENA,tecnologico,si,La Libertad,293,,13.80478,-89.40126,probable,Punto de Overture Places llamado «ENA (Escuela Nacional de Agronomía)»
+ETPS,Escuela Técnica para la Salud,,tecnologico,no,San Salvador,539,79d91d6a-ab0e-311c-b72c-741f5d3b233d,,,campus,Campus dibujado en OpenStreetMap
+ITPSM,Instituto Tecnológico Padre Segundo Montes,,tecnologico,no,Morazán,50,,,,,No se encontró en los mapas abiertos
