@@ -25,19 +25,21 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. `deportes.csv` e `historia.csv`, de sus memorias y de prensa, los lee `deportes.py`. Dudas en su `LEAME.md` |
 | `datos/universidades/` | sedes de educación superior (matrícula de 2018 del Ministerio de Educación), ubicadas en mapas abiertos. Las lee `universidades.py`; dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
-| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **está aplicada** desde el 27 dic 2026 |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **está aplicada** desde el 27 dic 2026. `0008` (cuenta del colaborador) depende de `0005` y **no está aplicada**: sin ella `/cuenta` dice que no está habilitada y `/aportar` funciona igual |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
-El mapa, las cifras y el método son estáticos. `/aportar`, `/solicitar`, `/revision`, `/solicitudes` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
+El mapa, las cifras y el método son estáticos. `/aportar`, `/cuenta`, `/solicitar`, `/revision`, `/solicitudes` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
 finge que guardó. La sesión es una contraseña única que **simula** la vista de una institución: no es el sistema de cuentas, que va en las migraciones `0001` a `0004`.
 La vista `/analisis` se arma en `components/Analisis.tsx` con las piezas de `components/analisis/`; las capas del mapa se definen en `lib/capas.ts`.
 Velocidades y permisos de las calles están en `analisis/red.py` y en `lib/red.ts`: si cambia uno, cambia el otro.
 Los números de `BIT` en `lib/traslado.ts` deben coincidir con los que escribe `analisis/traslado.py` en `accesos.json`.
 Un código de territorio es la ruta completa: `sv.san-miguel.san-miguel-centro.quelepa`. Las fichas van en el último nivel; una suscripción puede cubrir un país o un territorio de cualquier nivel. Los límites cargados son provisionales.
-Las opciones de los formularios viven en `lib/aportes.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005`, `0006` y `0007`. Las medidas y el GPS, en `lib/medidas.ts`.
+Las opciones de los formularios viven en `lib/aportes.ts`, `lib/perfil.ts` y `lib/solicitudes.ts`, y deben coincidir con las reglas de `0005` a `0008`. Las medidas y el GPS, en `lib/medidas.ts`.
 Las páginas públicas se listan en `lib/paginas.ts`: de ahí salen el menú, el pie y el `sitemap.xml`.
+La cuenta del colaborador se abre con una clave de 20 caracteres; la base guarda solo su sha256. `colaboradores` no la lee nadie, ni `service_role`: se usa con las funciones `cuenta_*`, que piden la clave. No darle permisos de lectura.
+Si cambia el texto de `CONSENTIMIENTO` en `lib/perfil.ts`, cambia también `VERSION_CONSENTIMIENTO`: queda guardada con cada cuenta.
 `solicitudes_acceso` guarda nombres y correos: no llevarla a mapas, descargas, registros ni capturas.
 
 ## Comprobar antes de subir

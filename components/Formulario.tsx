@@ -2,11 +2,14 @@
 
 import { Crosshair } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { ACCESO, BARRERAS, CONOCE, DENTRO_DE, DEPORTES_APORTE, ESTADOS, HORARIOS, INFRAESTRUCTURA, LUZ, MEDIDA_COMO, MUJERES, SUPERFICIES_APORTE, claves } from "@/lib/aportes";
 import { DEPORTES, type Entidad, cargarEspacios, entero, metros, tipo, titulo } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
+import { sueltos } from "@/lib/perfil";
 import { type Lectura, PASO_M, VECINO_M, afinarGps, enElPais, masCercano, reglamentarias } from "@/lib/medidas";
+import { Bloque, Lista, Varias, campo } from "./Campos";
 
 const MapaPunto = dynamic(() => import("./MapaPunto"), { ssr: false });
 
@@ -15,10 +18,9 @@ const VACIO = {
   estado_percibido: "", acceso: "", barreras: [] as string[], comentario: "", sitio: "",
   conoce: "", dentro_de: "", cantidad: "", superficie: "", techada: "", luz: "", largo: "", ancho: "", medida_como: "pasos",
 };
+const enlace = "font-medium text-cancha underline underline-offset-2";
 const FUERA_DEL_PAIS = "Ese punto está fuera de El Salvador. Marque el lugar en el mapa.";
 const nombrar = (e: Entidad) => `${titulo(e.properties)} (${tipo(e.properties).toLowerCase()}${e.properties.deportes.length ? `, ${e.properties.deportes.map((x) => DEPORTES[x].toLowerCase()).join(", ")}` : ""})`;
-const campo = "mt-1 h-12 w-full rounded border border-linea bg-white px-3 font-normal";
-const opcion = "flex min-h-11 cursor-pointer items-center gap-2 rounded border border-linea bg-white px-2.5 py-2 leading-tight has-[:checked]:border-cancha has-[:checked]:bg-cancha-claro";
 
 export default function Formulario() {
   const [espacios, setEspacios] = useState<Entidad[]>([]);
@@ -30,7 +32,9 @@ export default function Formulario() {
   const [gps, setGps] = useState<Lectura | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [esOtra, setEsOtra] = useState("");
-  const [completo, setCompleto] = useState(true);
+  /** Si hay cuentas en la base y si este aparato tiene una abierta */
+  const [cuentas, setCuentas] = useState<{ disponible?: boolean; cuenta?: object | null }>({});
+  const [enCuenta, setEnCuenta] = useState(false);
   const parar = useRef<(() => void) | null>(null);
   const [d, setD] = useState(VACIO);
   const [aviso, setAviso] = useState("");
@@ -42,6 +46,7 @@ export default function Formulario() {
 
   // Si la capa no carga, igual se puede marcar el punto a mano
   useEffect(() => { cargarEspacios().then(setEspacios).catch(() => setAviso("No cargaron las canchas del mapa. Puede marcar el lugar a mano.")); }, []);
+  useEffect(() => { fetch("/api/cuenta").then((r) => (r.ok ? r.json() : {})).then(setCuentas).catch(() => {}); }, []);
   useEffect(() => { if (listo) cima.current?.focus(); }, [listo]);
   useEffect(() => () => parar.current?.(), []);
 
@@ -98,8 +103,9 @@ export default function Formulario() {
           largo_m: medida ? lados[0] : null, ancho_m: medida ? lados[1] : null, medida_como: medida ? d.medida_como : null,
         }),
       });
-      if (r.ok) { setCompleto(((await r.json().catch(() => null)) as { completo?: boolean } | null)?.completo !== false); setListo(true); }
-      else setError(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "No pudimos guardar su aporte. Intente de nuevo.");
+      const x = (await r.json().catch(() => null)) as { error?: string; cuenta?: boolean; comprobante?: string } | null;
+      if (r.ok) { if (x?.comprobante) sueltos.sumar(x.comprobante); setEnCuenta(!!x?.cuenta); setListo(true); }
+      else setError(x?.error ?? "No pudimos guardar su aporte. Intente de nuevo.");
     } catch {
       setError("No hay conexión. Lo que escribió sigue aquí; intente de nuevo.");
     }
@@ -110,8 +116,9 @@ export default function Formulario() {
     return (
       <div className="space-y-4 rounded border border-linea bg-white p-6">
         <h2 ref={cima} tabIndex={-1} className="font-titulo text-3xl font-bold outline-none">Gracias. Recibimos su aporte</h2>
-        <p>El equipo lo revisa antes de usarlo en los cálculos. No guardamos quién lo envió, así que no podremos escribirle.</p>
-        {!completo && <p className="rounded bg-aviso-fondo px-4 py-3 text-aviso">Guardamos el lugar, los deportes y cuánta gente va. Las medidas y los detalles de la instalación todavía no se pueden guardar.</p>}
+        <p>El equipo lo revisa antes de usarlo en los cálculos. {enCuenta ? "En su cuenta va a ver si se aceptó." : "No guardamos quién lo envió, así que no podremos escribirle."}</p>
+        {enCuenta ? <p><Link className={enlace} href="/cuenta">Ver mis aportes</Link></p>
+          : cuentas.disponible && <p>¿Quiere saber qué pasa con él? <Link className={enlace} href="/cuenta">Cree una cuenta sin nombre ni correo</Link> y este aporte se suma a ella.</p>}
         <button className="min-h-12 rounded bg-cancha px-5 font-semibold text-white" onClick={() => { setD(VACIO); setPunto(null); setEspacio(null); setGps(null); setPrecision(null); setEsOtra(""); setAviso(""); setListo(false); window.scrollTo(0, 0); }}>
           Contar de otro lugar
         </button>
@@ -121,6 +128,7 @@ export default function Formulario() {
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-10">
+      {cuentas.disponible && <p className="rounded border border-linea bg-white px-4 py-3">{cuentas.cuenta ? <>Su cuenta está abierta: va a poder seguir este aporte en <Link className={enlace} href="/cuenta">Mi cuenta</Link>.</> : <>No necesita cuenta. Si quiere saber si su aporte se acepta, <Link className={enlace} href="/cuenta">cree una sin nombre ni correo</Link>.</>}</p>}
       <Bloque titulo="¿Dónde es?" ayuda="Acérquese y toque la cancha. Si no aparece, mueva el mapa hasta que la mira quede en el centro del lugar.">
         <div className="relative isolate h-96 overflow-hidden rounded border border-linea"><MapaPunto espacios={espacios} punto={punto} precision={origen === "gps" ? precision : null} fijo={!!espacio || buscando} alElegir={elegir} alMover={(p) => elegir(p, null)} /></div>
         <button type="button" onClick={buscando ? () => parar.current?.() : ubicarme} className="inline-flex min-h-11 items-center gap-2 rounded border border-linea bg-white px-4 font-medium hover:border-cancha">
@@ -225,26 +233,8 @@ export default function Formulario() {
       <div className="space-y-3">
         <p ref={salida} role="alert" className={error ? "rounded bg-aviso-fondo px-4 py-3 text-aviso" : ""}>{error}</p>
         <button disabled={enviando} className="min-h-12 w-full rounded bg-cancha px-6 text-lg font-semibold text-white disabled:opacity-60 sm:w-auto">{enviando ? "Enviando…" : "Enviar aporte"}</button>
-        <p className="text-sm text-tenue">No pedimos su nombre. Junto al aporte no se guarda su dirección de internet, solo un código que cambia cada día y sirve para frenar envíos masivos.</p>
+        <p className="text-sm text-tenue">No pedimos su nombre.{cuentas.cuenta && " El aporte queda unido a su cuenta."} Junto a él no se guarda su dirección de internet, solo un código que cambia cada día y sirve para frenar envíos masivos.</p>
       </div>
     </form>
-  );
-}
-
-function Bloque({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: ReactNode }) {
-  return <section className="space-y-4"><div><h2 className="font-titulo text-2xl font-semibold">{titulo}</h2>{ayuda && <p className="text-tenue">{ayuda}</p>}</div>{children}</section>;
-}
-
-function Lista({ titulo, vacio, opciones, valor, poner }: { titulo: string; vacio: string; opciones: Record<string, string>; valor: string; poner: (v: string) => void }) {
-  return <label className="block font-medium">{titulo}<select className={campo} value={valor} onChange={(e) => poner(e.target.value)}><option value="">{vacio}</option>{claves(opciones).map((k) => <option key={k} value={k}>{opciones[k]}</option>)}</select></label>;
-}
-
-function Varias({ titulo, opciones, elegidas, alternar }: { titulo: string; opciones: Record<string, string>; elegidas: string[]; alternar: (v: string) => void }) {
-  return (
-    <fieldset><legend className="mb-2 font-medium">{titulo}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {claves(opciones).map((k) => <label key={k} className={opcion}><input type="checkbox" className="size-5 shrink-0 accent-cancha" checked={elegidas.includes(k)} onChange={() => alternar(k)} />{opciones[k]}</label>)}
-      </div>
-    </fieldset>
   );
 }

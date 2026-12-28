@@ -1,18 +1,8 @@
-import { direccion, leerObjeto, mismoOrigen, responder } from "@/lib/peticion";
+import { direccion, leerObjeto, mismoOrigen, responder, tope } from "@/lib/peticion";
 import { abrirSesion, accesoPendiente, cerrarSesion, claveCorrecta } from "@/lib/sesion";
 
-const VENTANA = 15 * 60_000;
-const intentos = new Map<string, number[]>();
-
-/** Tope por instancia del servidor. La espera fija y la contraseña larga son la defensa de fondo. */
-function excedido(quien: string, tope: number) {
-  const ahora = Date.now();
-  if (intentos.size > 5000) intentos.clear();
-  const v = (intentos.get(quien) ?? []).filter((t) => t > ahora - VENTANA);
-  if (v.length >= tope) return true;
-  intentos.set(quien, [...v, ahora]);
-  return false;
-}
+// La espera fija y la contraseña larga son la defensa de fondo
+const { excedido, olvidar } = tope();
 
 export async function POST(r: Request) {
   if (!mismoOrigen(r)) return responder({ error: "Solicitud no permitida." }, 403);
@@ -23,7 +13,7 @@ export async function POST(r: Request) {
   const o = await leerObjeto(r, 1024);
   await new Promise((listo) => setTimeout(listo, 600));
   if (typeof o?.clave !== "string" || !claveCorrecta(o.clave)) return responder({ error: "Contraseña incorrecta." }, 401);
-  intentos.delete(ip);
+  olvidar(ip);
   await abrirSesion();
   return responder({ ok: true });
 }

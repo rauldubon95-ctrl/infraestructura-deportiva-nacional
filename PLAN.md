@@ -15,7 +15,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | Perfil | Entra | Hace | No puede |
 |---|---|---|---|
 | Público | sin cuenta | ve el mapa, las distancias y las descargas hechas con datos abiertos; cuenta dónde practica y cuánta gente llega | ver el inventario levantado ni los aportes |
-| Colaborador (practica deporte) | registro propio | aporta y sigue sus aportes | ver el inventario ni aportes ajenos |
+| Colaborador (practica deporte) | cuenta propia, sin nombre ni correo | aporta, sigue sus aportes y dice qué deporte le hace falta | ver el inventario ni aportes ajenos |
 | Institución | solicita, el equipo aprueba | consulta su territorio y, si su plan lo incluye, descarga | ver datos personales, editar |
 | Analista | lo nombra un admin | procesa, mide, valida | borrar, administrar cuentas |
 | Admin | — | cuentas, organizaciones, suscripciones | — |
@@ -35,7 +35,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 26 dic ✅ | 12 espacios que se contaban dos veces, fuera. Presión en los niveles municipal y nacional, sobre la red vial | calculada de 12 formas; se dice qué conclusión resiste |
 | 27 dic ✅ | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | `analisis/todo.py` rehace las cifras y `analisis/comprobar_nota.py` las compara con la nota; lo que no sale de un archivo se lista |
 | 27 dic ✅ | A pedido del responsable: universidades del país y sus instalaciones, deportes e historia según el INDES, registro más exacto y página de propósito | cada cifra con su fuente; formulario probado con y sin la migración `0007` |
-| 28 dic | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | aporte de punta a punta en navegador |
+| 28 dic ✅ | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | de punta a punta en navegador, con y sin la migración `0008` |
 | 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
@@ -85,7 +85,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo.
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
-4. Edad mínima para colaborar y texto de consentimiento. Revisar con alguien de derecho el aviso de `/solicitar`: guarda nombre y correo. Definir cuánto tiempo se conservan.
+4. **Revisar con alguien de derecho los dos avisos de datos**, el de `/solicitar` (nombre y correo) y el de `/cuenta` (perfil sin nombre). Mientras tanto, la cuenta es solo para mayores de 18: es un supuesto prudente, no lo que dice la ley, porque el texto
+   del Decreto 144 de 2024 no se pudo leer desde la sesión. Definir quién responde por los datos, cuánto tiempo se conservan y con cuántas respuestas como mínimo se publica un grupo.
 5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
    Al cargarlos con `oficial = true` reemplazan a los provisionales y pasan a impedir que se valide una ficha en el distrito equivocado.
@@ -101,6 +102,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
     transparencia.gob.sv; eso no prueba que no exista. Con él se resolvería buena parte del punto 10.
 13. **¿Pedir fotos en `/aportar`?** Ayudarían a verificar, pero pueden mostrar caras, menores de edad y la posición de quien la tomó. No se construyó; si se quiere, va junto con la decisión 4.
 14. **Confirmar con cada universidad** qué instalaciones tiene y si abren al público: 24 sedes tienen el campus dibujado y ninguna instalación adentro. Pedir al Ministerio de Educación la lista vigente, con direcciones: la que se usa es de 2018.
+15. **Aplicar la migración `0008` y publicar.** Crea la tabla de cuentas y agrega a los aportes una columna para saber de qué cuenta son. No cambia lo que ya existe. Se puede publicar antes: la página de la cuenta avisa que no está habilitada.
+16. **Servicio de correo para las instituciones.** El que trae Supabase [solo envía a miembros del equipo](https://supabase.com/docs/guides/auth/auth-smtp). Para que una institución reciba su invitación hace falta conectar otro, o entregarle el enlace a mano. Los colaboradores no lo necesitan.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -229,3 +232,10 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Registro más exacto: marca que se arrastra, la mejor de varias lecturas del teléfono con su precisión, aviso si ya hay un espacio a 60 m o menos, medidas con cinta, a ojo o contando pasos, y cómo es la instalación. La revisión muestra todo.
   **Error propio corregido:** una pista de atletismo se contaba dos veces, dibujada una vez como anillo y otra como línea. Ahora son 2,063 espacios y no 2,064. La diferencia no cambia ninguna conclusión.
   Lo que no se pudo: leer la lista de instituciones autorizadas de 2021: se permitió el servidor del Ministerio en la red de la sesión, pero corta la conexión. Diez sedes quedaron sin ubicar.
+- **28 dic.** Cuenta del colaborador, en `/cuenta`. Se cambió lo previsto: en vez de correo y contraseña, una clave que se entrega una vez. Motivos: el correo de Supabase solo envía a miembros del equipo; sin nombre ni correo no hay datos de contacto que se puedan
+  filtrar; y quien aporta no debería tener que identificarse para contar que una cancha existe. Lo que se pierde: una clave extraviada no se recupera.
+  La persona ve si cada aporte se aceptó, retira los que nadie ha revisado, contesta su perfil, descarga sus datos, cambia la clave y borra la cuenta. Un aporte enviado sin cuenta se puede sumar a ella el mismo día, con un comprobante firmado.
+  En la base, nadie lee la tabla de cuentas, ni siquiera el servidor de la página: cada función pide la clave y responde solo por esa cuenta. Se aflojaron ocho reglas a propósito y las pruebas detectaron las ocho.
+  Con cuenta, el tope de 20 aportes diarios es por cuenta y no por conexión: en una escuela o con datos móviles, mucha gente comparte la misma.
+  La revisión del equipo dice cuáles aportes vienen de una misma cuenta. El menú del teléfono muestra ahora todas las páginas, y `sitemap.xml` sale de `lib/paginas.ts`, como ya decía la documentación.
+  No se tocó producción. Pendiente del responsable: decisiones 4, 15 y 16.

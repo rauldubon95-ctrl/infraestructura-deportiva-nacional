@@ -26,3 +26,20 @@ export async function leerObjeto(r: Request, maximo = 8192): Promise<Record<stri
     return null;
   }
 }
+
+const VENTANA = 15 * 60_000;
+/** Tope de intentos cada 15 minutos. Vive en la memoria de cada instancia del servidor: estorba, pero no es la única defensa. */
+export function tope() {
+  const intentos = new Map<string, number[]>();
+  return {
+    excedido(quien: string, maximo: number) {
+      const ahora = Date.now();
+      if (intentos.size > 5000) intentos.clear();
+      const v = (intentos.get(quien) ?? []).filter((t) => t > ahora - VENTANA);
+      if (v.length >= maximo) return true;
+      intentos.set(quien, [...v, ahora]);
+      return false;
+    },
+    olvidar: (quien: string) => intentos.delete(quien),
+  };
+}

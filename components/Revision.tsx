@@ -9,6 +9,7 @@ const VISTAS = { recibido: "Por revisar", aceptado: "Aceptados", rechazado: "Rec
 
 export default function Revision() {
   const b = useBandeja<Aporte, keyof typeof VISTAS>("/api/aportes", "recibido");
+  const deLaMisma = (c: string) => { const n = b.datos!.filas.filter((f) => f.colaborador === c).length; return n > 1 ? `Con cuenta. ${n} aportes de esta lista son de la misma` : "Con cuenta"; };
   return (
     <Bandeja titulo="Aportes de la gente" nota="Solo los aceptados aparecen en el análisis. Aceptar no significa que el dato esté medido: sigue siendo lo que contó una persona."
       vistas={VISTAS} vista={b.vista} alCambiar={b.setVista} error={b.error} datos={b.datos} vacio={b.vista === "recibido" ? "No hay aportes por revisar." : "Nada en esta lista."}>
@@ -18,7 +19,7 @@ export default function Revision() {
           ["Gente", a.personas_dia === 0 ? "Nadie la usa" : `${entero(a.personas_dia)} al día, ${a.dias_semana} días a la semana`],
           ["Cómo es", [a.cantidad && `${a.cantidad} ${a.cantidad === 1 ? "cancha" : "canchas"}`, a.superficie && `piso: ${SUPERFICIES_APORTE[a.superficie].toLowerCase()}`, a.techada != null && (a.techada ? "techada" : "sin techo"), a.luz && `luz: ${LUZ[a.luz].toLowerCase()}`].filter(Boolean).join(" · ")],
           ["Medida", a.largo_m && a.ancho_m && a.medida_como && `${a.largo_m} × ${a.ancho_m} m, ${entero(a.largo_m * a.ancho_m)} m² (${MEDIDA_COMO[a.medida_como].toLowerCase()})`],
-          ["Está en", a.dentro_de && DENTRO_DE[a.dentro_de]], ["Quien lo cuenta", a.conoce && CONOCE[a.conoce]],
+          ["Está en", a.dentro_de && DENTRO_DE[a.dentro_de]], ["Quien lo cuenta", a.conoce && CONOCE[a.conoce]], ["Cuenta", a.colaborador && deLaMisma(a.colaborador)],
           ["Mujeres", a.mujeres && MUJERES[a.mujeres]], ["Horario", a.horarios?.map((x) => HORARIOS[x]).join(", ")],
           ["Estado", a.estado_percibido && ESTADOS[a.estado_percibido]], ["Entrada", a.acceso && ACCESO[a.acceso]],
           ["Obstáculos", a.barreras?.map((x) => BARRERAS[x]).join(", ")], ["Comentario", a.comentario],

@@ -1,4 +1,4 @@
-/** Opciones del formulario. Deben coincidir con las reglas de supabase/migrations/0005_aportes_publicos.sql y 0007_aportes_mas_exactos.sql */
+/** Opciones del formulario. Deben coincidir con las reglas de supabase/migrations/0005_aportes_publicos.sql y 0007_aportes_mas_exactos.sql; las listas de deportes y barreras, también con 0008_colaboradores.sql */
 export const DEPORTES_APORTE = {
   futbol: "Fútbol", futsal: "Futsal o fútbol rápido", baloncesto: "Baloncesto", voleibol: "Voleibol", beisbol: "Béisbol", softbol: "Softbol",
   atletismo: "Atletismo o correr", natacion: "Natación", tenis: "Tenis o pádel", patinaje: "Patinaje", artes_marciales: "Artes marciales",
@@ -29,7 +29,7 @@ export type Aporte = {
   estado_percibido: keyof typeof ESTADOS | null; acceso: keyof typeof ACCESO | null; barreras: (keyof typeof BARRERAS)[] | null;
   conoce?: keyof typeof CONOCE | null; gps_a_m?: number | null; dentro_de?: keyof typeof DENTRO_DE | null; cantidad?: number | null; superficie?: keyof typeof SUPERFICIES_APORTE | null;
   techada?: boolean | null; luz?: keyof typeof LUZ | null; largo_m?: number | null; ancho_m?: number | null; medida_como?: keyof typeof MEDIDA_COMO | null;
-  comentario: string | null; estado: "recibido" | "aceptado" | "rechazado" | "duplicado";
+  colaborador?: string | null; comentario: string | null; estado: "recibido" | "aceptado" | "rechazado" | "duplicado";
 };
 
 export const claves = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];

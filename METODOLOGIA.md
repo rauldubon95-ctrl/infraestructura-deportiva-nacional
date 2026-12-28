@@ -241,6 +241,14 @@ También pregunta, sin obligar, cómo es la instalación: cuántas canchas, piso
 Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
 aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
 
+### Perfil deportivo de quien abre una cuenta
+La cuenta es opcional y no pide nombre, correo ni teléfono. El perfil pregunta qué deportes practica la persona, **cuáles quisiera practicar y hoy no puede**, qué se lo impide, cuántos días a la
+semana practica y, por rangos, edad, sexo y municipio. Todo es opcional. La segunda pregunta es la que interesa: el mapa dice qué hay, no qué falta según la gente.
+
+Todavía **no entra en ninguna cifra**. Cuando entre, tendrá los límites de cualquier registro voluntario: contesta quien se entera, tiene teléfono y quiere, y solo mayores de 18, así que deja fuera a buena parte de
+quienes practican. Sirve para saber qué preguntar en una encuesta con muestra, no para decir «tal porcentaje del país». Se publica solo sumado, nunca persona por persona; falta decidir el
+mínimo de respuestas para publicar un grupo.
+
 ## Distancias y traslado
 Por la red de calles de OpenStreetMap (`analisis/red.py`): 40,207 km de vías y 412,681 tramos. Se descartan 190 km de pedazos sueltos. `analisis/traslado.py` calcula, desde cada
 celda habitada, el recorrido hasta el espacio más cercano; el servidor traza con la misma red el camino desde cualquier punto (`lib/red.ts`), sin enviar la ubicación a nadie.

@@ -21,6 +21,7 @@ export default function Menu() {
     return () => document.removeEventListener("keydown", cerrar);
   }, [abierto]);
   const enlaces = LISTA_PAGINAS.filter((p) => p.arriba);
+  const enTelefono = LISTA_PAGINAS.filter((p) => p.ruta !== "/aportar"); // ese ya está a la vista
   return (
     <nav aria-label="Principal" className="flex items-center gap-1 font-medium">
       <ul className="hidden items-center lg:flex">
@@ -32,7 +33,7 @@ export default function Menu() {
       </button>
       {abierto && (
         <ul id="menu" className="absolute inset-x-0 top-14 z-[1100] divide-y divide-linea border-b border-linea bg-white text-tinta shadow-lg lg:hidden">
-          {enlaces.map((p) => <li key={p.ruta}><Link href={p.ruta} aria-current={ruta === p.ruta ? "page" : undefined} onClick={() => setAbiertoEn(null)} prefetch={p.ruta === "/analisis" ? false : undefined} className="block px-4 py-3 hover:bg-cancha-claro aria-[current]:font-semibold aria-[current]:text-cancha">{p.nombre}<span className="block text-sm font-normal text-tenue">{p.que}</span></Link></li>)}
+          {enTelefono.map((p) => <li key={p.ruta}><Link href={p.ruta} aria-current={ruta === p.ruta ? "page" : undefined} onClick={() => setAbiertoEn(null)} prefetch={p.ruta === "/analisis" ? false : undefined} className="block px-4 py-3 hover:bg-cancha-claro aria-[current]:font-semibold aria-[current]:text-cancha">{p.nombre}<span className="block text-sm font-normal text-tenue">{p.que}</span></Link></li>)}
         </ul>
       )}
     </nav>

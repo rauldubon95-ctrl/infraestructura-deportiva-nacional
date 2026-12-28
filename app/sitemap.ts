@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { LISTA_PAGINAS } from "@/lib/paginas";
 import { SITIO } from "@/lib/sitio";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/departamentos", "/resultados", "/universidades", "/deportes", "/proposito", "/metodo", "/aportar", "/solicitar"].map((ruta) => ({ url: SITIO + ruta }));
+  return LISTA_PAGINAS.filter((p) => !p.privada).map((p) => ({ url: SITIO + p.ruta }));
 }

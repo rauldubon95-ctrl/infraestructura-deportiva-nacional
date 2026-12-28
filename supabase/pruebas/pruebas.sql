@@ -204,6 +204,84 @@ reset role; set role anon;
 select prueba.espera_error($q$select prueba.detalle('{}')$q$, 'permission denied');
 reset role;
 
+-- 7c. Cuenta del colaborador (0008): la clave es la única puerta y solo abre lo propio
+create function prueba.clave(n int) returns text language sql as $$ select lpad(n::text, 64, '0') $$;
+create function prueba.con_cuenta(p_clave text, p_estado text default 'recibido') returns uuid language plpgsql set search_path = public as $f$
+declare v uuid;
+begin
+  insert into aportes_publicos (lat, lng, punto_origen, deportes, infraestructura, personas_dia, dias_semana, huella, colaborador)
+  values (13.48, -88.18, 'mapa', array['futbol'], 'cancha', 10, 2, '00000000000000000000000000000009', cuenta_id(p_clave)) returning id into v;
+  update aportes_publicos set estado = p_estado where id = v;
+  return v;
+end $f$;
+grant execute on function prueba.clave, prueba.con_cuenta to anon, authenticated, gis_equipo, service_role;
+do $$ begin
+  assert (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'cuenta\_%') = 8, 'si se agrega una función, agregarla también a estas pruebas';
+end $$;
+do $$
+declare r text; f text;
+begin
+  foreach r in array array['anon','authenticated','gis_equipo'] loop
+    execute format('set local role %I', r);
+    foreach f in array array['cuenta_id(prueba.clave(1))','cuenta_ver(prueba.clave(1))','cuenta_borrar(prueba.clave(1))','cuenta_clave(prueba.clave(1),prueba.clave(2))',
+      $q$cuenta_crear(prueba.clave(1),'2026-12-28','x')$q$,$q$cuenta_perfil(prueba.clave(1),'{}')$q$,$q$cuenta_vincular(prueba.clave(1),'{}')$q$,'cuenta_retirar(prueba.clave(1),gen_random_uuid())'] loop
+      perform prueba.espera_error('select public.' || f, 'permission denied');
+    end loop;
+    perform prueba.espera_error('select * from public.colaboradores', 'permission denied');
+    reset role;
+  end loop;
+end $$;
+set role service_role;
+select prueba.espera_error('select * from colaboradores', 'permission denied');
+select prueba.espera_error('delete from colaboradores', 'permission denied');
+select cuenta_crear(prueba.clave(n), '2026-12-28', '00000000000000000000000000000001') from generate_series(1, 2) n;
+select prueba.espera_error($q$select cuenta_crear(prueba.clave(1), '2026-12-28', '00000000000000000000000000000001')$q$, 'duplicate key');
+select prueba.espera_error($q$select cuenta_crear(prueba.clave(3), null, '00000000000000000000000000000001')$q$, 'null value');
+select prueba.espera_error($q$select cuenta_crear('ABCD-EFGH', '2026-12-28', '00000000000000000000000000000001')$q$, 'check constraint');
+do $$ begin
+  assert cuenta_perfil(prueba.clave(1), '{"deportes":["futbol"],"quisiera":["natacion"],"barreras":["lejos"],"dias_semana":3,"edad":"25-34","sexo":"mujer","municipio":"sv.san-miguel.san-miguel-centro"}');
+  assert not cuenta_perfil(prueba.clave(9), '{"edad":"60+"}'), 'una clave que no existe no cambia nada';
+  assert cuenta_ver(prueba.clave(1)) -> 'perfil' ->> 'edad' = '25-34' and cuenta_ver(prueba.clave(2)) -> 'perfil' ->> 'edad' is null, 'cada quien ve lo suyo';
+  assert cuenta_ver(prueba.clave(9)) is null and cuenta_ver(null) is null;
+  assert cuenta_perfil(prueba.clave(1), '{"id":"00000000-0000-0000-0000-000000000009","consentimiento":"1999-01-01","deportes":["futbol"]}');
+  assert cuenta_ver(prueba.clave(1)) ->> 'consentimiento' = '2026-12-28', 'por el perfil no se cambia lo que aceptó';
+  assert cuenta_ver(prueba.clave(1)) -> 'perfil' ->> 'edad' is null, 'lo que se deja en blanco se borra';
+end $$;
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"deportes":["inventado"]}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"quisiera":["inventado"]}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"quisiera":[null]}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"deportes":[]}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"dias_semana":8}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"edad":"15-17"}')$q$, 'check constraint');
+select prueba.espera_error($q$select cuenta_perfil(prueba.clave(1), '{"municipio":"sv.san-miguel.san-miguel-centro.quelepa"}')$q$, 'check constraint');
+do $$
+declare propio uuid := prueba.con_cuenta(prueba.clave(1)); aceptado uuid := prueba.con_cuenta(prueba.clave(1), 'aceptado'); ajeno uuid := prueba.con_cuenta(prueba.clave(2)); suelto uuid := prueba.con_cuenta(null);
+begin
+  assert jsonb_array_length(cuenta_ver(prueba.clave(1)) -> 'aportes') = 2 and jsonb_array_length(cuenta_ver(prueba.clave(2)) -> 'aportes') = 1, 'solo los propios';
+  assert cuenta_ver(prueba.clave(1))::text not like '%huella%' and cuenta_ver(prueba.clave(1))::text not like '%"colaborador"%' and cuenta_ver(prueba.clave(1))::text not like '%"clave"%';
+  assert not cuenta_retirar(prueba.clave(1), ajeno), 'no se retira lo ajeno';
+  assert not cuenta_retirar(prueba.clave(1), aceptado), 'ni lo que ya se revisó';
+  assert not cuenta_retirar(prueba.clave(9), suelto) and not cuenta_retirar(null, suelto), 'sin cuenta no se borra nada';
+  assert cuenta_retirar(prueba.clave(1), propio);
+  assert cuenta_vincular(prueba.clave(2), array[suelto, aceptado]) = 1, 'solo se suma lo que no es de nadie';
+  assert cuenta_vincular(prueba.clave(9), array[prueba.con_cuenta(null)]) = 0;
+  assert cuenta_clave(prueba.clave(1), prueba.clave(4));
+  assert cuenta_ver(prueba.clave(1)) is null and cuenta_ver(prueba.clave(4)) is not null, 'la clave anterior deja de servir';
+  assert cuenta_borrar(prueba.clave(4)) and not cuenta_borrar(prueba.clave(4));
+  assert (select colaborador is null and estado = 'aceptado' from aportes_publicos where id = aceptado), 'el aporte queda, sin dueño';
+end $$;
+select prueba.espera_error($q$update aportes_publicos set colaborador = null$q$, 'permission denied');
+select prueba.espera_error($q$select cuenta_clave(prueba.clave(2), 'corta')$q$, 'check constraint');
+select cuenta_crear(prueba.clave(100 + n), '2026-12-28', '00000000000000000000000000000001') from generate_series(1, 19) n;
+select prueba.espera_error($q$select cuenta_crear(prueba.clave(200), '2026-12-28', '00000000000000000000000000000001')$q$, 'limite_diario');
+select cuenta_crear(prueba.clave(200), '2026-12-28', '00000000000000000000000000000002');
+reset role;
+-- Pasado un día ya no se puede sumar un aporte suelto
+do $$ declare v uuid := prueba.con_cuenta(null); begin
+  update aportes_publicos set created_at = now() - interval '25 hours' where id = v;
+  assert cuenta_vincular(prueba.clave(200), array[v]) = 0;
+end $$;
+
 -- 8. Solicitudes de acceso: datos personales, cerradas a toda cuenta
 create function prueba.solicitud(p jsonb default '{}') returns void language sql set search_path = public as $f$
   insert into solicitudes_acceso (institucion, tipo, contacto_nombre, contacto_correo, territorio, uso, acepto_en, huella, estado)

@@ -13,12 +13,12 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 | [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
 
 ## Carpetas
-- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, resultados, universidades, deportes, propósito, método, formulario de aportes, solicitud de acceso, revisión y análisis para instituciones.
+- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, resultados, universidades, deportes, propósito, método, formulario de aportes, cuenta del colaborador, solicitud de acceso, revisión y análisis para instituciones.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
 - `datos/analisis/`: resultados de presión, traslado y zonas, y la red de calles con que el servidor traza rutas. Se entregan solo con sesión.
 - `datos/universidades/`: sedes de educación superior y su ubicación. `datos/indes/`: instalaciones, deportes e historia, con su fuente.
 - `datos/censo/`: conteos por distrito del Censo 2024. Las bases originales no se guardan aquí.
-- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) y las tablas de aportes sin cuenta y de solicitudes de acceso (`0005` y `0006`, aplicadas).
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) las tablas de aportes y de solicitudes de acceso (`0005` a `0007`, aplicadas) y la cuenta del colaborador (`0008`, sin aplicar).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales. Lo propio de cada país está en `analisis/paises/`: niveles del territorio, censo y sedes con su fuente.
