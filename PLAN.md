@@ -36,7 +36,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 27 dic ✅ | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | `analisis/todo.py` rehace las cifras y `analisis/comprobar_nota.py` las compara con la nota; lo que no sale de un archivo se lista |
 | 27 dic ✅ | A pedido del responsable: universidades del país y sus instalaciones, deportes e historia según el INDES, registro más exacto y página de propósito | cada cifra con su fuente; formulario probado con y sin la migración `0007` |
 | 28 dic ✅ | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | de punta a punta en navegador, con y sin la migración `0008` |
-| 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución | una solicitud aprobada termina en una cuenta que puede entrar |
+| 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución, con un enlace que se entrega a mano | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
 | 1 ene | Integración y prueba completa; segundo país de demostración. Pasar a `analisis/paises/sv.json` lo que en `comun.py` solo sirve para El Salvador (`OTRA_ESCRITURA`, `SOLO_EN` y `AMSS`) | mismo comando, otro país |
@@ -104,7 +104,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 14. **Confirmar con cada universidad** qué instalaciones tiene y si abren al público: 24 sedes tienen el campus dibujado y ninguna instalación adentro. Pedir al Ministerio de Educación la lista vigente, con direcciones: la que se usa es de 2018.
 15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
 16. **Correo para las instituciones: Resend**, decidido por el responsable el 28 dic. Condición: que quien lo recibe no vea datos personales del responsable. El remitente lleva el nombre del proyecto, y el dominio y la clave van en variables de Vercel (`CORREO_REMITENTE` y `RESEND_API_KEY`), nunca en el repositorio.
-    Clave propia para este sitio, que solo permita enviar. Hace falta un dominio propio de ONID: los que ya hay en la cuenta de Resend son de otros proyectos y no se usan. Lo compra el responsable, con los datos del titular ocultos en el registro público. Falta también decidir quién lee las respuestas. Mientras no haya dominio, la revisión muestra el enlace para entregarlo a mano.
+    Clave propia para este sitio, que solo permita enviar. Hace falta un dominio propio de ONID: los que ya hay en la cuenta de Resend son de otros proyectos y no se usan. Lo compra el responsable, con los datos del titular ocultos en el registro público. Falta también decidir quién lee las respuestas. **Por ahora, enlace a mano** (responsable, 28 dic): al aprobar una solicitud, la revisión muestra un enlace que el responsable entrega. El envío por Resend queda preparado y apagado hasta que haya dominio.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
