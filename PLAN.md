@@ -104,7 +104,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 14. **Confirmar con cada universidad** qué instalaciones tiene y si abren al público: 24 sedes tienen el campus dibujado y ninguna instalación adentro. Pedir al Ministerio de Educación la lista vigente, con direcciones: la que se usa es de 2018.
 15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
 16. **Correo para las instituciones: Resend**, decidido por el responsable el 28 dic. Condición: que quien lo recibe no vea datos personales del responsable. El remitente lleva el nombre del proyecto, y el dominio y la clave van en variables de Vercel (`CORREO_REMITENTE` y `RESEND_API_KEY`), nunca en el repositorio.
-    Clave propia para este sitio, que solo permita enviar. Falta elegir el dominio del remitente y decidir quién lee las respuestas. Si la variable no está, la revisión muestra el enlace para entregarlo a mano.
+    Clave propia para este sitio, que solo permita enviar. Hace falta un dominio propio de ONID: los que ya hay en la cuenta de Resend son de otros proyectos y no se usan. Lo compra el responsable, con los datos del titular ocultos en el registro público. Falta también decidir quién lee las respuestas. Mientras no haya dominio, la revisión muestra el enlace para entregarlo a mano.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
