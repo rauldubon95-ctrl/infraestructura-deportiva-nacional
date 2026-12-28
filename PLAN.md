@@ -102,7 +102,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
     transparencia.gob.sv; eso no prueba que no exista. Con él se resolvería buena parte del punto 10.
 13. **¿Pedir fotos en `/aportar`?** Ayudarían a verificar, pero pueden mostrar caras, menores de edad y la posición de quien la tomó. No se construyó; si se quiere, va junto con la decisión 4.
 14. **Confirmar con cada universidad** qué instalaciones tiene y si abren al público: 24 sedes tienen el campus dibujado y ninguna instalación adentro. Pedir al Ministerio de Educación la lista vigente, con direcciones: la que se usa es de 2018.
-15. **Aplicar la migración `0008` y publicar.** Crea la tabla de cuentas y agrega a los aportes una columna para saber de qué cuenta son. No cambia lo que ya existe. Se puede publicar antes: la página de la cuenta avisa que no está habilitada.
+15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
 16. **Servicio de correo para las instituciones.** El que trae Supabase [solo envía a miembros del equipo](https://supabase.com/docs/guides/auth/auth-smtp). Para que una institución reciba su invitación hace falta conectar otro, o entregarle el enlace a mano. Los colaboradores no lo necesitan.
 
 ## Bitácora
@@ -238,4 +238,4 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   En la base, nadie lee la tabla de cuentas, ni siquiera el servidor de la página: cada función pide la clave y responde solo por esa cuenta. Se aflojaron ocho reglas a propósito y las pruebas detectaron las ocho.
   Con cuenta, el tope de 20 aportes diarios es por cuenta y no por conexión: en una escuela o con datos móviles, mucha gente comparte la misma.
   La revisión del equipo dice cuáles aportes vienen de una misma cuenta. El menú del teléfono muestra ahora todas las páginas, y `sitemap.xml` sale de `lib/paginas.ts`, como ya decía la documentación.
-  No se tocó producción. Pendiente del responsable: decisiones 4, 15 y 16.
+  Ese mismo día, con autorización del responsable, se aplicó la migración `0008` en Supabase y se publicó en `main`. Se ensayó en la base real y se deshizo: no quedaron datos de prueba. Pendiente del responsable: decisiones 4 y 16.

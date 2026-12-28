@@ -18,7 +18,7 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 - `datos/analisis/`: resultados de presión, traslado y zonas, y la red de calles con que el servidor traza rutas. Se entregan solo con sesión.
 - `datos/universidades/`: sedes de educación superior y su ubicación. `datos/indes/`: instalaciones, deportes e historia, con su fuente.
 - `datos/censo/`: conteos por distrito del Censo 2024. Las bases originales no se guardan aquí.
-- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) las tablas de aportes y de solicitudes de acceso (`0005` a `0007`, aplicadas) y la cuenta del colaborador (`0008`, sin aplicar).
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) las tablas de aportes, solicitudes de acceso y cuentas de colaborador (`0005` a `0008`, aplicadas).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales. Lo propio de cada país está en `analisis/paises/`: niveles del territorio, censo y sedes con su fuente.
