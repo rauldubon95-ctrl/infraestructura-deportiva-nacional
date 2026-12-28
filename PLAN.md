@@ -86,7 +86,7 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. **Revisar con alguien de derecho los dos avisos de datos**, el de `/solicitar` (nombre y correo) y el de `/cuenta` (perfil sin nombre). Mientras tanto, la cuenta es solo para mayores de 18: es un supuesto prudente, no lo que dice la ley, porque el texto
-   del Decreto 144 de 2024 no se pudo leer desde la sesión. Definir quién responde por los datos, cuánto tiempo se conservan y con cuántas respuestas como mínimo se publica un grupo.
+   del Decreto 144 de 2024 no se pudo leer desde la sesión. El aviso de `/solicitar` tiene que decir que el correo pasa por un servicio externo de envío. Definir quién responde por los datos, cuánto tiempo se conservan y con cuántas respuestas como mínimo se publica un grupo.
 5. Activar el acceso a `/analisis` y `/revision`: la contraseña está en Vercel como `ADMIN_ADMIN` (12 caracteres o más); cada cambio pide volver a desplegar. Los aportes ya están conectados.
 6. **Pedir al CNR los límites oficiales de los 262 distritos.** Es lo que más limita el análisis: las dos fuentes abiertas no coinciden entre sí.
    Al cargarlos con `oficial = true` reemplazan a los provisionales y pasan a impedir que se valide una ficha en el distrito equivocado.
@@ -103,7 +103,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 13. **¿Pedir fotos en `/aportar`?** Ayudarían a verificar, pero pueden mostrar caras, menores de edad y la posición de quien la tomó. No se construyó; si se quiere, va junto con la decisión 4.
 14. **Confirmar con cada universidad** qué instalaciones tiene y si abren al público: 24 sedes tienen el campus dibujado y ninguna instalación adentro. Pedir al Ministerio de Educación la lista vigente, con direcciones: la que se usa es de 2018.
 15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
-16. **Servicio de correo para las instituciones.** El que trae Supabase [solo envía a miembros del equipo](https://supabase.com/docs/guides/auth/auth-smtp). Para que una institución reciba su invitación hace falta conectar otro, o entregarle el enlace a mano. Los colaboradores no lo necesitan.
+16. **Correo para las instituciones: Resend**, decidido por el responsable el 28 dic. Condición: que quien lo recibe no vea datos personales del responsable. El remitente lleva el nombre del proyecto, y el dominio y la clave van en variables de Vercel (`CORREO_REMITENTE` y `RESEND_API_KEY`), nunca en el repositorio.
+    Clave propia para este sitio, que solo permita enviar. Falta elegir el dominio del remitente y decidir quién lee las respuestas. Si la variable no está, la revisión muestra el enlace para entregarlo a mano.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
