@@ -12,8 +12,9 @@ export default function Entrada() {
     setEnviando(true); setError("");
     try {
       const r = await fetch("/api/sesion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave }) });
-      if (r.ok) return irA("/analisis");
-      setError(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "No se pudo entrar. Intente de nuevo.");
+      const o = (await r.json().catch(() => null)) as { error?: string; ir?: string } | null;
+      if (r.ok && o?.ir) return irA(o.ir);
+      setError(o?.error ?? "No se pudo entrar. Intente de nuevo.");
     } catch {
       setError("No hay conexión. Intente de nuevo.");
     }
@@ -21,7 +22,7 @@ export default function Entrada() {
   };
   return (
     <form onSubmit={entrar} className="space-y-3 rounded border border-linea bg-white p-5">
-      <label className="block font-medium">Contraseña
+      <label className="block font-medium">Clave o contraseña
         <input type="password" required autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} className="mt-1 h-12 w-full rounded border border-linea px-3" />
       </label>
       <p role="alert" className={error ? "rounded bg-aviso-fondo px-3 py-2 text-sm text-aviso" : ""}>{error}</p>

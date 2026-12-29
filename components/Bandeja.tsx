@@ -16,7 +16,7 @@ export default function Bandeja<V extends string>(p: Props<V>) {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <nav aria-label="Equipo" className="flex flex-wrap gap-x-5 gap-y-1 font-medium text-cancha [&_a]:underline [&_a]:underline-offset-2">
-        <Link href="/analisis">Análisis</Link><Link href="/revision">Aportes</Link><Link href="/solicitudes">Solicitudes</Link>
+        <Link href="/analisis">Análisis</Link><Link href="/revision">Aportes</Link><Link href="/solicitudes">Solicitudes</Link><Link href="/instituciones">Cuentas</Link>
       </nav>
       <div className="space-y-2">
         <h1 className="font-titulo text-4xl font-bold">{p.titulo}</h1>

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Entrada from "@/components/Entrada";
+import { institucionAbierta } from "@/lib/institucion";
 import { haySesion } from "@/lib/sesion";
 
 export const metadata: Metadata = { title: "Instituciones" };
 
 export default async function Acceso() {
   if (await haySesion()) redirect("/analisis");
+  if (await institucionAbierta().catch(() => null)) redirect("/institucion");
   return (
     <main className="mx-auto grid max-w-4xl gap-10 px-4 py-8 sm:py-12 md:grid-cols-[1.4fr_1fr]">
       <section className="space-y-4">
@@ -23,8 +25,9 @@ export default async function Acceso() {
         <p className="text-tenue">Está en preparación: hoy trabaja con datos abiertos. Al solicitarlo, el equipo revisa su caso y le responde por correo.</p>
       </section>
       <section className="space-y-3">
-        <h2 className="font-titulo text-2xl font-semibold">Ya tengo contraseña</h2>
+        <h2 className="font-titulo text-2xl font-semibold">Ya tengo acceso</h2>
         <Entrada />
+        <p className="text-sm text-tenue">Si recibió un enlace, ábralo primero: ahí le damos la clave de su institución.</p>
       </section>
     </main>
   );

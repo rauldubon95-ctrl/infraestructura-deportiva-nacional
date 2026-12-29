@@ -312,6 +312,99 @@ select prueba.espera_error('select prueba.solicitud()', 'limite_diario');
 delete from solicitudes_acceso;
 reset role;
 
+-- 8b. Cuenta de institución (0009): nace al aprobar, se abre una vez con el enlace y se cierra cuando el equipo lo decide
+\o /dev/null
+do $$ begin
+  assert (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname ~ '^institucion(es)?_') = 10, 'si se agrega una función, agregarla también a estas pruebas';
+end $$;
+do $$
+declare r text; f text;
+begin
+  foreach r in array array['anon','authenticated','gis_equipo'] loop
+    execute format('set local role %I', r);
+    foreach f in array array['instituciones_lista()','institucion_invitar(gen_random_uuid(),prueba.clave(1))',$q$institucion_aprobar(gen_random_uuid(),'sv',current_date,prueba.clave(1))$q$,
+      $q$institucion_ajustar(gen_random_uuid(),'sv',current_date,false)$q$,'institucion_borrar(gen_random_uuid())','institucion_invitacion(prueba.clave(1))',
+      'institucion_canjear(prueba.clave(1),prueba.clave(2))','institucion_ver(prueba.clave(1))','institucion_clave(prueba.clave(1),prueba.clave(2))'] loop
+      perform prueba.espera_error('select public.' || f, 'permission denied');
+    end loop;
+    perform prueba.espera_error('select * from public.instituciones', 'permission denied');
+    reset role;
+  end loop;
+end $$;
+set role service_role;
+select prueba.espera_error('select * from instituciones', 'permission denied');
+select prueba.espera_error($q$update instituciones set suspendida = false$q$, 'permission denied');
+select prueba.espera_error($q$insert into instituciones (nombre, territorio, vence) values ('PRUEBA', 'sv', current_date)$q$, 'permission denied');
+select prueba.solicitud(jsonb_build_object('institucion', 'PRUEBA ' || n, 'huella', '00000000000000000000000000000003')) from generate_series(1, 4) n;
+create function pg_temp.sol(n int) returns uuid language sql as $$ select id from public.solicitudes_acceso where institucion = 'PRUEBA ' || n $$;
+create function pg_temp.cuenta(n int) returns jsonb language sql as $$ select c from jsonb_array_elements(public.instituciones_lista()) c where c ->> 'nombre' = 'PRUEBA ' || n $$;
+create function pg_temp.ajustar(n int, p_vence date, p_suspendida boolean) returns boolean language sql as $$ select public.institucion_ajustar((pg_temp.cuenta(n) ->> 'id')::uuid, 'sv.san-miguel', p_vence, p_suspendida) $$;
+do $$
+declare v jsonb;
+begin
+  v := institucion_aprobar(pg_temp.sol(1), 'sv.san-miguel', current_date + 30, prueba.clave(1));
+  assert v ->> 'nombre' = 'PRUEBA 1' and v ->> 'contacto_correo' = 'prueba@example.org' and (v ->> 'invitacion_vence')::timestamptz between now() + interval '6 days' and now() + interval '8 days';
+  assert (select estado = 'aprobada' and revisado_en is not null from solicitudes_acceso where id = pg_temp.sol(1)), 'la solicitud queda aprobada';
+  assert pg_temp.cuenta(1) ->> 'estado' = 'sin_abrir' and pg_temp.cuenta(1)::text !~ '[0-9a-f]{64}', 'la lista no muestra resúmenes de claves ni de enlaces';
+  assert institucion_aprobar(gen_random_uuid(), 'sv', current_date + 30, prueba.clave(9)) is null, 'sin solicitud no hay cuenta';
+  update solicitudes_acceso set estado = 'rechazada' where id = pg_temp.sol(4);
+  assert institucion_aprobar(pg_temp.sol(4), 'sv', current_date + 30, prueba.clave(9)) is null, 'una rechazada no se aprueba de rebote';
+  assert institucion_invitacion(prueba.clave(1)) ->> 'territorio' = 'sv.san-miguel' and institucion_invitacion(prueba.clave(1)) is not null, 'mirar no gasta el enlace';
+  assert institucion_ver(prueba.clave(1)) is null, 'el enlace no es una clave';
+  assert institucion_invitacion(prueba.clave(9)) is null and institucion_invitacion(null) is null and institucion_ver(null) is null;
+  assert not institucion_canjear(prueba.clave(9), prueba.clave(11)) and not institucion_canjear(null, prueba.clave(11)) and not institucion_canjear(prueba.clave(1), null);
+  assert institucion_canjear(prueba.clave(1), prueba.clave(11));
+end $$;
+do $$ begin
+  assert not institucion_canjear(prueba.clave(1), prueba.clave(12)) and institucion_invitacion(prueba.clave(1)) is null, 'el enlace sirve una sola vez';
+  assert institucion_ver(prueba.clave(11)) = jsonb_build_object('nombre', 'PRUEBA 1', 'territorio', 'sv.san-miguel', 'vence', current_date + 30, 'estado', 'activa'), 'la institución ve su cuenta y nada más';
+  assert institucion_ver(prueba.clave(12)) is null;
+  assert institucion_clave(prueba.clave(11), prueba.clave(13)) and not institucion_clave(prueba.clave(99), prueba.clave(14)) and not institucion_clave(prueba.clave(13), null);
+end $$;
+do $$ begin assert institucion_ver(prueba.clave(11)) is null and institucion_ver(prueba.clave(13)) is not null, 'la clave anterior deja de servir'; end $$;
+select prueba.espera_error($q$select institucion_aprobar(pg_temp.sol(1), 'sv', current_date + 30, prueba.clave(8))$q$, 'duplicate key');
+select prueba.espera_error($q$select institucion_aprobar(pg_temp.sol(2), 'San Miguel', current_date + 30, prueba.clave(8))$q$, 'check constraint');
+select prueba.espera_error($q$select institucion_aprobar(pg_temp.sol(2), 'sv', null, prueba.clave(8))$q$, 'null value');
+select prueba.espera_error($q$select institucion_aprobar(pg_temp.sol(2), 'sv', current_date, 'corto')$q$, 'check constraint');
+do $$ begin assert (select estado from solicitudes_acceso where id = pg_temp.sol(2)) = 'recibida', 'si la cuenta falla, la solicitud no queda aprobada a medias'; end $$;
+select prueba.espera_error($q$update solicitudes_acceso set estado = 'recibida' where id = pg_temp.sol(1)$q$, 'tiene_cuenta');
+select prueba.espera_error($q$update solicitudes_acceso set estado = 'rechazada' where id = pg_temp.sol(1)$q$, 'tiene_cuenta');
+update solicitudes_acceso set estado = 'recibida' where id = pg_temp.sol(4);
+-- Vencida, suspendida, reactivada
+select pg_temp.ajustar(1, current_date - 2, false);
+do $$ begin assert institucion_ver(prueba.clave(13)) ->> 'estado' = 'vencida' and not institucion_clave(prueba.clave(13), prueba.clave(15)); end $$;
+select pg_temp.ajustar(1, current_date + 30, true);
+do $$ begin assert institucion_ver(prueba.clave(13)) ->> 'estado' = 'suspendida' and not institucion_clave(prueba.clave(13), prueba.clave(15)); end $$;
+select pg_temp.ajustar(1, (now() at time zone 'Etc/GMT+12')::date, false);
+do $$ begin assert institucion_ver(prueba.clave(13)) ->> 'estado' = 'activa', 'el día en que vence todavía sirve'; end $$;
+-- Un enlace nuevo deja sin efecto la clave y el enlace anteriores
+select institucion_invitar((pg_temp.cuenta(1) ->> 'id')::uuid, prueba.clave(2));
+do $$ begin assert institucion_ver(prueba.clave(13)) is null and pg_temp.cuenta(1) ->> 'estado' = 'sin_abrir'; end $$;
+select institucion_invitar((pg_temp.cuenta(1) ->> 'id')::uuid, prueba.clave(3));
+do $$ begin
+  assert institucion_invitacion(prueba.clave(2)) is null and not institucion_canjear(prueba.clave(2), prueba.clave(16)), 'el enlace anterior queda anulado';
+  assert institucion_invitar(gen_random_uuid(), prueba.clave(4)) is null and not pg_temp.ajustar(9, current_date, false);
+end $$;
+select pg_temp.ajustar(1, current_date + 30, true);
+do $$ begin assert institucion_invitacion(prueba.clave(3)) is null and not institucion_canjear(prueba.clave(3), prueba.clave(16)), 'con la cuenta suspendida el enlace no abre'; end $$;
+select pg_temp.ajustar(1, current_date + 30, false);
+reset role;
+update instituciones set invitacion_vence = now() - interval '1 minute';
+set role service_role;
+do $$ begin
+  assert pg_temp.cuenta(1) ->> 'estado' = 'enlace_vencido' and institucion_invitacion(prueba.clave(3)) is null and not institucion_canjear(prueba.clave(3), prueba.clave(16)), 'un enlace vencido no abre';
+end $$;
+-- Borrar los datos de la persona no cierra la cuenta; borrar la cuenta sí
+delete from solicitudes_acceso where institucion = 'PRUEBA 1';
+do $$ begin
+  assert pg_temp.cuenta(1) ->> 'contacto_correo' is null and pg_temp.cuenta(1) is not null;
+  assert institucion_borrar((pg_temp.cuenta(1) ->> 'id')::uuid) and not institucion_borrar(gen_random_uuid());
+end $$;
+do $$ begin assert instituciones_lista() = '[]'; end $$;
+delete from solicitudes_acceso;
+reset role;
+\o
+
 -- 9. Territorio: catálogo completo, jerarquía protegida
 do $$ begin
   assert (select count(*) from territorios where nivel = 3 and poblacion is not null) = 262, '262 de 262 con población';

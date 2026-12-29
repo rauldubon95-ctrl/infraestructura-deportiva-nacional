@@ -37,6 +37,7 @@ export function bandeja({ nombre, campos, nuevos = [], estados }: Opciones) {
       const res = borrar ? await tabla(nombre, "DELETE", filtro)
         : await tabla(nombre, "PATCH", filtro, { estado: o.estado, revisado_en: o.estado === estados[0] ? null : new Date().toISOString() });
       if (res.ok) return (await hayFilas(res)) ? responder({ ok: true }) : responder({ error: "Ese registro ya no existe." }, 404);
+      if ((await res.text()).includes("tiene_cuenta")) return responder({ error: "Esa institución ya tiene cuenta. Suspéndala o bórrela primero, en Cuentas." }, 409);
       console.error(nombre, "la base respondió", res.status);
     } catch (e) {
       console.error(nombre, "sin conexión con la base", (e as Error).name);

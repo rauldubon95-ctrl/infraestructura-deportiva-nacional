@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { type ReactNode, useState } from "react";
 import { claves } from "@/lib/aportes";
 
 export const campo = "mt-1 h-12 w-full rounded border border-linea bg-white px-3 font-normal";
@@ -25,3 +27,19 @@ export function Varias({ titulo, opciones, elegidas, alternar }: { titulo: strin
 }
 
 export const Aviso = ({ children }: { children: ReactNode }) => <p role="alert" className={children ? "rounded bg-aviso-fondo px-4 py-3 text-aviso" : ""}>{children}</p>;
+
+/** Pide confirmar lo que no se puede deshacer. El foco cae en «no». */
+export function Confirmar({ texto, pregunta, si, alConfirmar }: { texto: string; pregunta: string; si: string; alConfirmar: () => Promise<void> }) {
+  const [abierto, setAbierto] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  if (!abierto) return <button className={`${boton} block`} onClick={() => setAbierto(true)}>{texto}</button>;
+  return (
+    <div role="group" aria-label={texto} className="w-full space-y-3 rounded bg-aviso-fondo p-4 text-base text-aviso">
+      <p>{pregunta}</p>
+      <div className="flex flex-wrap gap-2 text-tinta">
+        <button autoFocus className={boton} onClick={() => setAbierto(false)}>No, dejarlo así</button>
+        <button disabled={enviando} className={`${boton} !border-aviso`} onClick={async () => { setEnviando(true); await alConfirmar(); setEnviando(false); setAbierto(false); }}>{si}</button>
+      </div>
+    </div>
+  );
+}

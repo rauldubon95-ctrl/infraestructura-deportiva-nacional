@@ -10,9 +10,10 @@ export const baseConfigurada = () => llave() !== "";
 export const tabla = (nombre: "aportes_publicos" | "solicitudes_acceso", metodo: "GET" | "POST" | "PATCH" | "DELETE", filtro: Record<string, string> = {}, cuerpo?: unknown) =>
   pedir(nombre, metodo, filtro, cuerpo);
 
-type Funcion = "id" | "crear" | "ver" | "perfil" | "clave" | "vincular" | "retirar" | "borrar";
-/** Las cuentas no se leen como tabla: cada función de la base exige la clave de quien pregunta (migración 0008) */
-export const llamar = (funcion: `cuenta_${Funcion}`, datos: { p_clave: string } & Record<string, unknown>) => pedir(`rpc/${funcion}`, "POST", {}, datos);
+type DeCuenta = "id" | "crear" | "ver" | "perfil" | "clave" | "vincular" | "retirar" | "borrar";
+type DeInstitucion = "invitar" | "aprobar" | "ajustar" | "borrar" | "invitacion" | "canjear" | "ver" | "clave";
+/** Las cuentas no se leen como tablas: cada función de la base responde solo por lo que se le pide (migraciones 0008 y 0009) */
+export const llamar = (funcion: `cuenta_${DeCuenta}` | `institucion_${DeInstitucion}` | "instituciones_lista", datos: Record<string, unknown> = {}) => pedir(`rpc/${funcion}`, "POST", {}, datos);
 
 function pedir(ruta: string, metodo: string, filtro: Record<string, string>, cuerpo?: unknown) {
   const url = new URL(`/rest/v1/${ruta}`, URL_BASE);

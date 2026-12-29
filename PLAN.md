@@ -16,7 +16,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|---|
 | Público | sin cuenta | ve el mapa, las distancias y las descargas hechas con datos abiertos; cuenta dónde practica y cuánta gente llega | ver el inventario levantado ni los aportes |
 | Colaborador (practica deporte) | cuenta propia, sin nombre ni correo | aporta, sigue sus aportes y dice qué deporte le hace falta | ver el inventario ni aportes ajenos |
-| Institución | solicita, el equipo aprueba | consulta su territorio y, si su plan lo incluye, descarga | ver datos personales, editar |
+| Institución | solicita, el equipo aprueba y entrega un enlace; entra con una clave, que comparten quienes trabajan ahí | consulta su territorio y, si su plan lo incluye, descarga | ver datos personales, editar |
 | Analista | lo nombra un admin | procesa, mide, valida | borrar, administrar cuentas |
 | Admin | — | cuentas, organizaciones, suscripciones | — |
 
@@ -36,7 +36,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 27 dic ✅ | Nota metodológica con resultados, límites y referencias; resultados del modelo en la página | `analisis/todo.py` rehace las cifras y `analisis/comprobar_nota.py` las compara con la nota; lo que no sale de un archivo se lista |
 | 27 dic ✅ | A pedido del responsable: universidades del país y sus instalaciones, deportes e historia según el INDES, registro más exacto y página de propósito | cada cifra con su fuente; formulario probado con y sin la migración `0007` |
 | 28 dic ✅ | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | de punta a punta en navegador, con y sin la migración `0008` |
-| 29 dic | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución, con un enlace que se entrega a mano | una solicitud aprobada termina en una cuenta que puede entrar |
+| 29 dic ✅ | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución, con un enlace que se entrega a mano | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
 | 1 ene | Integración y prueba completa; segundo país de demostración. Pasar a `analisis/paises/sv.json` lo que en `comun.py` solo sirve para El Salvador (`OTRA_ESCRITURA`, `SOLO_EN` y `AMSS`) | mismo comando, otro país |
@@ -57,7 +57,7 @@ Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta l
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
 - Los permisos viven en la base (RLS), no en la página. Las reglas principales tienen prueba; se comprobó aflojando cuatro
-  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Falta hacerlo con todas: 31 de diciembre.
+  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Con las cuentas de colaborador (ocho reglas) y de institución (catorce) también. Falta hacerlo con todas: 31 de diciembre.
 - Sin SQL armado con texto del usuario; las capas exportables son una lista cerrada.
 - Nadie se sube de rol solo; toda cuenta nace como colaborador.
 - Datos de contacto en tabla aparte, fuera de toda capa y descarga.
@@ -105,6 +105,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
 16. **Correo para las instituciones: Resend**, decidido por el responsable el 28 dic. Condición: que quien lo recibe no vea datos personales del responsable. El remitente lleva el nombre del proyecto, y el dominio y la clave van en variables de Vercel (`CORREO_REMITENTE` y `RESEND_API_KEY`), nunca en el repositorio.
     Clave propia para este sitio, que solo permita enviar. Hace falta un dominio propio de ONID: los que ya hay en la cuenta de Resend son de otros proyectos y no se usan. Lo compra el responsable, con los datos del titular ocultos en el registro público. Falta también decidir quién lee las respuestas. **Por ahora, enlace a mano** (responsable, 28 dic): al aprobar una solicitud, la revisión muestra un enlace que el responsable entrega. El envío por Resend queda preparado y apagado hasta que haya dominio.
+17. **Aplicar la migración `0009` en Supabase y publicar esta versión.** Sin ella el sitio sigue como está: aprobar solo cambia el estado y nadie recibe una cuenta. Conviene publicarla junto con lo del 30 de diciembre: hasta entonces, una institución que entra ve su cuenta, pero no su análisis.
+18. **Confirmar dos supuestos de las cuentas de institución:** el enlace vence a los 7 días, y la fecha hasta la que dura el acceso la escribe el equipo en cada caso, sin valor propuesto.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -240,3 +242,10 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Con cuenta, el tope de 20 aportes diarios es por cuenta y no por conexión: en una escuela o con datos móviles, mucha gente comparte la misma.
   La revisión del equipo dice cuáles aportes vienen de una misma cuenta. El menú del teléfono muestra ahora todas las páginas, y `sitemap.xml` sale de `lib/paginas.ts`, como ya decía la documentación.
   Ese mismo día, con autorización del responsable, se aplicó la migración `0008` en Supabase y se publicó en `main`. Se ensayó en la base real y se deshizo: no quedaron datos de prueba. Pendiente del responsable: decisiones 4 y 16.
+- **29 dic.** Cuentas de instituciones. Aprobar una solicitud, en `/solicitudes`, pide el territorio y hasta cuándo dura el acceso, crea la cuenta y muestra una vez el enlace para entregar. La institución lo abre en `/institucion`, activa su cuenta y recibe su clave; con ella entra por `/acceso`, la misma puerta del equipo.
+  El enlace sirve una sola vez, vence a los 7 días y se anula al crear otro. El código va después de `#`, así que no llega a los registros del servidor ni a la vista previa de un chat, y solo se gasta al tocar el botón. Quien lo tenga puede entrar: hay que entregarlo a la persona correcta.
+  En `/instituciones` el equipo ve quién entró, cambia territorio o fecha, suspende, reactiva, da otro enlace o borra. Suspender o dejar vencer cierra en el momento, porque cada consulta pregunta a la base. Borrar los datos de la persona de contacto no cierra la cuenta.
+  La base no guarda ni el enlace ni la clave, solo su resumen, y nadie lee la tabla, ni el servidor de la página. Se aflojaron catorce reglas a propósito y las pruebas detectaron las catorce.
+  **Decisión de diseño:** estas cuentas no usan el registro con correo de Supabase ni las tablas de organizaciones de `0001` a `0004`, que siguen siendo las del inventario levantado. Así funcionan sin dominio ni correo. A cambio, la clave es de la institución y no de cada persona: no se sabe quién de ellos entró. Si se aplica aquel esquema, habrá que enlazarlas.
+  Envío por Resend: escrito y apagado. Se probó con un servicio de correo simulado, no con el real. Si el correo falla, el enlace se muestra igual para entregarlo a mano.
+  Todavía no: la institución entra y ve su cuenta, pero no el análisis de su territorio; es lo del 30 de diciembre y la página se lo dice. Pendiente del responsable: decisiones 4, 16, 17 y 18.

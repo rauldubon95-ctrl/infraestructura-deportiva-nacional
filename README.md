@@ -2,9 +2,10 @@
 
 Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. País piloto: El Salvador.
 
-> **Estado (27 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
+> **Estado (29 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
 > La base geográfica y el flujo con QGIS funcionan en local. El formulario de aportes y la vista para
-> instituciones están publicados y funcionan cuando el servidor tiene las variables de `.env.example`. Todavía no hay cuentas.
+> instituciones están publicados y funcionan cuando el servidor tiene las variables de `.env.example`. Los colaboradores pueden
+> abrir una cuenta sin dar su nombre. Las cuentas de instituciones están construidas y todavía no se han puesto en producción.
 
 | Documento | Para qué |
 |---|---|
@@ -13,12 +14,12 @@ Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. Pa
 | [`gis/README.md`](./gis/README.md) | uso con QGIS y QField |
 
 ## Carpetas
-- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, resultados, universidades, deportes, propósito, método, formulario de aportes, cuenta del colaborador, solicitud de acceso, revisión y análisis para instituciones.
+- `app/`, `components/`, `lib/`: página web (Next.js): mapa, cifras, resultados, universidades, deportes, propósito, método, formulario de aportes, cuenta del colaborador, solicitud de acceso, cuentas de instituciones, revisión y análisis.
 - `public/datos/`: capas que lee la página, generadas desde `analisis/`.
 - `datos/analisis/`: resultados de presión, traslado y zonas, y la red de calles con que el servidor traza rutas. Se entregan solo con sesión.
 - `datos/universidades/`: sedes de educación superior y su ubicación. `datos/indes/`: instalaciones, deportes e historia, con su fuente.
 - `datos/censo/`: conteos por distrito del Censo 2024. Las bases originales no se guardan aquí.
-- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**) las tablas de aportes, solicitudes de acceso y cuentas de colaborador (`0005` a `0008`, aplicadas).
+- `supabase/migrations/`: esquema PostGIS, permisos, capas y territorio (`0001` a `0004`, **no aplicados en producción**); tablas de aportes, solicitudes de acceso y cuentas de colaborador (`0005` a `0008`, aplicadas); cuentas de instituciones (`0009`, **no aplicada**).
 - `supabase/pruebas/`: pruebas de reglas y permisos sobre una base local desechable.
 - `gis/`: proyectos de QGIS/QField e importación de lo levantado en campo.
 - `analisis/`: descarga de datos abiertos y cálculos territoriales. Lo propio de cada país está en `analisis/paises/`: niveles del territorio, censo y sedes con su fuente.

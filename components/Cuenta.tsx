@@ -6,7 +6,8 @@ import { BARRERAS, DEPORTES_APORTE, INFRAESTRUCTURA } from "@/lib/aportes";
 import { entero } from "@/lib/datos";
 import { CONSENTIMIENTO, type Cuenta as Datos, EDADES, type Municipios, type Perfil, SEXOS, sueltos } from "@/lib/perfil";
 import { fecha } from "./Bandeja";
-import { Aviso, Bloque, Lista, Varias, boton, botonFuerte, campo } from "./Campos";
+import { Aviso, Bloque, Confirmar, Lista, Varias, boton, botonFuerte, campo } from "./Campos";
+import { Guardar, bajar, pedirA } from "./Clave";
 
 type Respuesta = { error?: string; clave?: string; disponible?: boolean; cuenta?: Datos | null };
 const RUTA = "/api/cuenta";
@@ -14,22 +15,7 @@ const QUE_PASO = {
   recibido: "Por revisar", aceptado: "Aceptado: ya cuenta en el análisis", rechazado: "No se usó", duplicado: "Repetido: ese lugar ya lo teníamos",
 };
 
-/** Devuelve siempre algo que se puede mostrar: el dato o el motivo por el que no se pudo */
-async function pedir(metodo: string, cuerpo?: unknown, ruta = RUTA): Promise<Respuesta> {
-  try {
-    const r = await fetch(ruta, { method: metodo, headers: cuerpo ? { "Content-Type": "application/json" } : undefined, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
-    const o = ((await r.json().catch(() => null)) ?? {}) as Respuesta;
-    return r.ok ? o : { error: o.error ?? "No se pudo completar. Intente de nuevo." };
-  } catch {
-    return { error: "No hay conexión. Intente de nuevo." };
-  }
-}
-function bajar(nombre: string, texto: string, tipo: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
-  a.download = nombre; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+const pedir = (metodo: string, cuerpo?: unknown, ruta = RUTA) => pedirA<Respuesta>(ruta, metodo, cuerpo);
 
 export default function Cuenta({ municipios }: { municipios: Municipios }) {
   const [r, setR] = useState<Respuesta | null>(null);
@@ -40,7 +26,7 @@ export default function Cuenta({ municipios }: { municipios: Municipios }) {
   const cambiar = () => cargar().then(() => { marco.current?.focus({ preventScroll: true }); marco.current?.scrollIntoView({ block: "nearest" }); });
   useEffect(() => { cargar(); }, [cargar]);
 
-  if (clave) return <Guardar clave={clave} seguir={() => { setClave(""); cambiar(); }} />;
+  if (clave) return <Guardar clave={clave} ruta="/cuenta" nota="Si la pierde no la podemos recuperar, porque no sabemos de quién es cada cuenta." seguir={() => { setClave(""); cambiar(); }} />;
   if (!r) return <p>Cargando…</p>;
   if (r.error) return <div className="space-y-4"><Aviso>{r.error}</Aviso><button className={boton} onClick={cargar}>Intentar de nuevo</button></div>;
   if (!r.disponible) return <div className="space-y-4"><Aviso>Las cuentas todavía no están habilitadas. Mientras tanto puede aportar sin cuenta.</Aviso><Link href="/aportar" className={`${botonFuerte} inline-flex items-center`}>Aportar</Link></div>;
@@ -103,27 +89,6 @@ const Casilla = ({ nombre, children }: { nombre: string; children: ReactNode }) 
   <label className="flex cursor-pointer items-start gap-3 rounded border border-linea bg-white p-4"><input type="checkbox" name={nombre} required className="mt-1 size-5 shrink-0 accent-cancha" /><span>{children}</span></label>
 );
 
-/** La clave se muestra una sola vez: aquí no queda guardada de forma que se pueda volver a leer */
-function Guardar({ clave, seguir }: { clave: string; seguir: () => void }) {
-  const [copiada, setCopiada] = useState("");
-  const cima = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { cima.current?.focus(); }, []);
-  const copiar = () => (navigator.clipboard?.writeText(clave) ?? Promise.reject()).then(() => setCopiada("Copiada."), () => setCopiada("No se pudo copiar. Selecciónela o descárguela."));
-  return (
-    <div className="space-y-5 rounded border border-cancha bg-white p-5 sm:p-6">
-      <h2 ref={cima} tabIndex={-1} className="font-titulo text-3xl font-bold outline-none">Guarde su clave</h2>
-      <p>Es la única forma de entrar desde otro aparato, y solo se muestra ahora. Si la pierde no la podemos recuperar, porque no sabemos de quién es cada cuenta.</p>
-      <p data-clave className="select-all rounded bg-cancha-claro px-3 py-4 text-center font-mono text-xl font-semibold leading-relaxed sm:text-2xl">{clave}</p>
-      <div className="flex flex-wrap gap-2">
-        <button className={boton} onClick={copiar}>Copiar</button>
-        <button className={boton} onClick={() => bajar("clave-onid.txt", `Clave de ONID: ${clave}\nPara entrar: ${location.origin}/cuenta\nQuien tenga esta clave puede abrir su cuenta. No la comparta.\n`, "text/plain;charset=utf-8")}>Descargar</button>
-      </div>
-      <p role="status" className="text-sm text-tenue">{copiada}</p>
-      <button className={botonFuerte} onClick={seguir}>Ya la guardé</button>
-    </div>
-  );
-}
-
 function Dentro({ datos, municipios, recargar, salir, conClave }: { datos: Datos; municipios: Municipios; recargar: () => void; salir: () => void; conClave: (c: string) => void }) {
   const [error, setError] = useState("");
   const [borrada, setBorrada] = useState(false);
@@ -167,21 +132,6 @@ function Dentro({ datos, municipios, recargar, salir, conClave }: { datos: Datos
         <Confirmar texto="Cambiar la clave" pregunta="Se cierra en todos los aparatos y la clave de ahora deja de servir." si="Darme otra clave" alConfirmar={() => hacer("PATCH", {}, (x) => conClave(x.clave ?? ""))} />
         <Confirmar texto="Borrar la cuenta" pregunta="Se borra su perfil y no se puede deshacer. Sus aportes se quedan, sin relación con usted; si quiere quitar alguno que está por revisar, retírelo antes." si="Sí, borrarla" alConfirmar={() => hacer("DELETE", { cuenta: true }, () => setBorrada(true))} />
       </Bloque>
-    </div>
-  );
-}
-
-function Confirmar({ texto, pregunta, si, alConfirmar }: { texto: string; pregunta: string; si: string; alConfirmar: () => Promise<void> }) {
-  const [abierto, setAbierto] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-  if (!abierto) return <button className={`${boton} block`} onClick={() => setAbierto(true)}>{texto}</button>;
-  return (
-    <div role="group" aria-label={texto} className="w-full space-y-3 rounded bg-aviso-fondo p-4 text-base text-aviso">
-      <p>{pregunta}</p>
-      <div className="flex flex-wrap gap-2 text-tinta">
-        <button autoFocus className={boton} onClick={() => setAbierto(false)}>No, dejarlo así</button>
-        <button disabled={enviando} className={`${boton} !border-aviso`} onClick={async () => { setEnviando(true); await alConfirmar(); setEnviando(false); setAbierto(false); }}>{si}</button>
-      </div>
     </div>
   );
 }

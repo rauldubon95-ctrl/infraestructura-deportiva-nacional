@@ -6,6 +6,7 @@ export function useBandeja<T extends { id: string }, V extends string>(ruta: str
   const [vista, setVista] = useState<V>(inicial);
   const [r, setR] = useState<{ vista: V; conectada: boolean; filas: T[] } | null>(null);
   const [error, setError] = useState("");
+  const [vuelta, setVuelta] = useState(0);
 
   useEffect(() => {
     let vigente = true;
@@ -16,13 +17,14 @@ export function useBandeja<T extends { id: string }, V extends string>(ruta: str
       if (x.ok) { setR({ vista, ...o }); setError(""); } else setError(o.error);
     }).catch(() => vigente && setError("No hay conexión."));
     return () => { vigente = false; };
-  }, [ruta, vista]);
+  }, [ruta, vista, vuelta]);
 
+  const quitar = (id: string) => setR((v) => v && { ...v, filas: v.filas.filter((f) => f.id !== id) });
   const enviar = async (method: "PATCH" | "DELETE", id: string, estado?: V) => {
     const x = await fetch(ruta, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, estado }) }).catch(() => null);
-    if (x?.ok) { setR((v) => v && { ...v, filas: v.filas.filter((f) => f.id !== id) }); setError(""); }
+    if (x?.ok) { quitar(id); setError(""); }
     else setError(((await x?.json().catch(() => null)) as { error?: string } | null)?.error ?? "No se pudo guardar la decisión.");
   };
 
-  return { vista, setVista, datos: r?.vista === vista ? r : null, error, decidir: (id: string, estado: V) => enviar("PATCH", id, estado), borrar: (id: string) => enviar("DELETE", id) };
+  return { vista, setVista, datos: r?.vista === vista ? r : null, error, quitar, recargar: () => setVuelta((n) => n + 1), decidir: (id: string, estado: V) => enviar("PATCH", id, estado), borrar: (id: string) => enviar("DELETE", id) };
 }
