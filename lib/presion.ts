@@ -50,4 +50,4 @@ export const colorPresion = (v: number, horas: number) => {
 export const aprox = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(2)} millones de` : (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10).toLocaleString("en-US");
 
-export const asistencias = (a: Aporte) => a.personas_dia * a.dias_semana;
+export const asistencias = (a: Pick<Aporte, "personas_dia" | "dias_semana">) => a.personas_dia * a.dias_semana;

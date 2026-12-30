@@ -241,6 +241,9 @@ También pregunta, sin obligar, cómo es la instalación: cuántas canchas, piso
 Una asistencia no es una persona distinta. Quien responde lo hace por voluntad propia, así que los aportes **no son una muestra** y no se extrapolan. Un lugar
 aportado que no está en el mapa todavía no cambia el modelo: primero se verifica y se incorpora a la capa.
 
+**Qué ve cada quien.** El equipo revisa los aportes uno por uno. A una institución le llega el promedio de asistencias de cada lugar, y solo si lo describieron 3 personas o más; el 3 es **un supuesto**. Del resto se
+dice cuántos aportes hay, no de dónde son. Varios aportes de una misma cuenta son una persona; sin cuenta, quien aporta en días distintos puede contarse más de una vez.
+
 ### Perfil deportivo de quien abre una cuenta
 La cuenta es opcional y no pide nombre, correo ni teléfono. El perfil pregunta qué deportes practica la persona, **cuáles quisiera practicar y hoy no puede**, qué se lo impide, cuántos días a la
 semana practica y, por rangos, edad, sexo y municipio. Todo es opcional. La segunda pregunta es la que interesa: el mapa dice qué hay, no qué falta según la gente.

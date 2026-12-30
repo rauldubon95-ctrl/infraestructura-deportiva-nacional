@@ -32,4 +32,8 @@ export type Aporte = {
   colaborador?: string | null; comentario: string | null; estado: "recibido" | "aceptado" | "rechazado" | "duplicado";
 };
 
+/** Con cuántas personas que describen el mismo lugar se le muestra su promedio a una institución. Es un supuesto nuestro. */
+export const VOCES_MINIMAS = 3;
+export type Reportes = { conectada: boolean; lugares: { id: string; personas: number; asistencias: number }[]; otros: number };
+
 export const claves = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];

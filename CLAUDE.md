@@ -31,7 +31,8 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
 El mapa, las cifras y el método son estáticos. `/aportar`, `/cuenta`, `/solicitar`, `/institucion`, `/revision`, `/solicitudes`, `/instituciones` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
-finge que guardó. Hay dos sesiones y las dos entran por `/acceso`: la del equipo, con una contraseña única (`lib/sesion.ts`, `haySesion`), y la de cada institución, con su clave (`lib/institucion.ts`, `institucionAbierta`). `/analisis` y las bandejas son del equipo; que cada institución vea ahí su territorio está pendiente (30 dic).
+finge que guardó. Hay dos sesiones y las dos entran por `/acceso`: la del equipo, con una contraseña única (`lib/sesion.ts`, `haySesion`), y la de cada institución, con su clave (`lib/institucion.ts`, `institucionAbierta`). Las bandejas son del equipo. `/analisis` sirve a los dos: `lib/mirada.ts` dice quién mira y qué departamento cubre, y toda ruta de `app/api/analisis` empieza por `permitir`; el territorio nunca se toma de lo que pide la página. Abrir una sesión cierra la otra.
+De los aportes, una institución recibe solo promedios por lugar con `VOCES_MINIMAS` personas o más (`lib/reportes.ts`): así se le prometió a quien aporta. Si eso cambia, cambian los avisos de `/aportar` y `/cuenta`.
 La vista `/analisis` se arma en `components/Analisis.tsx` con las piezas de `components/analisis/`; las capas del mapa se definen en `lib/capas.ts`.
 Velocidades y permisos de las calles están en `analisis/red.py` y en `lib/red.ts`: si cambia uno, cambia el otro.
 Los números de `BIT` en `lib/traslado.ts` deben coincidir con los que escribe `analisis/traslado.py` en `accesos.json`.

@@ -2,10 +2,10 @@
 
 Levantar, medir, validar y analizar canchas, estadios y complejos deportivos. País piloto: El Salvador.
 
-> **Estado (29 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
+> **Estado (30 dic 2026): en construcción.** La página muestra el mapa y el análisis con datos abiertos.
 > La base geográfica y el flujo con QGIS funcionan en local. El formulario de aportes y la vista para
 > instituciones están publicados y funcionan cuando el servidor tiene las variables de `.env.example`. Los colaboradores pueden
-> abrir una cuenta sin dar su nombre. Las cuentas de instituciones están construidas y todavía no se han puesto en producción.
+> abrir una cuenta sin dar su nombre. Las cuentas de instituciones, que ven solo su territorio, están construidas y todavía no se han puesto en producción.
 
 | Documento | Para qué |
 |---|---|

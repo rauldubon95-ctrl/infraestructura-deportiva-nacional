@@ -16,7 +16,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 |---|---|---|---|
 | Público | sin cuenta | ve el mapa, las distancias y las descargas hechas con datos abiertos; cuenta dónde practica y cuánta gente llega | ver el inventario levantado ni los aportes |
 | Colaborador (practica deporte) | cuenta propia, sin nombre ni correo | aporta, sigue sus aportes y dice qué deporte le hace falta | ver el inventario ni aportes ajenos |
-| Institución | solicita, el equipo aprueba y entrega un enlace; entra con una clave, que comparten quienes trabajan ahí | consulta su territorio y, si su plan lo incluye, descarga | ver datos personales, editar |
+| Institución | solicita, el equipo aprueba y entrega un enlace; entra con una clave, que comparten quienes trabajan ahí | consulta el análisis de su territorio y descarga sus tablas; de los aportes ve promedios por lugar | ver otro territorio, aportes uno por uno, datos personales; editar |
 | Analista | lo nombra un admin | procesa, mide, valida | borrar, administrar cuentas |
 | Admin | — | cuentas, organizaciones, suscripciones | — |
 
@@ -37,7 +37,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 27 dic ✅ | A pedido del responsable: universidades del país y sus instalaciones, deportes e historia según el INDES, registro más exacto y página de propósito | cada cifra con su fuente; formulario probado con y sin la migración `0007` |
 | 28 dic ✅ | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | de punta a punta en navegador, con y sin la migración `0008` |
 | 29 dic ✅ | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución, con un enlace que se entrega a mano | una solicitud aprobada termina en una cuenta que puede entrar |
-| 30 dic | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
+| 30 dic ✅ | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
 | 1 ene | Integración y prueba completa; segundo país de demostración. Pasar a `analisis/paises/sv.json` lo que en `comun.py` solo sirve para El Salvador (`OTRA_ESCRITURA`, `SOLO_EN` y `AMSS`) | mismo comando, otro país |
 | 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
@@ -57,7 +57,7 @@ Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta l
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
 - Los permisos viven en la base (RLS), no en la página. Las reglas principales tienen prueba; se comprobó aflojando cuatro
-  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Con las cuentas de colaborador (ocho reglas) y de institución (catorce) también. Falta hacerlo con todas: 31 de diciembre.
+  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Con las cuentas de colaborador (ocho reglas) y de institución (catorce) también, y con el límite por territorio en el servidor (once). Falta hacerlo con todas: 31 de diciembre.
 - Sin SQL armado con texto del usuario; las capas exportables son una lista cerrada.
 - Nadie se sube de rol solo; toda cuenta nace como colaborador.
 - Datos de contacto en tabla aparte, fuera de toda capa y descarga.
@@ -105,8 +105,9 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 15. ✅ 28 dic: migración `0008` aplicada en Supabase y versión publicada, con autorización del responsable.
 16. **Correo para las instituciones: Resend**, decidido por el responsable el 28 dic. Condición: que quien lo recibe no vea datos personales del responsable. El remitente lleva el nombre del proyecto, y el dominio y la clave van en variables de Vercel (`CORREO_REMITENTE` y `RESEND_API_KEY`), nunca en el repositorio.
     Clave propia para este sitio, que solo permita enviar. Hace falta un dominio propio de ONID: los que ya hay en la cuenta de Resend son de otros proyectos y no se usan. Lo compra el responsable, con los datos del titular ocultos en el registro público. Falta también decidir quién lee las respuestas. **Por ahora, enlace a mano** (responsable, 28 dic): al aprobar una solicitud, la revisión muestra un enlace que el responsable entrega. El envío por Resend queda preparado y apagado hasta que haya dominio.
-17. **Aplicar la migración `0009` en Supabase y publicar esta versión.** Sin ella el sitio sigue como está: aprobar solo cambia el estado y nadie recibe una cuenta. Conviene publicarla junto con lo del 30 de diciembre: hasta entonces, una institución que entra ve su cuenta, pero no su análisis.
+17. **Aplicar la migración `0009` en Supabase y publicar esta versión.** Sin ella el sitio sigue como está: aprobar solo cambia el estado y nadie recibe una cuenta. Desde el 30 de diciembre está completa: una institución que entra ve el análisis de su territorio.
 18. **Confirmar dos supuestos de las cuentas de institución:** el enlace vence a los 7 días, y la fecha hasta la que dura el acceso la escribe el equipo en cada caso, sin valor propuesto.
+19. **Confirmar qué ven las instituciones de los aportes.** Hoy: el promedio de asistencias de cada lugar, y solo si lo describieron 3 personas o más. El 3 es un supuesto nuestro (`VOCES_MINIMAS`, en `lib/aportes.ts`). Subirlo protege más a quien aporta y deja menos lugares a la vista. Límite: quien aporta sin cuenta en días distintos puede contar como varias personas; la revisión del equipo es el freno. Los textos de `/aportar` y `/cuenta` ya lo dicen; va con la revisión legal del punto 4.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -249,3 +250,11 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   **Decisión de diseño:** estas cuentas no usan el registro con correo de Supabase ni las tablas de organizaciones de `0001` a `0004`, que siguen siendo las del inventario levantado. Así funcionan sin dominio ni correo. A cambio, la clave es de la institución y no de cada persona: no se sabe quién de ellos entró. Si se aplica aquel esquema, habrá que enlazarlas.
   Envío por Resend: escrito y apagado. Se probó con un servicio de correo simulado, no con el real. Si el correo falla, el enlace se muestra igual para entregarlo a mano.
   Todavía no: la institución entra y ve su cuenta, pero no el análisis de su territorio; es lo del 30 de diciembre y la página se lo dice. Pendiente del responsable: decisiones 4, 16, 17 y 18.
+- **30 dic.** La vista de análisis deja de ser una simulación: cada institución entra con su clave a `/analisis` y recibe solo su territorio. En la rama; no se tocó Supabase, Vercel en producción ni `main`.
+  El límite lo pone el servidor, no la página: pedir otro departamento se rechaza, y suspender o dejar vencer una cuenta la corta en la siguiente consulta. Una cuenta de todo el país puede elegir departamento. En cada navegador hay una sola sesión abierta: la del equipo o la de una institución.
+  **Dos fugas cerradas.** Las paradas de bus se entregaban de todo el país aunque se mirara un departamento, y las rutas se podían pedir desde cualquier punto. Ahora el punto de partida tiene que estar en el territorio, o a menos de 500 m de gente que el censo cuenta ahí: en la frontera, el límite dibujado y el censo no siempre coinciden. El destino sí puede quedar al otro lado, porque esos espacios ya están en el mapa público.
+  Aportes: a quien aporta se le dijo que solo el equipo ve los suyos, así que la institución recibe promedios por lugar y solo con 3 personas o más; tres aportes de una misma cuenta son una persona. Sin comentarios, nombres del lugar escritos por la gente ni identificadores. El aviso de `/aportar` y el de `/cuenta` lo dicen, y cambió la versión del consentimiento.
+  **Error propio corregido:** fuera del territorio, la ficha de un punto decía que vivían ahí 0 personas; ahora dice que no hay población estimada. Al cortarse el acceso a media consulta, la página se recargaba dos veces.
+  Límites: una cuenta cubre todo el país o un departamento; no hay cuentas por municipio. La descarga de tablas va con toda cuenta. El tope de 300 rutas cada 15 minutos por institución vive en la memoria del servidor y se reinicia con él.
+  Verificado: 15 instituciones de prueba por 15 consultas, comparadas con lo que ve el equipo y con los archivos; paradas contra otro programa (shapely), 14 de 14; 180 puntos adentro, en la frontera y afuera. Se aflojaron once reglas a propósito y las pruebas detectaron las once; una, la de las paradas, solo después de completar la prueba.
+  También: pruebas de la base, ida y vuelta con QGIS, nota metodológica, tipos, lint, construcción y navegador a 390 px y en escritorio. Una dependencia del revisor de código tenía un aviso nuevo de gravedad media; se actualizó. Pendiente del responsable: decisiones 4, 16, 17, 18 y 19.

@@ -78,7 +78,7 @@ export default function CuentaInstitucion() {
       <div className="space-y-4 rounded border border-linea bg-white p-5 sm:p-6">
         <h2 className="font-titulo text-3xl font-bold [overflow-wrap:anywhere]">{i.nombre}</h2>
         <Datos de={i} />
-        {i.estado === "activa" ? <p>El análisis de su territorio todavía no se abre desde aquí. Lo estamos preparando.</p>
+        {i.estado === "activa" ? <Link href="/analisis" className={`${botonFuerte} inline-flex items-center`}>Ver el análisis de su territorio</Link>
           : <Aviso>{i.estado === "vencida" ? "Su acceso ya venció. Escriba al equipo para renovarlo." : "Su acceso está suspendido. Escriba al equipo para saber por qué."}</Aviso>}
       </div>
       <Bloque titulo="Su clave">

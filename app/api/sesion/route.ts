@@ -18,10 +18,12 @@ export async function POST(r: Request) {
   let sinBase = false;
   if (clave) {
     try {
-      if ((await institucionesDisponibles()) && (await institucionDe(resumenClave(clave)))) {
+      const cuenta = (await institucionesDisponibles()) && (await institucionDe(resumenClave(clave)));
+      if (cuenta) {
         olvidar(ip);
+        await cerrarSesion(); // una sola a la vez: se ve lo que ve la institución
         await abrirInstitucion(clave);
-        return responder({ ir: "/institucion" });
+        return responder({ ir: cuenta.estado === "activa" ? "/analisis" : "/institucion" });
       }
     } catch (e) {
       console.error("sesion:", (e as Error).message);
@@ -32,6 +34,7 @@ export async function POST(r: Request) {
   if (excedido("todas", 200)) return responder({ error: "Demasiados intentos. Espere 15 minutos." }, 429);
   if (claveCorrecta(o.clave)) {
     olvidar(ip);
+    await cerrarInstitucion();
     await abrirSesion();
     return responder({ ir: "/analisis" });
   }

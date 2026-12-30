@@ -91,7 +91,7 @@ function Ficha({ v, k, x }: { v: Viajes; k: number; x: Distrito }) {
   );
 }
 
-/** Solo los distritos del territorio suscrito: de los demás se conoce el trayecto, no sus cifras */
+/** Solo los distritos del territorio elegido: de los demás se conoce el trayecto, no sus cifras */
 function porDepartamento(v: Viajes) {
   const grupos = new Map<string, [string, string][]>();
   for (const [k, x] of Object.entries(v.distritos)) if (x[4] != null) grupos.set(x[1], [...(grupos.get(x[1]) ?? []), [k, x[0]]]);

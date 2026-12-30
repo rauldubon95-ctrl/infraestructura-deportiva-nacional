@@ -4,7 +4,7 @@ import { Crosshair } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ACCESO, BARRERAS, CONOCE, DENTRO_DE, DEPORTES_APORTE, ESTADOS, HORARIOS, INFRAESTRUCTURA, LUZ, MEDIDA_COMO, MUJERES, SUPERFICIES_APORTE, claves } from "@/lib/aportes";
+import { ACCESO, BARRERAS, CONOCE, DENTRO_DE, DEPORTES_APORTE, ESTADOS, HORARIOS, INFRAESTRUCTURA, LUZ, MEDIDA_COMO, MUJERES, SUPERFICIES_APORTE, VOCES_MINIMAS, claves } from "@/lib/aportes";
 import { DEPORTES, type Entidad, cargarEspacios, entero, metros, tipo, titulo } from "@/lib/datos";
 import type { Punto } from "@/lib/mapa";
 import { sueltos } from "@/lib/perfil";
@@ -233,7 +233,7 @@ export default function Formulario() {
       <div className="space-y-3">
         <p ref={salida} role="alert" className={error ? "rounded bg-aviso-fondo px-4 py-3 text-aviso" : ""}>{error}</p>
         <button disabled={enviando} className="min-h-12 w-full rounded bg-cancha px-6 text-lg font-semibold text-white disabled:opacity-60 sm:w-auto">{enviando ? "Enviando…" : "Enviar aporte"}</button>
-        <p className="text-sm text-tenue">No pedimos su nombre.{cuentas.cuenta && " El aporte queda unido a su cuenta."} Junto a él no se guarda su dirección de internet, solo un código que cambia cada día y sirve para frenar envíos masivos.</p>
+        <p className="text-sm text-tenue">No pedimos su nombre.{cuentas.cuenta && " El aporte queda unido a su cuenta."} El equipo que revisa ve su aporte; a las instituciones les llega solo el promedio de cada lugar, y si lo contaron al menos {VOCES_MINIMAS} personas. Junto a él no se guarda su dirección de internet, solo un código que cambia cada día y sirve para frenar envíos masivos.</p>
       </div>
     </form>
   );

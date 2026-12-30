@@ -13,11 +13,11 @@ export type Cuenta = { desde: string; consentimiento: string; perfil: Perfil; ap
 export type Municipios = { departamento: string; municipios: [string, string][] }[];
 
 /** Fecha del texto que se acepta. Si el texto cambia, cambia la fecha: la base guarda cuál aceptó cada quien. */
-export const VERSION_CONSENTIMIENTO = "2026-12-28";
+export const VERSION_CONSENTIMIENTO = "2026-12-30";
 export const CONSENTIMIENTO: [string, string][] = [
   ["Qué se guarda", "Los aportes que envíe con la cuenta abierta y lo que quiera contestar de su perfil: deportes, días, barreras, rango de edad, sexo y municipio. También la fecha en que aceptó esto y un código del día que frena registros masivos. No pedimos nombre, correo ni teléfono."],
   ["Para qué", "Para mostrarle si su aporte se aceptó, y para calcular qué deportes se practican, cuáles faltan y qué lo impide."],
-  ["Quién lo ve", "El equipo que revisa ve sus aportes y que vienen de una misma cuenta. El perfil solo se usa sumado con el de mucha gente; nunca se publica persona por persona."],
+  ["Quién lo ve", "El equipo que revisa ve sus aportes y que vienen de una misma cuenta. A las instituciones con acceso les llega solo el promedio de cada lugar, y si lo contaron al menos tres personas. El perfil solo se usa sumado con el de mucha gente; nunca se publica persona por persona."],
   ["Hasta cuándo", "Hasta que usted borre la cuenta, aquí mismo y sin pedir permiso. El perfil se elimina y los aportes quedan sin relación con usted."],
 ];
 

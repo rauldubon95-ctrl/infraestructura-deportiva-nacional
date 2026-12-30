@@ -3,6 +3,7 @@ import { claveNueva } from "@/lib/cuenta";
 import { abrirInstitucion, claveGuardada, esEnlace, institucionAbierta, institucionesDisponibles, resumenClave, resumenEnlace } from "@/lib/institucion";
 import { separar } from "@/lib/perfil";
 import { direccion, leerObjeto, mismoOrigen, responder, tope } from "@/lib/peticion";
+import { cerrarSesion } from "@/lib/sesion";
 
 const SIN_BASE = "No pudimos conectar con la base. Intente de nuevo en unos minutos.";
 const NO_ABRE = "Este enlace ya se usó, venció o se anuló. Pida otro a quien se lo envió. Si ya tiene su clave, entre con ella.";
@@ -35,6 +36,7 @@ export async function POST(r: Request) {
     const dato = await res.json();
     if (!dato) return responder({ error: NO_ABRE }, 404);
     if (o.abrir !== true) return responder({ invitacion: dato });
+    await cerrarSesion(); // una sola a la vez: se ve lo que ve la institución
     await abrirInstitucion(clave);
     return responder({ clave: separar(clave) }, 201);
   } catch (e) {

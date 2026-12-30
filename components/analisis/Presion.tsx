@@ -2,8 +2,8 @@
 
 import { Download } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { type Aporte, BARRERAS, DEPORTES_APORTE, INFRAESTRUCTURA } from "@/lib/aportes";
-import { entero, titulo } from "@/lib/datos";
+import { type Aporte, BARRERAS, DEPORTES_APORTE, INFRAESTRUCTURA, type Reportes, VOCES_MINIMAS } from "@/lib/aportes";
+import { type Entidad, entero, titulo } from "@/lib/datos";
 import { FUENTE, csv, descargar } from "@/lib/exportar";
 import type { Punto } from "@/lib/mapa";
 import type { Comparado, Patrones } from "@/lib/patrones";
@@ -14,16 +14,15 @@ export const RADIOS = [1, 2, 3];
 const pct = (n: number) => (n > 0 && n < 1 ? "menos de 1" : n.toFixed(0));
 const lugar = (a: Aporte) => a.nombre_lugar ?? `${INFRAESTRUCTURA[a.infraestructura]} sin nombre`;
 
+type Elegir = (id: string, p: Punto) => void;
 type Props = {
   firmeza: ReactNode; patrones: Patrones; resumen: ResumenPresion; depto: string; deporte: Deporte; radio: number; horas: number; fichas: Ficha[];
-  aportes: Aporte[]; conectada: boolean; fallo?: boolean;
-  alElegir: (id: string, p: Punto) => void; alElegirAporte: (id: string, p: Punto) => void;
+  asistencia: ReactNode; alElegir: Elegir;
 };
 
-export default function PanelPresion({ firmeza, patrones, resumen, depto, deporte, radio, horas, fichas, aportes, conectada, fallo, alElegir, alElegirAporte }: Props) {
+export default function PanelPresion({ firmeza, patrones, resumen, depto, deporte, radio, horas, fichas, asistencia, alElegir }: Props) {
   const m = DEPORTES_MODELO[deporte], actual = resumen.total[deporte][radio];
   const presionados = useMemo(() => fichas.filter((f) => f.dependen >= 500).sort((a, b) => alcanza(a.jugadores, a.dependen, horas) - alcanza(b.jugadores, b.dependen, horas)).slice(0, 8), [fichas, horas]);
-  const concurridos = useMemo(() => [...aportes].sort((a, b) => asistencias(b) - asistencias(a)).slice(0, 8), [aportes]);
   const bajar = () => descargar(`presion-${deporte}-${radio}km${depto ? `-${depto}` : ""}.csv`, csv([
     ["id", "nombre", "departamento", "lat", "lng", "jugadores_a_la_vez", "personas_que_dependen", "turnos_por_semana", "practican_1_vez_por_semana_de_cada_100", "fuente"],
     ...fichas.map((f) => [f.espacio.id, f.espacio.nombre, f.espacio.departamento, f.espacio.lat, f.espacio.lng, f.jugadores, f.dependen, Math.round(turnos(f.jugadores, horas)), Number(alcanza(f.jugadores, f.dependen, horas).toFixed(1)), FUENTE]),
@@ -52,10 +51,7 @@ export default function PanelPresion({ firmeza, patrones, resumen, depto, deport
 
       <section className="space-y-2 border-b border-linea p-4 text-sm">
         <h2 className="font-titulo text-xl font-semibold">Asistencia reportada</h2>
-        {aportes.length > 0 ? <>
-          <p>{aportes.length === 1 ? "Un aporte aceptado suma" : `${entero(aportes.length)} aportes aceptados suman`} {entero(aportes.reduce((t, a) => t + asistencias(a), 0))} asistencias por semana. Son cálculos de quienes practican, no conteos. Si varias personas describen la misma cancha, se suman; revise los duplicados.</p>
-          <ul>{concurridos.map((a) => <li key={a.id}><button className="flex min-h-11 w-full items-center justify-between gap-3 rounded px-1 text-left hover:bg-cancha-claro" onClick={() => alElegirAporte(a.id, a)}>{lugar(a)}<strong className="tabular-nums">{entero(asistencias(a))}</strong></button></li>)}</ul>
-        </> : <p className="text-tenue">{fallo ? "No se pudo leer la base de aportes. Recargue la página para intentar de nuevo." : conectada ? "Todavía no hay aportes aceptados en este territorio." : "La base de aportes todavía no está conectada."}</p>}
+        {asistencia}
       </section>
 
       <section className="space-y-3 border-b border-linea p-4">
@@ -73,6 +69,38 @@ export default function PanelPresion({ firmeza, patrones, resumen, depto, deport
           <li>La población es la del Censo 2024 por municipio, repartida dentro de cada uno con la cuadrícula HRSL y los edificios que se ven desde satélite. Suma 5,922,921: quedan fuera 107,055 personas que el censo publica sin departamento.</li>
         </ul>
       </section>
+    </>
+  );
+}
+
+const SIN_LEER = "No se pudo leer la base de aportes. Recargue la página para intentar de nuevo.", SIN_BASE = "La base de aportes todavía no está conectada.";
+const FilaAsistencia = ({ nombre, van, alTocar }: { nombre: ReactNode; van: number; alTocar: () => void }) => (
+  <li><button className="flex min-h-11 w-full items-center justify-between gap-3 rounded px-1 text-left hover:bg-cancha-claro" onClick={alTocar}><span>{nombre}</span><strong className="tabular-nums">{entero(van)}</strong></button></li>
+);
+
+/** El equipo ve cada aporte aceptado */
+export function AsistenciaEquipo({ aportes, conectada, fallo, alElegir }: { aportes: Aporte[]; conectada: boolean; fallo?: boolean; alElegir: Elegir }) {
+  const concurridos = useMemo(() => [...aportes].sort((a, b) => asistencias(b) - asistencias(a)).slice(0, 8), [aportes]);
+  if (!aportes.length) return <p className="text-tenue">{fallo ? SIN_LEER : conectada ? "Todavía no hay aportes aceptados en este territorio." : SIN_BASE}</p>;
+  return (
+    <>
+      <p>{aportes.length === 1 ? "Un aporte aceptado suma" : `${entero(aportes.length)} aportes aceptados suman`} {entero(aportes.reduce((t, a) => t + asistencias(a), 0))} asistencias por semana. Son cálculos de quienes practican, no conteos. Si varias personas describen la misma cancha, se suman; revise los duplicados.</p>
+      <ul>{concurridos.map((a) => <FilaAsistencia key={a.id} nombre={lugar(a)} van={asistencias(a)} alTocar={() => alElegir(a.id, a)} />)}</ul>
+    </>
+  );
+}
+
+/** Una institución ve el promedio de cada lugar, y solo si lo describieron varias personas: así no se expone lo que contó una */
+export function AsistenciaPorLugar({ r, espacios, alElegir }: { r: Reportes | null; espacios: Map<string, Entidad>; alElegir: Elegir }) {
+  if (!r?.conectada) return <p className="text-tenue">{r ? SIN_BASE : SIN_LEER}</p>;
+  const lista = r.lugares.flatMap((l) => { const e = espacios.get(l.id)?.properties; return e ? [{ ...l, e }] : []; });
+  const pocos = r.otros > 0 && `${lista.length ? "Hay" : "Todavía no se puede mostrar un promedio: hay"} ${r.otros === 1 ? "un aporte aceptado" : `${entero(r.otros)} aportes aceptados`} de lugares que describieron menos de ${VOCES_MINIMAS} personas${lista.length ? ", y no se muestran" : ""}.`;
+  if (!lista.length) return <p className="text-tenue">{pocos || "Todavía no hay aportes aceptados en este territorio."}</p>;
+  return (
+    <>
+      <p>Asistencias por semana, en promedio, según quienes practican en cada lugar. Son cálculos de esas personas, no conteos.</p>
+      <ul>{lista.slice(0, 8).map((l) => <FilaAsistencia key={l.id} nombre={<>{titulo(l.e)}<span className="block text-xs text-tenue">Lo describieron {entero(l.personas)} personas</span></>} van={l.asistencias} alTocar={() => alElegir(l.id, l.e)} />)}</ul>
+      {pocos && <p className="text-tenue">{pocos}</p>}
     </>
   );
 }
@@ -105,10 +133,9 @@ function Territorios({ patrones, resumen, depto, deporte, radio }: { patrones: P
   );
 }
 
-export function FichaEspacio({ f, horas, radio, aportes, cerrar }: { f: Ficha; horas: number; radio: number; aportes: Aporte[]; cerrar: () => void }) {
+/** `van`: asistencias reportadas por semana, en promedio; null si no hay */
+export function FichaEspacio({ f, horas, radio, van, cerrar }: { f: Ficha; horas: number; radio: number; van: number | null; cerrar: () => void }) {
   const cupo = turnos(f.jugadores, horas);
-  // Varias personas pueden describir la misma cancha: se promedian, no se suman
-  const van = aportes.length ? aportes.reduce((s, a) => s + asistencias(a), 0) / aportes.length : null;
   return (
     <section className="space-y-2 border-b border-linea bg-cancha-claro p-4" aria-label="Espacio seleccionado">
       <Encabezado titulo={titulo(f.espacio)} cerrar={cerrar} />
@@ -116,7 +143,7 @@ export function FichaEspacio({ f, horas, radio, aportes, cerrar }: { f: Ficha; h
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
         <dt className="text-tenue">Personas que dependen, a menos de {radio} km por calle</dt><dd className="text-right font-semibold tabular-nums">{aprox(f.dependen)}</dd>
         <dt className="text-tenue">Turnos posibles por semana</dt><dd className="text-right font-semibold tabular-nums">{aprox(cupo)}</dd>
-        <dt className="text-tenue">Asistencias reportadas por semana</dt><dd className="text-right font-semibold tabular-nums">{van === null ? "Sin aportes" : entero(van)}</dd>
+        <dt className="text-tenue">Asistencias reportadas por semana</dt><dd className="text-right font-semibold tabular-nums">{van === null ? "Sin dato" : entero(van)}</dd>
         {van !== null && <><dt className="text-tenue">Parte del cupo que se usa</dt><dd className="text-right font-semibold tabular-nums">{entero((100 * van) / cupo)} %</dd></>}
       </dl>
       <p className="text-xs text-tenue">La gente se reparte entre todas las opciones a su alcance, según cercanía y tamaño.</p>

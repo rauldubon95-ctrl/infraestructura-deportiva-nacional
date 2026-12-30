@@ -1,20 +1,20 @@
-import { leerCapa } from "@/lib/capasServidor";
+import { type Celdas, leerCapa } from "@/lib/capasServidor";
+import { dentroDe, permitir } from "@/lib/mirada";
 import { responder } from "@/lib/peticion";
 import type { Candidato, Patrones } from "@/lib/patrones";
 import type { EspacioPresion, ResumenPresion } from "@/lib/presion";
 import type { NivelSede, PresionNivel, PresionSedes } from "@/lib/sedes";
-import { haySesion } from "@/lib/sesion";
+import { reportes } from "@/lib/reportes";
 import type { Movilidad, Parada, ResumenTraslado } from "@/lib/traslado";
 import type { Viajes } from "@/lib/viajes";
 
-type Celdas = { columnas: string[]; departamentos: string[]; filas: (number | null)[][] };
-
-/** Entrega solo el territorio pedido: lo que queda fuera de una suscripción no llega al navegador. */
+/** Entrega solo el territorio que la cuenta cubre: lo que queda fuera no llega al navegador. */
 export async function GET(r: Request, { params }: { params: Promise<{ capa: string }> }) {
-  if (!(await haySesion())) return responder({ error: "Sesión vencida." }, 401);
+  const quien = await permitir(r);
+  if (quien instanceof Response) return quien;
   const { capa } = await params;
   const q = new URL(r.url).searchParams;
-  const depto = q.get("departamento") || null;
+  const depto = quien.departamento;
   const resumen = await leerCapa<ResumenPresion>("resumen");
   if (depto && !Object.hasOwn(resumen.departamentos, depto)) return responder({ error: "Departamento no válido." }, 400);
   const suyos = <T extends { departamento: string | null }>(x: Record<string, T>) => (depto ? Object.fromEntries(Object.entries(x).filter(([, v]) => v.departamento === depto)) : x);
@@ -58,7 +58,18 @@ export async function GET(r: Request, { params }: { params: Promise<{ capa: stri
   }
   if (capa === "candidatos") return responder((await leerCapa<Candidato[]>("candidatos")).filter((c) => !depto || c.departamento === depto));
   if (capa === "espacios") return responder(suyos(await leerCapa<Record<string, EspacioPresion>>("espacios")));
-  if (capa === "paradas") return responder(await leerCapa<Parada[]>("paradas"));
+  if (capa === "paradas") {
+    const paradas = await leerCapa<Parada[]>("paradas"), dentro = depto && (await dentroDe(depto));
+    return responder(dentro ? paradas.filter(([lat, lng]) => dentro(lat, lng)) : paradas);
+  }
+  if (capa === "aportes") {
+    try {
+      return responder(await reportes(depto));
+    } catch (e) {
+      console.error("reportes:", (e as Error).message);
+      return responder({ error: "No se pudo leer la base de aportes." }, 502);
+    }
+  }
   if (capa === "celdas") {
     // Una columna o dos (para el mapa cruzado), de las capas de presión, de la de traslado, de la de hora pico o de la de azar
     const pedidas = (q.get("columnas") ?? "").split(",");

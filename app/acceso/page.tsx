@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: "Instituciones" };
 
 export default async function Acceso() {
   if (await haySesion()) redirect("/analisis");
-  if (await institucionAbierta().catch(() => null)) redirect("/institucion");
+  const cuenta = await institucionAbierta().catch(() => null);
+  if (cuenta) redirect(cuenta.estado === "activa" ? "/analisis" : "/institucion");
   return (
     <main className="mx-auto grid max-w-4xl gap-10 px-4 py-8 sm:py-12 md:grid-cols-[1.4fr_1fr]">
       <section className="space-y-4">

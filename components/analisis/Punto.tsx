@@ -86,7 +86,8 @@ export default function PanelPunto({ punto, zona, deporte, radio, donde, espacio
       </>}
       {cercania && <div className="border-t border-linea pt-3">
         <h3 className="font-semibold">Si aquí hubiera {m.un}</h3>
-        <p className="mt-1 text-sm">Hasta <strong>{aprox(cercania.sin)}</strong> personas que hoy no tienen {m.ninguno} vivirían a menos de {radio} km de {m.uno === "una" ? "ella" : "él"}, en línea recta; por calle serían menos. En total viven ahí {aprox(cercania.gente)} personas{donde && ` de ${donde}`}. No considera si el terreno está disponible.</p>
+        {cercania.gente === 0 ? <p className="mt-1 text-sm">No hay población estimada{donde && ` de ${donde}`} a menos de {radio} km de este punto.</p>
+          : <p className="mt-1 text-sm">Hasta <strong>{aprox(cercania.sin)}</strong> personas que hoy no tienen {m.ninguno} vivirían a menos de {radio} km de {m.uno === "una" ? "ella" : "él"}, en línea recta; por calle serían menos. En total viven ahí {aprox(cercania.gente)} personas{donde && ` de ${donde}`}. No considera si el terreno está disponible.</p>}
       </div>}
       <Verificar punto={punto} />
     </section>

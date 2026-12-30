@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: __dirname },
   // Las capas del análisis se leen en el servidor; no están en public/
-  outputFileTracingIncludes: { "/api/analisis/[capa]": ["./datos/analisis/**"], "/api/analisis/ruta": ["./datos/analisis/**"] },
+  outputFileTracingIncludes: Object.fromEntries(["/api/analisis/[capa]", "/api/analisis/ruta"].map((r) => [r, ["./datos/analisis/**", "./public/datos/sv/departamentos.geojson"]])),
   async headers() {
     return [
       {
