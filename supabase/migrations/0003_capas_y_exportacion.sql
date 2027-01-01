@@ -31,7 +31,9 @@ join instalaciones i on i.id = e.instalacion
 join tipos_espacio t on t.clave = e.tipo
 cross join lateral (select ruta_territorio(i.territorio) as ruta) r
 left join lateral (
-  select * from levantamientos l where l.espacio = e.id and not l.es_control
+  select area_medida_m2, instrumento, superficie, estado_superficie, iluminacion, cerramiento, techado, graderia_plazas, acceso_silla_ruedas, sanitarios,
+         agua_potable, horas_uso_semana, usuarias_semana, usuarios_semana, uso_fuente, fecha
+  from levantamientos l where l.espacio = e.id and not l.es_control
   order by l.fecha desc, l.created_at desc limit 1) u on true;
 
 create view capa_instalaciones with (security_invoker = true) as

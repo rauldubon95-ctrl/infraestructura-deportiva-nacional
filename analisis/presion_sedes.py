@@ -80,6 +80,9 @@ def main():
 
     salida, columnas = {}, {}
     for nivel, radios in RADIOS_SEDE.items():
+        if not all(len(x[nivel]) for x in criterios.values()):
+            print(f"── {nivel}: el país no tiene lista de sedes de este nivel; no se calcula")
+            continue
         tope, por_hab, dependen, comparar = max(radios) * 1000, {}, {}, {}
         for criterio, sedes in ((k, x[nivel]) for k, x in criterios.items()):
             entrada = red.entradas(sedes.geometry, "carro")

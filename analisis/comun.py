@@ -1,4 +1,4 @@
-"""Lo que comparten los cálculos: catálogo del país, población ajustada al censo, oferta de espacios y capacidad supuesta.
+"""Lo que comparten los cálculos: catálogo del país, población ajustada a la cifra oficial, oferta de espacios y capacidad supuesta.
 
 Un cambio de fuente (por ejemplo, población censal por distrito) se hace aquí y llega a todos los cálculos.
 """
@@ -14,6 +14,7 @@ import pandas as pd
 import rasterio
 
 PAISES = Path(__file__).parent / "paises"
+COLUMNAS = ("departamento", "municipio", "distrito")  # niveles 1, 2 y 3 en las tablas de población, se llamen como se llamen en cada país
 RADIOS = (1, 2, 3)  # km
 GRUPOS = {"todos": None, "futbol": {"futbol", "futsal", "futbol_playa"}, "baloncesto": {"baloncesto"}}
 # Jugadores a la vez, según reglamento. Los marcados (*) son supuestos: no hay un número reglamentario.
@@ -25,9 +26,6 @@ USABLES = ["pitch", "stadium", "track"]  # donde se practica; parques, juegos in
 ESTADIO_MIN_M2 = 1000  # supuesto: lo etiquetado como estadio y más chico que esto es una cancha (hay de tenis, de 264 m²)
 PIEZA_M2, PIEZA_M = 200, 150  # atletismo por debajo de esto, en área o en largo si es una línea, es una pieza (círculo de lanzamiento, foso, carril de salto) y no una pista
 MISMO_TRAZO_M = 15  # supuesto: dos pistas del mismo deporte cuyos bordes de afuera no se separan más que esto son la misma, dibujada dos veces
-# Los distritos del área metropolitana de San Salvador, según la OPAMSS
-AMSS = {"San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
-        "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]}
 
 
 def escribir(ruta, dato):
@@ -39,24 +37,6 @@ def cuantil(valores, pesos, q):
     orden = np.argsort(valores)
     acum = np.cumsum(pesos[orden]) / pesos.sum()
     return float(valores[orden][min(np.searchsorted(acum, q), len(orden) - 1)])
-
-
-def departamentos(datos: Path, pais: str):
-    lim = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="limites")
-    dep = lim[lim["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
-    dep["nombre"] = dep["nombre"].str.replace("Departamento de ", "", regex=False)
-    return dep, lim.estimate_utm_crs()
-
-
-# Así vienen escritos en Overture los distritos que no coinciden con el nombre oficial: nombre del mapa → nombre del censo.
-# Los polígonos sin nombre («Null») no se adivinan: su gente va al municipio más cercano del mismo departamento.
-OTRA_ESCRITURA = {"ahuachpan": "Ahuachapán", "ciudad ilobasco": "Ilobasco", "dolores": "Villa Dolores", "guacoteci": "Guacotecti", "teujutepeque": "Tejutepeque",
-                  "chalatenago": "Chalatenango", "san antonia los ranchos": "San Antonio Los Ranchos", "san ingnacio": "San Ignacio", "san jose cancasque": "Cancasque",
-                  "san jose las flores": "Las Flores", "jerusalen": "Jerusalén", "opico": "San Juan Opico", "san emigdo": "San Emigdio",
-                  "san francsico chinameca": "San Francisco Chinameca", "delgado": "Ciudad Delgado", "sacacoyo": "Sacacoyo", "santo domingo": "Santo Domingo de Guzmán",
-                  "san buenaventura": "San Buena Ventura", "meanguera del golfo": "Meanguera del Golfo"}
-# Estos dos nombres cortos existen también completos en otro departamento: solo valen en el suyo
-SOLO_EN = {("morazan", "san francisco"): "San Francisco Gotera", ("san miguel", "san rafael"): "San Rafael Oriente"}
 
 
 def norma(s):
@@ -73,13 +53,35 @@ def cargar_pais(codigo):
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
+def departamentos(datos: Path, pais: str):
+    """Los territorios de nivel 1 del mapa, con el nombre que llevan en el catálogo del país. Devuelve (polígonos, proyección en metros)."""
+    p = cargar_pais(pais)
+    lim = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="limites")
+    dep = lim[lim["subtype"] == p["limites"]["subtipo_nivel_1"]][["nombre", "geometry"]].reset_index(drop=True)
+    dep["nombre"] = [nivel_1(p, n) for n in dep["nombre"]]
+    return dep, lim.estimate_utm_crs()
+
+
+def nivel_1(p, nombre):
+    """«Departamento de La Paz» → «La Paz», como está escrito en el catálogo."""
+    propio = {norma(n): n for n in p["territorio"]}
+    n = norma(nombre.replace(p["limites"]["prefijo_nivel_1"], ""))
+    assert n in propio, f"«{nombre}» no está en el nivel 1 del catálogo de {p['nombre']}"
+    return propio[n]
+
+
+def ruta(*partes):
+    """Código de un territorio: la ruta completa, «sv.la-paz.la-paz-centro.jerusalen»."""
+    return ".".join([partes[0], *(norma(n).replace(" ", "-") for n in partes[1:])])
+
+
 def territorios(pais):
     """Aplana el árbol del catálogo: [(código, nivel, código del padre, nombre)], de mayor a menor."""
     filas = []
 
     def bajar(rama, padre, nivel):
         for nombre in rama:
-            codigo = f"{padre}.{norma(nombre).replace(' ', '-')}"
+            codigo = ruta(padre, nombre)
             filas.append((codigo, nivel, padre if nivel > 1 else None, nombre))
             if isinstance(rama, dict):
                 bajar(rama[nombre], codigo, nivel + 1)
@@ -99,28 +101,37 @@ def hdx(carpeta, conjunto, recurso):
     return destino
 
 
+# Lo que trae el censo de El Salvador y no la proyección de otros países. Donde falta es «sin dato», nunca cero
+SOLO_CENSO = ["urbana", "rural", "camina_con_mucha_dificultad", "ocupados", "trabaja_en_otro_distrito", "hogares_responden_vehiculo", "hogares_sin_auto_ni_moto"]
+
+
 def leer_censo(ruta: Path):
-    """Censo 2024 por distrito (analisis/censo.py). No incluye a las 107,055 personas en centros penales, que el censo no asigna a ningún distrito."""
+    """Población oficial por territorio del último nivel: el conteo de un censo (censo.py) o una proyección (poblacion_oficial.py).
+
+    El Censo 2024 de El Salvador no incluye a las 107,055 personas en centros penales, que no asigna a ningún distrito.
+    """
     c = pd.read_csv(ruta, dtype={"codigo": str})
+    for falta in set(SOLO_CENSO) - set(c.columns):
+        c[falta] = np.nan
     c["muni"] = c["codigo"].str[:4]
     return c
 
 
 def distritos(datos: Path, pais: str, dep, censo):
-    """Polígonos distritales de Overture con su código del censo. Sirven para agrupar por municipio, no para dar cifras por distrito."""
+    """Polígonos del último nivel del mapa con su código del censo. Sirven para agrupar por municipio, no para dar cifras por distrito.
+
+    Los que vienen escritos de otra manera se listan en `limites.alias` del país. Los que no traen nombre no se adivinan: su gente va al
+    municipio más cercano del mismo departamento.
+    """
+    p = cargar_pais(pais)
     lim = gpd.read_file(datos / f"{pais}_overture.gpkg", layer="limites")
-    d = lim[lim["subtype"] == "county"][["nombre", "geometry"]].reset_index(drop=True)
+    d = lim[lim["subtype"] == p["limites"]["subtipo_hoja"]][["nombre", "geometry"]].reset_index(drop=True)
     en = gpd.sjoin(d.set_geometry(d.representative_point())[["geometry"]], dep, predicate="within")
     d["d"], d["k"] = en[~en.index.duplicated()]["nombre"].map(norma), d["nombre"].map(norma)
-    exacto = {(norma(x), norma(y)): z for x, y, z in zip(censo["departamento"], censo["distrito"], censo["codigo"])}
-    unico = censo[~censo["distrito"].duplicated(keep=False)].set_index("distrito")["codigo"].to_dict()
-
-    def buscar(f):
-        if (f["d"], f["k"]) in exacto:
-            return exacto[f["d"], f["k"]]
-        otro = SOLO_EN.get((f["d"], f["k"])) or OTRA_ESCRITURA.get(f["k"])
-        return exacto.get((f["d"], norma(otro)), unico.get(otro)) if otro else None
-    d["codigo"] = d.apply(buscar, axis=1)
+    de_catalogo = {ruta(pais, *(getattr(f, x) for x in COLUMNAS[:len(p["niveles"])])): f.codigo for f in censo.itertuples()}
+    exacto = {(norma(f.departamento), norma(f.distrito)): f.codigo for f in censo.itertuples()}
+    alias = {tuple(norma(x) for x in k.split("|")): de_catalogo[v] for k, v in p["limites"]["alias"].items()}
+    d["codigo"] = [alias.get((a if isinstance(a, str) else "", b)) or exacto.get((a, b)) for a, b in zip(d["d"], d["k"])]
     return d
 
 
@@ -300,7 +311,7 @@ def sedes_por_nivel(capas: Path, pais: str, utm):
     e["jugadores"] = e.groupby([e["lugar"].where(e["lugar"].notna(), e["id"]), "departamento"], dropna=False)["jugadores"].transform("sum")
     e = e.sort_values(["estadio", "area_m2"], ascending=False)
     e = e[e["lugar"].isna() | ~e.duplicated(["lugar", "departamento"])].sort_index()
-    n = pd.DataFrame(json.loads((capas / pais / "sedes.json").read_text(encoding="utf-8")))
+    n = pd.DataFrame(json.loads((capas / pais / "sedes.json").read_text(encoding="utf-8")), columns=["id", "nombre", "departamento", "nivel", "por", "indes", "lat", "lng"])
     n = gpd.GeoDataFrame(n, geometry=gpd.points_from_xy(n["lng"], n["lat"]), crs=4326).to_crs(utm)
     n["punto"], n["geometry"] = n.geometry, [dibujos.get(k, p) for k, p in zip(n["nombre"], n.geometry)]
     n["jugadores"] = n["nombre"].map(caben).astype(object).where(n["nombre"].isin(caben.index), None)
@@ -316,9 +327,21 @@ def otra_clasificacion(sedes, espacios):
     return {"municipal": pd.concat([sedes, dudosos], ignore_index=True), "nacional": sedes[(sedes["nivel"] == 3) & (sedes["por"] != "indes")].reset_index(drop=True)}
 
 
-def instalaciones(ruta: Path, utm):
-    """Las de la lista del INDES que se pudieron ubicar, como puntos."""
-    t = pd.read_csv(ruta)
+def metropolitana(pais):
+    """Distritos del área metropolitana por departamento, si el país define una."""
+    return {d: l for d, l in cargar_pais(pais).get("area_metropolitana", {}).items() if d != "fuente"}
+
+
+def insumo(pais, cual, *partes):
+    """Carpeta de un insumo propio del país (`insumos` de su archivo), o None si no lo tiene. Así nadie usa los de otro país."""
+    carpeta = cargar_pais(pais).get("insumos", {}).get(cual)
+    return Path(carpeta, *partes) if carpeta else None
+
+
+def instalaciones(pais: str, utm):
+    """Las de la lista nacional de instalaciones (en El Salvador, la del INDES) que se pudieron ubicar, como puntos. Sin lista, ninguna."""
+    lista = insumo(pais, "indes", "instalaciones.csv")
+    t = pd.read_csv(lista) if lista else pd.DataFrame({"numero": pd.Series(dtype=str), "lat": pd.Series(dtype=float), "lng": pd.Series(dtype=float)})
     t = t[t["lat"].notna()].reset_index(drop=True)
     return gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t["lng"], t["lat"]), crs=4326).to_crs(utm)
 

@@ -17,7 +17,7 @@ import geopandas as gpd
 import pandas as pd
 import shapely
 
-from comun import escribir
+from comun import escribir, insumo
 
 SE_DIBUJA = {"Cancha", "Pista"}
 PISCINA_M = 24.5  # la piscina corta de competencia mide 25 m; medio metro de holgura por cómo se dibuja (supuesto)
@@ -27,12 +27,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
-    ap.add_argument("--indes", type=Path, default=Path("datos/indes"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     pais = a.pais.lower()
 
-    d = pd.read_csv(a.indes / "deportes.csv").fillna("")
+    d = pd.read_csv(insumo(pais, "indes", "deportes.csv")).fillna("")
     assert d["id"].is_unique
     crudo = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="deportivos", ignore_geometry=True).set_index("id")["etiquetas"].map(json.loads)
     publicados = [f["properties"] for f in json.loads((a.salida / pais / "espacios.geojson").read_text(encoding="utf-8"))["features"]]
@@ -53,7 +52,7 @@ def main():
     marco = agua.to_crs(agua.estimate_utm_crs()).geometry.minimum_rotated_rectangle()
     largas = marco.map(lambda g: g.geom_type == "Polygon" and max(shapely.Point(p).distance(shapely.Point(q)) for p, q in zip(g.exterior.coords, g.exterior.coords[1:])) >= PISCINA_M)
     assert all(f["memorias"] for f in filas), "hay un deporte sin ninguna memoria que lo respalde"
-    historia = pd.read_csv(a.indes / "historia.csv", dtype=str)
+    historia = pd.read_csv(insumo(pais, "indes", "historia.csv"), dtype=str)
     assert historia[["fuente", "enlace"]].notna().all().all(), "un hecho no tiene fuente"
     departamentos = len(json.loads((a.salida / pais / "resumen.json").read_text(encoding="utf-8"))["departamentos"])
     dato = {"total_departamentos": departamentos, "sin_deporte": int((cuentan["etiquetas"].map(len) == 0).sum()), "espacios": len(cuentan),

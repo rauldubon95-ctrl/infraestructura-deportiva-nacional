@@ -22,7 +22,7 @@ import pandas as pd
 import shapely
 from scipy.sparse.csgraph import dijkstra
 
-from comun import AMSS, centros_distritales, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, leer_censo, oferta, poblacion, sedes_por_nivel
+from comun import centros_distritales, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, insumo, leer_censo, metropolitana, oferta, poblacion, sedes_por_nivel
 from red import A_PIE_KMH, CLASES, IDA, VUELTA, cargar
 
 PICO_KMH = 20
@@ -79,7 +79,6 @@ def main():
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--capas", type=Path, default=Path("public/datos"))
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
-    ap.add_argument("--vmt", type=Path, default=Path("datos/vmt"))
     ap.add_argument("--salida", type=Path, default=Path("datos/analisis"))
     a = ap.parse_args()
     caso_a_mano()
@@ -90,8 +89,9 @@ def main():
     censo = leer_censo(a.censo / f"{pais}_distritos.csv")
     c, _ = poblacion(a.datos, pais, dep, utm, censo)
     di = distritos(a.datos, pais, dep, censo)
-    codigos = {f.codigo: f for f in censo.itertuples() if f.distrito in AMSS.get(f.departamento, [])}
-    assert len(codigos) == 14 and set(codigos) <= set(di["codigo"].dropna()), "faltan distritos metropolitanos en el mapa"
+    metro = metropolitana(pais)
+    codigos = {f.codigo: f for f in censo.itertuples() if f.distrito in metro.get(f.departamento, [])}
+    assert len(codigos) == sum(map(len, metro.values())) and set(codigos) <= set(di["codigo"].dropna()), "faltan distritos metropolitanos en el mapa"
     distritales, _ = centros_distritales(a.datos, pais, dep, utm, censo, c)
     di = di[di["codigo"].isin(codigos)].to_crs(utm)
     zona = di.union_all()
@@ -139,7 +139,7 @@ def main():
                 "espacios_cerca_eje": {n: int((p & (x <= CAMINATA_M)).sum()) for n, x in espacio_al_eje.items()}}
     todo, todos = np.ones(len(hab), bool), np.ones(len(e), bool)
     ficha = censo.groupby("muni").agg(nombre=("municipio", "first"), departamento=("departamento", "first"))
-    deptos = sorted(AMSS)
+    deptos = sorted(metro)
     codigo_dep = {f.departamento: f.codigo[:2] for f in codigos.values()}
     de_dep = lambda x, d: np.array([str(m)[:2] == codigo_dep[d] for m in x])
     amss = {"distritos": sorted(f.distrito for f in codigos.values()), "km_a_20": round(float(red.largo[tramos].sum()) / 1000), "km_mapa_pico": round(float(calles.length.sum()) / 1000), "km_ejes": round(float(ejes.length.sum()) / 1000),
@@ -160,14 +160,14 @@ def main():
                         "libre": round(float(en_tabla[0].at[o, d]), 1), "pico": round(float(en_tabla[1].at[o, d]), 1)} for o, d, n in f.sort_values("personas", ascending=False)[["origen", "destino", "personas"]].itertuples(index=False)]
 
     # ── Rutas de bus: unidades de 2019 y frecuencia de 2026 ─────────────────
-    r = pd.read_csv(a.vmt / f"{pais}_rutas_amss.csv")
+    r = pd.read_csv(insumo(pais, "vmt", f"{pais}_rutas_amss.csv"))
     antes, ahora = r["unidades_2019"].notna(), r["frecuencia_min_2026"].notna()
     assert r["codigo"].is_unique and (antes.sum(), int(r["unidades_2019"].sum()), ahora.sum()) == (217, 3967, 193), "las rutas no cuadran con los listados del VMT"
     amss["rutas"] = {"unidades": [int(r["unidades_2019"].sum()), UNIDADES_2026], "cada_min": float(r["frecuencia_min_2026"].median()), "fuera_de_lista": int((antes & ~ahora).sum()),
                      "lista": [[c, None if pd.isna(d) else d, None if pd.isna(u) else int(u), None if pd.isna(m) else m] for c, d, u, m in r.itertuples(index=False)]}
 
     # ── Buses y microbuses por departamento ─────────────────────────────────
-    v = pd.read_csv(a.vmt / f"{pais}_padron.csv").set_index("departamento")
+    v = pd.read_csv(insumo(pais, "vmt", f"{pais}_padron.csv")).set_index("departamento")
     assert v.sum().tolist() == [7016, 3498, 6334, 3176, 6008, 3084] and set(v.index) == set(censo["departamento"]), "el padrón no cuadra con los totales del VMT"
     gente = censo.groupby("departamento")["habitantes"].sum()
     padron = {d: {"antes": int(x.autobuses_2015 + x.microbuses_2015), "ahora": int(x.autobuses_2026 + x.microbuses_2026), "buses": [int(x.autobuses_2015), int(x.autobuses_2026)],

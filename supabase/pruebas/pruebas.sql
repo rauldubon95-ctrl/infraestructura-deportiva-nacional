@@ -405,6 +405,27 @@ delete from solicitudes_acceso;
 reset role;
 \o
 
+-- 8c. Tope de intentos de entrada (0010): cuenta, se vence solo y no guarda nada de más
+\o /dev/null
+set role service_role;
+do $$
+declare yo text := '000000000000000000000000000000aa'; otro text := '000000000000000000000000000000bb';
+begin
+  for i in 1..8 loop assert not intento_excedido(yo, 8), 'los primeros 8 pasan'; end loop;
+  assert intento_excedido(yo, 8) and intento_excedido(yo, 8), 'del noveno en adelante, no';
+  assert not intento_excedido(otro, 8), 'lo de una conexión no frena a otra';
+  perform intento_olvidar(yo);
+  assert not intento_excedido(yo, 1), 'quien entró bien empieza de cero';
+end $$;
+select prueba.espera_error($q$select intento_excedido('190.86.1.1', 8)$q$, 'check constraint');
+reset role;
+update intentos set desde = now() - interval '16 minutes', cuantos = 99;
+set role service_role;
+do $$ begin assert not intento_excedido('000000000000000000000000000000aa', 1), 'a los 15 minutos se vence'; end $$;
+reset role;
+do $$ begin assert (select count(*) from intentos) = 1, 'lo vencido se borra'; end $$;
+\o
+
 -- 9. Territorio: catálogo completo, jerarquía protegida
 do $$ begin
   assert (select count(*) from territorios where nivel = 3 and poblacion is not null) = 262, '262 de 262 con población';
@@ -470,4 +491,171 @@ select prueba.espera_error('select * from indicadores_territorio', 'permission d
 do $$ begin assert (select sum(territorios) from resumen_publico('sv')) = 262 and (select count(*) from resumen_publico('zz')) = 1; end $$;
 select prueba.espera_error($q$insert into limites (territorio,geom,fuente,licencia) select 'zz.norte', st_multi(caja), 'x', 'x' from paises where codigo = 'zz'$q$, 'permission denied');
 reset role;
+
+-- 11. La matriz completa: quién puede qué en cada tabla, y un valor malo por cada regla de datos.
+-- aflojar.py rompe las reglas de la base una por una y confirma que algo de este archivo lo nota.
+\o /dev/null
+-- Una fila por tabla; letras: lee, inserta, actualiza, borra
+do $$
+declare v text;
+begin
+  with real as (
+    select c.relname::text as tabla, r.rol, concat(case when has_table_privilege(r.rol, c.oid, 'select') then 'l' end, case when has_table_privilege(r.rol, c.oid, 'insert') then 'i' end,
+           case when has_table_privilege(r.rol, c.oid, 'update') then 'a' end, case when has_table_privilege(r.rol, c.oid, 'delete') then 'b' end) as puede
+    from pg_class c, unnest(array['anon','authenticated','gis_equipo','service_role']) r (rol)
+    where c.relkind in ('r','v','m','p','f') and c.relnamespace = 'public'::regnamespace
+  ), debe (tabla, anon, authenticated, gis_equipo, service_role) as (values
+    ('paises','l','lia','lia','liab'), ('territorios','l','lia','lia','liab'), ('limites','l','lia','lia','liab'), ('deportes','l','lia','lia','liab'),
+    ('tipos_instalacion','l','lia','lia','liab'), ('tipos_espacio','l','lia','lia','liab'), ('ubicaciones','l','l','l','liab'),
+    ('instalaciones','','liab','lia','liab'), ('contactos_instalacion','','liab','lia','liab'), ('espacios','','liab','lia','liab'), ('espacio_deportes','','liab','lia','liab'),
+    ('levantamientos','','iab','lia','liab'), ('fotos','','liab','lia','liab'),
+    ('capa_instalaciones','','l','l','liab'), ('capa_espacios','','l','l','liab'), ('indicadores_territorio','','l','l','liab'), ('indicadores_deporte','','l','l','liab'),
+    ('organizaciones','','lia','','liab'), ('perfiles','','lia','','liab'), ('suscripciones','','lia','','liab'), ('aportes','','li','','liab'), ('descargas','','li','','liab'),
+    ('aportes_publicos','','','','li'), ('solicitudes_acceso','','','','lib'), ('colaboradores','','','',''), ('instituciones','','','',''), ('intentos','','','','')
+  ), d as (select tabla, rol, puede from debe, lateral (values ('anon',anon), ('authenticated',authenticated), ('gis_equipo',gis_equipo), ('service_role',service_role)) x (rol, puede))
+  select string_agg(format('%s en %s: puede «%s», debe «%s»', rol, tabla, real.puede, d.puede), '; ') into v
+  from real full join d using (tabla, rol) where real.puede is distinct from d.puede;
+  assert v is null, v;
+  -- Por columnas: lo único que se abre en una tabla que no se abre entera
+  select string_agg(distinct format('%s %s %s', a.rol, a.puede, a.tabla || '.' || a.columna), ', ') into v from (
+    select grantee as rol, privilege_type as puede, table_name as tabla, column_name as columna from information_schema.column_privileges
+    where table_schema = 'public' and grantee in ('anon','authenticated','gis_equipo','service_role')
+      and not has_table_privilege(grantee, format('public.%I', table_name), privilege_type) and privilege_type <> 'REFERENCES') a
+  where (a.rol, a.puede, a.tabla) not in (('authenticated','UPDATE','aportes'), ('authenticated','SELECT','levantamientos'), ('service_role','UPDATE','aportes_publicos'), ('service_role','UPDATE','solicitudes_acceso'))
+     or a.columna in ('levantado_por', 'observaciones', 'comentario', 'contacto_correo', 'personas_dia', 'autor');
+  assert v is null, 'columnas abiertas de más: ' || v;
+  select string_agg(relname, ', ') into v from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and not relrowsecurity;
+  assert v is null, 'sin RLS: ' || v;
+  select string_agg(relname, ', ') into v from pg_class where relkind = 'v' and relnamespace = 'public'::regnamespace and not coalesce(reloptions @> array['security_invoker=true'], false);
+  assert v is null, 'vistas que se saltan la RLS: ' || v;
+  select string_agg(proname, ', ') into v from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and not coalesce(proconfig::text like '%search_path%', false);
+  assert v is null, 'funciones con permisos de su dueño y sin search_path: ' || v;
+  -- Funciones: cualquiera (*), con cuenta (c), QGIS (q), servidor (s)
+  with real as (
+    select f.proname::text as f, concat(case when has_function_privilege('anon', f.oid, 'execute') then '*' end, case when has_function_privilege('authenticated', f.oid, 'execute') then 'c' end,
+           case when has_function_privilege('gis_equipo', f.oid, 'execute') then 'q' end, case when has_function_privilege('service_role', f.oid, 'execute') then 's' end) as puede
+    from pg_proc f where f.pronamespace = 'public'::regnamespace and f.prorettype <> 'trigger'::regtype
+  ), d (f, puede) as (
+    select unnest(array['ancestros','csv_campo','es_admin','es_equipo','mi_rol','resumen_publico','ruta_territorio','suscripcion_cubre']), '*cqs'
+    union all select unnest(array['exportar_capa','resolver_aporte']), 'cs' union all select 'problemas_instalacion', 'cqs' union all select 'institucion_estado', ''
+    union all select unnest(array['cuenta_borrar','cuenta_clave','cuenta_crear','cuenta_id','cuenta_perfil','cuenta_retirar','cuenta_ver','cuenta_vincular',
+      'institucion_ajustar','institucion_aprobar','institucion_borrar','institucion_canjear','institucion_clave','institucion_invitacion','institucion_invitar','institucion_ver','instituciones_lista','intento_excedido','intento_olvidar']), 's')
+  select string_agg(format('%s: «%s», debe «%s»', f, real.puede, d.puede), '; ') into v from real full join d using (f) where real.puede is distinct from d.puede;
+  assert v is null, v;
+end $$;
+
+-- Una fila de cada tabla, para intentar copiarla, cambiarla y borrarla con cada perfil
+insert into fotos (levantamiento, ruta) select id, 'PRUEBA.jpg' from levantamientos limit 1;
+insert into limites (territorio, geom, fuente, licencia) select 'zz.norte', st_multi(caja), 'PRUEBA', 'PRUEBA' from paises where codigo = 'zz';
+insert into solicitudes_acceso (institucion, tipo, contacto_nombre, contacto_correo, territorio, uso, acepto_en, huella) values ('PRUEBA', 'ong', 'PRUEBA', 'prueba@example.org', 'San Miguel', 'PRUEBA de solicitud', now(), prueba.clave(1)::varchar(32));
+insert into instituciones (nombre, territorio, vence, invitacion, invitacion_vence) values ('PRUEBA', 'sv', current_date, prueba.clave(1), now());
+create table prueba.muestra (tabla text primary key, columnas text, primera text, fila jsonb, hay int);
+do $$
+declare t text;
+begin
+  foreach t in array array['paises','territorios','limites','deportes','tipos_instalacion','tipos_espacio','instalaciones','contactos_instalacion','espacios','espacio_deportes','levantamientos','fotos',
+                           'organizaciones','perfiles','suscripciones','descargas','aportes'] loop
+    execute format('insert into prueba.muestra select %L, string_agg(quote_ident(attname), '', '' order by attnum), min(attname) filter (where attnum = 1), (select to_jsonb(x) from public.%I x limit 1), (select count(*) from public.%I)
+                    from pg_attribute where attrelid = %L::regclass and attnum > 0 and not attisdropped and attgenerated = '''' and attidentity = ''''', t, t, t, 'public.' || t);
+    assert (select hay > 0 from prueba.muestra where tabla = t), t || ' no tiene filas: la prueba no probaría nada';
+  end loop;
+end $$;
+grant select on prueba.muestra to authenticated;
+-- Cuántas filas toca una instrucción. Sin WHERE ni columnas leídas: así solo decide la regla de escritura, no la de lectura.
+create function prueba.toca(p_sql text) returns int language plpgsql as $$ declare n int; begin execute p_sql; get diagnostics n = row_count; return n; end $$;
+create function prueba.copiar(p_tabla text) returns text language sql as $$
+  select format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, (select fila from prueba.muestra where tabla = %L))', tabla, columnas, columnas, tabla, tabla) from prueba.muestra where tabla = p_tabla $$;
+create function prueba.no_escribe(p_tablas text[], p_borra text[]) returns void language plpgsql as $$
+declare t text; c text;
+begin
+  foreach t in array p_tablas loop
+    perform prueba.espera_error(prueba.copiar(t), 'row-level security');
+    select primera into c from prueba.muestra where tabla = t;
+    assert prueba.toca(format('update public.%I set %I = default', t, c)) = 0, t || ': no debía cambiar nada';
+  end loop;
+  foreach t in array p_borra loop assert prueba.toca(format('delete from public.%I', t)) = 0, t || ': no debía borrar nada'; end loop;
+end $$;
+grant execute on all functions in schema prueba to authenticated;
+create function prueba.ve() returns jsonb language plpgsql as $$
+declare t text; n int; r jsonb := '{}';
+begin
+  foreach t in array array['instalaciones','contactos_instalacion','espacios','espacio_deportes','levantamientos','fotos','organizaciones','perfiles','suscripciones','aportes','descargas'] loop
+    execute format('select count(*) from public.%I', t) into n; if n > 0 then r := r || jsonb_build_object(t, n); end if;
+  end loop;
+  return r;
+end $$;
+grant execute on function prueba.ve to authenticated;
+do $$
+declare capas text[] := array['instalaciones','contactos_instalacion','espacios','espacio_deportes','levantamientos','fotos']; catalogos text[] := array['paises','territorios','limites','deportes','tipos_instalacion','tipos_espacio'];
+        cuentas text[] := array['organizaciones','perfiles','suscripciones']; todo jsonb; u text; v jsonb;
+begin
+  select jsonb_object_agg(tabla, hay) into todo from prueba.muestra where not tabla = any (catalogos);
+  -- Colaborador e institución: no escriben en ninguna parte y ven lo justo
+  foreach u in array array['3','4','6'] loop
+    perform prueba.como(('00000000-0000-0000-0000-00000000000' || u)::uuid); set local role authenticated;
+    perform prueba.no_escribe(capas || catalogos || cuentas, capas);
+    assert prueba.toca($q$update public.aportes set estado = 'aceptado'$q$) = 0, 'solo el equipo resuelve aportes';
+    perform prueba.espera_error(format('insert into public.descargas (usuario, capa, formato, registros) values (%L, ''x'', ''csv'', 1)', '00000000-0000-0000-0000-000000000002'), 'row-level security');
+    perform prueba.espera_error('select levantado_por from public.levantamientos', 'permission denied');
+    perform prueba.espera_error('select observaciones from public.levantamientos', 'permission denied');
+    v := prueba.ve(); reset role;
+    assert v = case u when '3' then '{"aportes":2,"perfiles":1}'
+                      when '4' then '{"instalaciones":1,"espacios":1,"espacio_deportes":2,"levantamientos":1,"organizaciones":1,"perfiles":1,"suscripciones":1,"descargas":3}'
+                      else '{"instalaciones":2,"espacios":2,"espacio_deportes":2,"levantamientos":2,"organizaciones":1,"perfiles":1,"suscripciones":1}' end::jsonb, 'perfil ' || u || ' ve ' || v;
+  end loop;
+  -- Analista: ve y mide, pero no administra cuentas ni borra
+  perform prueba.como('00000000-0000-0000-0000-000000000002'); set local role authenticated;
+  perform prueba.no_escribe(cuentas, capas);
+  v := prueba.ve(); reset role;
+  assert v = todo || '{"descargas":4}', 'analista ve ' || v;
+  -- Admin: todo, y que de verdad pueda, para que lo anterior no pase porque nadie puede
+  perform prueba.como('00000000-0000-0000-0000-000000000001'); set local role authenticated;
+  v := prueba.ve();
+  assert v = todo and prueba.toca('update public.organizaciones set tipo = tipo') = (todo ->> 'organizaciones')::int and prueba.toca('delete from public.fotos') = 1, 'admin ve ' || v;
+  reset role;
+  -- Una cuenta desactivada pierde el rol aunque su sesión siga abierta
+  update perfiles set activo = false where usuario = '00000000-0000-0000-0000-000000000002';
+  perform prueba.como('00000000-0000-0000-0000-000000000002'); set local role authenticated;
+  v := prueba.ve(); reset role;
+  assert v = '{"perfiles":1,"descargas":4}', 'desactivada ve ' || v;
+  update perfiles set activo = true where usuario = '00000000-0000-0000-0000-000000000002';
+end $$;
+select prueba.como(null);
+
+-- Un valor malo por cada regla de datos
+do $$
+declare r record;
+begin
+  for r in select * from (values
+    ('aportes','clase = ''otra'''), ('aportes','comentario = repeat(''x'', 2001)'), ('aportes','estado = ''otro'''), ('aportes','estado_percibido = 5'), ('aportes','nombre = ''ab'''), ('aportes','precision_gps_m = -1'),
+    ('aportes','punto_origen = ''otro'''), ('aportes','referencia = repeat(''x'', 501)'),
+    ('aportes_publicos','acceso = ''otro'''), ('aportes_publicos','(ancho_m, largo_m, medida_como) = (0.5, 20, ''cinta'')'), ('aportes_publicos','barreras = array[''inventada'']'), ('aportes_publicos','punto_origen = ''espacio'''),
+    ('aportes_publicos','comentario = repeat(''x'', 601)'), ('aportes_publicos','conoce = ''otro'''), ('aportes_publicos','dias_semana = 8 where personas_dia > 0'), ('aportes_publicos','espacio_mapa = repeat(''x'', 81)'), ('aportes_publicos','estado = ''otro'''),
+    ('aportes_publicos','estado_percibido = 0'), ('aportes_publicos','(gps_a_m, precision_gps_m) = (500001, 5)'), ('aportes_publicos','horarios = array[''madrugada'']'), ('aportes_publicos','infraestructura = ''otra cosa'''),
+    ('aportes_publicos','lng = -87.5'), ('aportes_publicos','luz = ''otra'''), ('aportes_publicos','(largo_m, ancho_m, medida_como) = (20, 10, ''otro'')'), ('aportes_publicos','mujeres = ''otra'''), ('aportes_publicos','nombre_lugar = ''x'''),
+    ('aportes_publicos','nombre_lugar = E''PRUEBA\n'''), ('aportes_publicos','precision_gps_m = -1'), ('aportes_publicos','(punto_origen, espacio_mapa) = (''otro'', ''x'')'),
+    ('colaboradores','barreras = array[''inventada'']'), ('colaboradores','consentimiento = ''ayer'''), ('colaboradores','huella = ''190.86.1.1'''), ('colaboradores','quisiera = array_fill(''futbol''::text, array[7])'), ('colaboradores','sexo = ''x'''),
+    ('espacios','anio_construccion = 1700'), ('espacios','nombre = ''x'''), ('espacios','geom = st_multi(st_geomfromtext(''POLYGON((-88 13,-87 14,-88 14,-87 13,-88 13))'', 4326))'),
+    ('instalaciones','acceso = ''otro'''), ('instalaciones','estado_registro = ''otro'''), ('instalaciones','gestion = ''otra'''), ('instalaciones','nombre = ''ab'''), ('instalaciones','nombre = E''PRUEBA\n'''), ('instalaciones','origen = ''otro'''),
+    ('instalaciones','perimetro = st_multi(st_geomfromtext(''POLYGON((-88 13,-87 14,-88 14,-87 13,-88 13))'', 4326))'), ('instalaciones','precision_gps_m = -1'), ('instalaciones','referencia = repeat(''x'', 501)'), ('instalaciones','titularidad = ''x'''),
+    ('instituciones','invitacion_vence = null'), ('instituciones','abierta_en = now()'), ('instituciones','(clave, abierta_en) = (prueba.clave(5), now())'), ('instituciones','(clave, abierta_en, invitacion, invitacion_vence) = (''corta'', now(), null, null)'),
+    ('instituciones','nombre = ''x'''),
+    ('levantamientos','(ancho_m, largo_m, instrumento) = (-1, 5, ''cinta'')'), ('levantamientos','(ancho_m, largo_m, instrumento) = (5, -1, ''cinta'')'), ('levantamientos','cerramiento = ''x'''), ('levantamientos','usuarias_semana = 5'),
+    ('levantamientos','estado_superficie = 5'), ('levantamientos','graderia_plazas = -1'), ('levantamientos','horas_uso_semana = 169'), ('levantamientos','iluminacion = ''x'''), ('levantamientos','instrumento = ''x'''),
+    ('levantamientos','levantado_por = ''x'''), ('levantamientos','observaciones = repeat(''x'', 2001)'), ('levantamientos','sanitarios = ''x'''), ('levantamientos','superficie = ''x'''), ('levantamientos','uso_fuente = ''x'''),
+    ('levantamientos','(usuarias_semana, uso_fuente) = (-1, ''conteo'')'), ('levantamientos','(usuarios_semana, uso_fuente) = (-1, ''conteo'')'),
+    ('limites','geom = st_multi(st_geomfromtext(''POLYGON((10 40,11 41,10 41,11 40,10 40))'', 4326))'), ('organizaciones','tipo = ''x'''), ('paises','niveles = ''{}'''),
+    ('perfiles','rol = ''x'''), ('perfiles','(rol, organizacion) = (''institucion'', null)'),
+    ('solicitudes_acceso','contacto_nombre = ''x'''), ('solicitudes_acceso','estado = ''x'''), ('solicitudes_acceso','huella = ''190.86.1.1'''), ('solicitudes_acceso','institucion = ''x'''), ('solicitudes_acceso','tipo = ''x'''),
+    ('suscripciones','vence = inicia - 1'), ('suscripciones','territorios = ''{}'''), ('territorios','avance = ''x'''), ('territorios','poblacion = 0 where poblacion is not null')) x (tabla, cambio) loop
+    perform prueba.espera_error(format('update public.%I set %s', r.tabla, r.cambio), 'violates check constraint');
+  end loop;
+end $$;
+select prueba.espera_error($q$insert into paises values ('ZZZ', 'PRUEBA', array['Uno'], st_makeenvelope(0,0,1,1,4326))$q$, 'paises_codigo_check');
+select prueba.espera_error($q$insert into territorios (codigo, pais, nivel, nombre) values ('sv.PRUEBA Ñ', 'sv', 1, 'PRUEBA')$q$, 'territorios_codigo_check');
+select prueba.espera_error($q$insert into territorios (codigo, pais, nivel, nombre) values ('sv.san-miguel.sin-padre', 'sv', 2, 'PRUEBA')$q$, 'territorios_check');
+select prueba.espera_error($q$insert into territorios (codigo, pais, nivel, padre, nombre) values ('sv.san-miguel.san-miguel-centro.quelepa.canton', 'sv', 4, 'sv.san-miguel.san-miguel-centro.quelepa', 'PRUEBA')$q$, 'territorios_nivel_check');
+update instalaciones set updated_at = '2000-01-01'; update espacios set updated_at = '2000-01-01';
+do $$ begin assert not exists (select 1 from instalaciones where updated_at < '2001-01-01') and not exists (select 1 from espacios where updated_at < '2001-01-01'), 'la fecha de cambio no se puede falsear'; end $$;
+\o
 \echo TODAS LAS PRUEBAS PASARON

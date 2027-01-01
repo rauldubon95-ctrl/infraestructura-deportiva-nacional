@@ -3,7 +3,7 @@
 Inventario y análisis territorial de infraestructura deportiva. País piloto: El Salvador.
 Aplicación única del repositorio desde el 22 de diciembre de 2026.
 
-**Para retomar:** leer [`PLAN.md`](./PLAN.md) (alcance, calendario, reglas y bitácora) y [`METODOLOGIA.md`](./METODOLOGIA.md).
+**Para retomar:** leer [`PLAN.md`](./PLAN.md) (alcance, calendario, reglas y bitácora), [`METODOLOGIA.md`](./METODOLOGIA.md) y [`SEGURIDAD.md`](./SEGURIDAD.md).
 El plan manda; al terminar cada sesión se actualiza su bitácora.
 
 ## Reglas que no se negocian
@@ -18,16 +18,18 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 |---|---|
 | `app/`, `components/`, `lib/` | página web: Next.js, TypeScript estricto, Tailwind v4, Leaflet directo (sin `react-leaflet`) |
 | `public/datos/sv/` | capas públicas que lee la página. **Se generan** con `analisis/publicar_capas.py`; no se editan a mano |
-| `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden; lo común está en `comun.py` |
-| `analisis/paises/` | un archivo por país: niveles del territorio, censo y equivalencias de nombres. `territorio.py` genera de ahí la migración `0004`; no editarla a mano. `<pais>_sedes.csv` lista las sedes con su fuente y manda sobre las reglas de `nivel.py` |
+| `analisis/` | descarga de datos abiertos y cálculos (Python). `todo.py` los repite en orden, con `--pais` para otro país; lo común está en `comun.py` |
+| `analisis/paises/` | un archivo por país: niveles del territorio, censo, equivalencias de nombres (`limites.alias`) e insumos propios. Nada de un país se escribe en los programas; cómo agregar otro está en su `LEAME.md`. `hn.json` es una demostración: no se publica. `territorio.py` genera de ahí la migración `0004`; no editarla a mano. `<pais>_sedes.csv` lista las sedes con su fuente y manda sobre las reglas de `nivel.py` |
 | `datos/analisis/sv/` | resultado de `presion.py`, `presion_sedes.py`, `patrones.py`, `traslado.py`, `viajes.py`, `movilidad.py` y `red.py`. Lo entrega `app/api/analisis` solo con sesión; no moverlo a `public/`. `red.bin.br` es el grafo que lee `lib/red.ts` |
 | `datos/censo/` | Censo 2024 en conteos por distrito, hechos con `analisis/censo.py`. Las bases originales traen un registro por persona: nunca al repositorio |
 | `datos/indes/` | instalaciones de la lista del INDES de 2019, transcritas a mano; las coordenadas se buscaron en mapas abiertos. `deportes.csv` e `historia.csv`, de sus memorias y de prensa, los lee `deportes.py`. Dudas en su `LEAME.md` |
 | `datos/universidades/` | sedes de educación superior (matrícula de 2018 del Ministerio de Educación), ubicadas en mapas abiertos. Las lee `universidades.py`; dudas en su `LEAME.md` |
 | `datos/vmt/` | buses por departamento y rutas del área metropolitana, transcritos a mano de documentos del VMT; las sumas se comprueban en `movilidad.py` |
-| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **está aplicada** desde el 27 dic 2026. `0008` (cuenta del colaborador) depende de `0005` y **está aplicada** desde el 28 dic 2026; sin ella `/cuenta` dice que no está habilitada y `/aportar` funciona igual. `0009` (cuentas de instituciones) depende de `0006` y **no está aplicada**; sin ella, aprobar una solicitud solo cambia su estado |
+| `supabase/migrations/` | `0001` a `0004`: esquema PostGIS nuevo, para varios países, **no aplicado en producción**. `0005` (aportes sin cuenta) y `0006` (solicitudes de acceso, con datos personales) no dependen de las otras y **sí están aplicadas** desde el 23 dic 2026. `0007` (aportes más exactos) agrega columnas opcionales a `0005` y **está aplicada** desde el 27 dic 2026. `0008` (cuenta del colaborador) depende de `0005` y **está aplicada** desde el 28 dic 2026; sin ella `/cuenta` dice que no está habilitada y `/aportar` funciona igual. `0009` (cuentas de instituciones) depende de `0006` y **no está aplicada**; sin ella, aprobar una solicitud solo cambia su estado. `0010` (intentos de entrar) no depende de ninguna y **no está aplicada**; sin ella el tope vive en la memoria del servidor |
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
-| `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable |
+| `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable. `aflojar.py` quita cada regla y exige que alguna prueba falle: una regla nueva necesita su prueba |
+| `supabase/respaldo.sh` | sacar, comprobar y restaurar un respaldo. Nunca dentro del repositorio |
+| `pruebas/` | ataques contra una copia local de la página: por la red (`ataques.mjs`) y con código en los nombres (`codigo_en_nombres.mjs`) |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
 El mapa, las cifras y el método son estáticos. `/aportar`, `/cuenta`, `/solicitar`, `/institucion`, `/revision`, `/solicitudes`, `/instituciones` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no
@@ -55,7 +57,7 @@ python analisis/comprobar_nota.py
 ```bash
 bash supabase/pruebas/probar.sh
 ```
-Después, abrir la página en navegador a 390 px y en escritorio.
+Si se tocó una ruta del servidor, la sesión o el mapa, también `pruebas/ataques.mjs` y `pruebas/codigo_en_nombres.mjs`. Después, abrir la página en navegador a 390 px y en escritorio.
 
 ## Convenciones
 - Qué se cuenta: solo `marcar`, en `analisis/comun.py`, lo decide y lo deja en `fuera` y `estadio` de cada espacio. La página y los cálculos lo leen; no se vuelve a filtrar en otro lado.
@@ -76,6 +78,7 @@ Después, abrir la página en navegador a 390 px y en escritorio.
 - Toda cifra lleva unidad y sus límites a la vista: línea recta o por calle, dónde vive la gente es estimado, OpenStreetMap incompleto.
 - La atribución a OpenStreetMap y Overture no se quita del mapa ni de las descargas: la licencia ODbL la exige.
 - Textos de la página en español, con «usted».
+- Los nombres que vienen de fuera se muestran como texto. En el mapa lo asegura `lib/mapa.ts`, que cambia `setContent` de Leaflet: no crear letreros sin pasar por ahí, ni usar `dangerouslySetInnerHTML`.
 
 ## Servicios
 - Vercel construye la raíz del repositorio y genera una vista previa por cada subida a una rama.

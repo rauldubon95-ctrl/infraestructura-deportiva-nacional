@@ -38,8 +38,8 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 28 dic ✅ | Cuenta del colaborador, para quien quiera seguir sus aportes: registro, perfil deportivo, consentimiento | de punta a punta en navegador, con y sin la migración `0008` |
 | 29 dic ✅ | Flujo institucional 1: aprobar una solicitud crea la cuenta de la institución, con un enlace que se entrega a mano | una solicitud aprobada termina en una cuenta que puede entrar |
 | 30 dic ✅ | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
-| 31 dic | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo | lista de ataques probados y su resultado; permisos heredados de la base en producción revisados |
-| 1 ene | Integración y prueba completa; segundo país de demostración. Pasar a `analisis/paises/sv.json` lo que en `comun.py` solo sirve para El Salvador (`OTRA_ESCRITURA`, `SOLO_EN` y `AMSS`) | mismo comando, otro país |
+| 31 dic ✅ | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo (hecho el 1 de enero) | lista de ataques y su resultado en [`SEGURIDAD.md`](./SEGURIDAD.md); permisos heredados de la base en producción revisados, sin cambiarlos |
+| 1 ene ✅ | Integración y prueba completa; segundo país de demostración: Honduras | mismo comando, otro país; El Salvador da exactamente lo mismo que antes |
 | 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
 
 Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta la verificación.
@@ -56,13 +56,13 @@ Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta l
 
 ## Seguridad: qué se promete y qué no
 Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede es que un fallo en la web no abra los datos:
-- Los permisos viven en la base (RLS), no en la página. Las reglas principales tienen prueba; se comprobó aflojando cuatro
-  (suscripción vencida, registro sin validar, territorio ajeno y subirse de rol). Con las cuentas de colaborador (ocho reglas) y de institución (catorce) también, y con el límite por territorio en el servidor (once). Falta hacerlo con todas: 31 de diciembre.
+- Los permisos viven en la base (RLS), no en la página. Todas las reglas de la base tienen prueba: se aflojaron las 455, una por una, y las pruebas detectaron las 455 (`supabase/pruebas/aflojar.py`).
 - Sin SQL armado con texto del usuario; las capas exportables son una lista cerrada.
 - Nadie se sube de rol solo; toda cuenta nace como colaborador.
 - Datos de contacto en tabla aparte, fuera de toda capa y descarga.
 - Descargas registradas: quién, qué y cuándo.
-- Pendiente: segundo factor para equipo, límite de peticiones persistente, respaldo automático, alertas.
+- Qué se atacó, qué pasó y qué sigue sin cubrirse: [`SEGURIDAD.md`](./SEGURIDAD.md).
+- Pendiente: segundo factor para el equipo, respaldo automático, alertas y una auditoría externa.
 
 ## Datos y licencias
 | Fuente | Uso | Condición |
@@ -76,6 +76,7 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | HDX `cod-ps-slv` (UNFPA y DIGESTYC) | solo contraste. **No es el censo**: es una proyección desde el de 2007 | CC BY-IGO: atribuir. Trae 8 distritos homónimos mal ubicados |
 | VMT, por transparencia.gob.sv | rutas del área metropolitana (unidades 2019, frecuencia 2026), inscritos y permisos por departamento | documentos públicos: citar. **Sin dato**: recorridos en mapa, velocidades, unidades por ruta después de 2019 y rutas fuera del área metropolitana |
 | OPAMSS, geoportal | calles a 20 km/h en hora pico y ejes con rutas de bus, solo área metropolitana | no indica licencia ni fecha: los trazos **no se copian**; la página los muestra desde su servidor. Conviene pedir permiso escrito |
+| HDX `cod-ps-hnd` (INE de Honduras) | población de la demostración con Honduras | CC BY-IGO: atribuir. Es una proyección. No se versiona ni se publica |
 | HDX `cod-ab-slv` | **solo contraste interno** | HDX lo publica como CC BY-IGO, pero viene de GADM, que prohíbe uso comercial y redistribución sin permiso. No entra al producto |
 | Google Maps | solo un enlace para mirar un lugar, sin clave | sus términos restringen guardar y reutilizar su contenido, y no permiten calcar sus imágenes. Para añadir canchas se usa el editor de OpenStreetMap |
 
@@ -108,6 +109,9 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
 17. **Aplicar la migración `0009` en Supabase y publicar esta versión.** Sin ella el sitio sigue como está: aprobar solo cambia el estado y nadie recibe una cuenta. Desde el 30 de diciembre está completa: una institución que entra ve el análisis de su territorio.
 18. **Confirmar dos supuestos de las cuentas de institución:** el enlace vence a los 7 días, y la fecha hasta la que dura el acceso la escribe el equipo en cada caso, sin valor propuesto.
 19. **Confirmar qué ven las instituciones de los aportes.** Hoy: el promedio de asistencias de cada lugar, y solo si lo describieron 3 personas o más. El 3 es un supuesto nuestro (`VOCES_MINIMAS`, en `lib/aportes.ts`). Subirlo protege más a quien aporta y deja menos lugares a la vista. Límite: quien aporta sin cuenta en días distintos puede contar como varias personas; la revisión del equipo es el freno. Los textos de `/aportar` y `/cuenta` ya lo dicen; va con la revisión legal del punto 4.
+20. **Aplicar la migración `0010` en Supabase.** Guarda en la base los intentos de entrar por `/acceso`, para que el tope no empiece de cero cuando la plataforma reinicia un servidor. No depende de las otras; sin ella todo funciona como hoy.
+21. **Decidir qué hacer con las tablas del sitio anterior** que siguen en Supabase y que ONID no usa. La recomendación y el cambio propuesto, probado en una copia y con su marcha atrás, se entregaron al responsable fuera del repositorio. No borra nada.
+22. **Decidir cada cuánto se respalda y quién lo hace.** El plan gratuito de Supabase no lo hace solo. `supabase/respaldo.sh` saca el archivo y comprueba que sirve; hay que guardarlo en un lugar privado, porque lleva nombres y correos.
 
 ## Bitácora
 - **22 dic.** Esquema, permisos y exportación probados (4 fallos provocados, 4 detectados). Flujo QField → base → validación probado con QGIS 3.34.
@@ -258,3 +262,16 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   Límites: una cuenta cubre todo el país o un departamento; no hay cuentas por municipio. La descarga de tablas va con toda cuenta. El tope de 300 rutas cada 15 minutos por institución vive en la memoria del servidor y se reinicia con él.
   Verificado: 15 instituciones de prueba por 15 consultas, comparadas con lo que ve el equipo y con los archivos; paradas contra otro programa (shapely), 14 de 14; 180 puntos adentro, en la frontera y afuera. Se aflojaron once reglas a propósito y las pruebas detectaron las once; una, la de las paradas, solo después de completar la prueba.
   También: pruebas de la base, ida y vuelta con QGIS, nota metodológica, tipos, lint, construcción y navegador a 390 px y en escritorio. Una dependencia del revisor de código tenía un aviso nuevo de gravedad media; se actualizó. Pendiente del responsable: decisiones 4, 16, 17, 18 y 19.
+- **1 ene (31 de diciembre atrasado, cerrado primero): seguridad.** En la rama; en Supabase solo se leyó, y no se tocó Vercel en producción ni `main`. El 31 no hubo sesión.
+  Base: antes de hoy, las pruebas vigilaban 128 de 430 reglas; ahora 455 de 455, con una tabla completa de quién puede qué. De paso, quién hizo un levantamiento y sus observaciones se ven solo desde QGIS.
+  Página: de 502 ataques, 493 se rechazaban y 9 no, por el tamaño de los envíos y la manera de contar intentos. Corregido: 502 de 502.
+  **Un hallazgo más serio:** Leaflet lee los letreros como HTML, y los nombres de paradas y canchas vienen de OpenStreetMap, que cualquiera edita. Hoy ningún nombre trae código, pero la próxima descarga podría traerlo. Ahora todo letrero es texto; se probó poniendo código en 16,151 nombres: antes se ejecutaba, ahora no.
+  El tope de contraseñas puede llevarse en la base (migración `0010`, sin aplicar). Comprobado: sobrevive a un reinicio, y sin la migración la página sigue entrando igual.
+  Respaldo: `supabase/respaldo.sh` saca, comprueba y restaura. Hallazgo: restaurar a secas en un proyecto de Supabase deja **abiertas** las tablas cerradas, por los permisos que da la plataforma; el programa lo evita y compara los permisos al final.
+  Permisos heredados en producción: revisados, decisión 21. Historia del repositorio: ninguna clave secreta. Dependencias: 0 avisos.
+- **1 ene: segundo país.** `python analisis/todo.py --pais HN` rehace todo para Honduras, con dos niveles de territorio en vez de tres. Cómo agregar otro: `analisis/paises/LEAME.md`.
+  Salieron de los programas las listas que solo servían para El Salvador. Dos eran la misma lista de nombres escrita dos veces; quedó una, en `sv.json`. Comprobado: los archivos de El Salvador no cambian ni un byte.
+  Lo que un país no tiene se salta y se dice: Honduras no lleva nivel nacional, INDES, universidades, buses ni viajes al trabajo, y los hogares sin vehículo salen «sin dato». Antes, correr otro país habría usado en silencio la lista del INDES de El Salvador.
+  En la base, los dos catálogos conviven (316 territorios de Honduras y 320 de El Salvador) y una institución suscrita a uno no ve fichas del otro.
+  Honduras es demostración: sus resultados no se versionan ni se publican, y la página sigue mostrando solo El Salvador. Llevar otro país a la página es trabajo aparte. Pendiente del responsable: decisiones 4, 16 a 22.
+  Verificado al cierre: pruebas de la base, ida y vuelta con QGIS, nota metodológica, tipos, lint, construcción, `npm audit` y navegador a 390 px y en escritorio, también contra una base igual a la de producción (sin `0009` ni `0010`): el sitio funciona como hoy.

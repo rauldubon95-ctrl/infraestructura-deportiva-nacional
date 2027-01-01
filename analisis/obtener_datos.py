@@ -149,7 +149,7 @@ def main():
     for grupo in ("general", "women", "men", "youth_15_24"):
         subprocess.run(["gdal_translate", "-q", "-projwin", str(caja[0]), str(caja[3]), str(caja[2]), str(caja[1]), "-co", "COMPRESS=DEFLATE",
                         f"/vsicurl/{HRSL}/hrsl_{grupo}/hrsl_{grupo}-latest.vrt", str(a.salida / f"{a.pais.lower()}_poblacion_{grupo}.tif")], check=True)
-    (a.salida / "FUENTES.json").write_text(json.dumps({"overture": VERSION_OVERTURE, "hrsl": "latest", "pais": a.pais}, indent=2))
+    (a.salida / f"{a.pais.lower()}_fuentes.json").write_text(json.dumps({"overture": VERSION_OVERTURE, "hrsl": "latest", "pais": a.pais}, indent=2))
     for n, d in (("límites", areas), ("lugares poblados", lugares), ("deportivos", dep), ("centros educativos", campus), ("lugares de interés", edu), ("vías", vias), ("paradas de bus", paradas)):
         print(f"{n}: {len(d)}")
     print(f"edificios: {casas['edificios'].sum()}")

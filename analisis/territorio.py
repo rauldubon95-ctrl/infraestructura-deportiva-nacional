@@ -3,11 +3,13 @@
   python analisis/territorio.py analisis/datos --pais SV
 
 Escribe:
-  supabase/migrations/0004_territorio.sql   catálogo con población (se versiona)
+  supabase/migrations/0004_territorio.sql   catálogo con población de El Salvador (se versiona)
+  <datos>/<pais>_territorio.sql             lo mismo para un país sin `migracion` en su archivo (no se versiona)
   <datos>/<pais>_limites.sql                límites provisionales, para cargar con psql (no se versiona)
 
 Población. Si existe datos/censo/<pais>_distritos.csv (analisis/censo.py) se usa ese conteo y se marca «censo».
-Si no, se ESTIMA: la proyección oficial da el peso de cada territorio dentro de su nivel 1 y el censo da el total.
+Si el país no tiene censo en su archivo, se usa su proyección oficial tal cual (poblacion_oficial.py) y se marca «estimada».
+Si tiene solo los totales del censo por nivel 1, se ESTIMA: la proyección oficial da el peso de cada territorio dentro de su nivel 1 y el censo da el total.
 Supone que los pesos de la proyección siguen vigentes.
 """
 import argparse
@@ -19,9 +21,9 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from comun import cargar_pais, hdx, leer_censo, norma, territorios
+from comun import COLUMNAS, cargar_pais, hdx, leer_censo, norma, territorios
 
-SALIDA = Path(__file__).parent.parent / "supabase/migrations/0004_territorio.sql"
+MIGRACIONES = Path(__file__).parent.parent / "supabase/migrations"
 raiz = lambda codigo: ".".join(codigo.split(".")[:2])  # territorio de nivel 1 que lo contiene
 
 
@@ -80,26 +82,29 @@ def repartir(pesos, total):
     return base.to_dict()
 
 
-def del_censo(ruta, filas, ultimo):
-    """Conteo por territorio del último nivel. Se exige que el censo y el catálogo tengan los mismos, en el mismo lugar."""
+def por_hoja(ruta, filas, ultimo):
+    """Población por territorio del último nivel. Se exige que la tabla y el catálogo tengan los mismos, en el mismo lugar."""
     ascendencia = {c: (norma(n),) if nivel == 1 else (norma(n), padre) for c, nivel, padre, n in filas}
 
     def clave(c):
         return () if c is None else (*clave(ascendencia[c][1] if len(ascendencia[c]) > 1 else None), ascendencia[c][0])
     codigo = {clave(c): c for c, nivel, *_ in filas if nivel == ultimo}
     t = leer_censo(ruta)
-    hojas = {codigo.get((norma(f.departamento), norma(f.municipio), norma(f.distrito)), f.codigo): int(f.habitantes) for f in t.itertuples()}
-    assert set(hojas) == set(codigo.values()), f"el censo y el catálogo no coinciden: {set(hojas) ^ set(codigo.values())}"
+    hojas = {codigo.get(tuple(norma(getattr(f, x)) for x in COLUMNAS[:ultimo]), f.codigo): int(f.habitantes) for f in t.itertuples()}
+    assert set(hojas) == set(codigo.values()), f"la población y el catálogo no coinciden: {set(hojas) ^ set(codigo.values())}"
     return hojas
 
 
 def poblacion(pais, filas, datos, propio):
     ultimo = len(pais["niveles"])
     cod1 = {n: c for c, nivel, _, n in filas if nivel == 1}
-    censo = {cod1[n]: v for n, v in pais["censo"]["nivel_1"].items()}
-    assert set(censo) == set(cod1.values())
-    if propio.exists():
-        hojas = del_censo(propio, filas, ultimo)
+    censo = {cod1[n]: v for n, v in pais["censo"]["nivel_1"].items()} if "censo" in pais else {}
+    assert not censo or set(censo) == set(cod1.values())
+    if not censo:
+        hojas = por_hoja(datos / f"{pais['codigo']}_distritos.csv", filas, ultimo)
+        tipo, fuente = "estimada", pais["proyeccion"]["fuente"]
+    elif propio.exists():
+        hojas = por_hoja(propio, filas, ultimo)
         tipo, fuente = "censo", pais["censo"]["fuente"]
     else:
         pesos = proyeccion(pais, filas, datos)
@@ -159,17 +164,19 @@ def main():
     q = lambda s: "null" if s is None else "'" + str(s).replace("'", "''") + "'"
     x0, y0, x1, y1 = pais["caja"]
     cuantos = [sum(f[1] == i + 1 for f in filas) for i in range(len(pais["niveles"]))]
+    uno = ("censo", pais["censo"]["fuente"]) if "censo" in pais else (tipo, fuente)
     lineas = ",\n".join(f"({q(c)}, {nivel}, {q(padre)}, {q(n)}, {pob[c]})" for c, nivel, padre, n in filas)
     elegir = lambda primero, resto: primero if primero == resto else f"case v.nivel when 1 then {primero} else {resto} end"
-    SALIDA.write_text(f"""-- 0004 · {pais['nombre']}: {', '.join(f'{k} de nivel {i + 1} ({n})' for i, (k, n) in enumerate(zip(cuantos, pais['niveles'])))}
+    salida = MIGRACIONES / pais["migracion"] if "migracion" in pais else a.datos / f"{pais['codigo']}_territorio.sql"
+    salida.write_text(f"""-- {'0004' if 'migracion' in pais else 'Demostración'} · {pais['nombre']}: {', '.join(f'{k} de nivel {i + 1} ({n})' for i, (k, n) in enumerate(zip(cuantos, pais['niveles'])))}
 -- GENERADO por analisis/territorio.py desde analisis/paises/{pais['codigo']}.json. No editar a mano.
--- Población de nivel 1: del censo. De los demás niveles: {'del censo' if tipo == 'censo' else tipo}. Los límites se cargan aparte.
+-- Población de nivel 1: {'del censo' if uno[0] == 'censo' else uno[0]}. De los demás niveles: {'del censo' if tipo == 'censo' else tipo}. Los límites se cargan aparte.
 insert into public.paises (codigo, nombre, niveles, caja) values
 ({q(pais['codigo'])}, {q(pais['nombre'])}, array[{', '.join(map(q, pais['niveles']))}], extensions.st_makeenvelope({x0}, {y0}, {x1}, {y1}, 4326));
 insert into public.territorios (codigo, pais, nivel, padre, nombre, poblacion, poblacion_tipo, poblacion_fuente)
 select v.codigo, {q(pais['codigo'])}, v.nivel, v.padre, v.nombre, v.poblacion,
-       {elegir("'censo'", q(tipo))},
-       {elegir(q(pais['censo']['fuente']), q(fuente))}
+       {elegir(q(uno[0]), q(tipo))},
+       {elegir(q(uno[1]), q(fuente))}
 from (values
 {lineas}
 ) as v (codigo, nivel, padre, nombre, poblacion);
@@ -182,7 +189,7 @@ from (values
         f"insert into public.limites (territorio, geom, fuente, licencia) values ({q(c)}, '{shapely.to_wkb(shapely.set_srid(g, 4326), hex=True, include_srid=True)}', "
         f"{q(pais['limites']['fuente'])}, {q(pais['limites']['licencia'])}) on conflict (territorio) do update set geom = excluded.geom, fuente = excluded.fuente, "
         "licencia = excluded.licencia where not limites.oficial;\n" for c, g in zip(u.index, u.geometry)) + "commit;\n")
-    print(f"{SALIDA.name}: {SALIDA.stat().st_size // 1024} KB · {destino.name}: {destino.stat().st_size // 1024} KB")
+    print(f"{salida.name}: {salida.stat().st_size // 1024} KB · {destino.name}: {destino.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

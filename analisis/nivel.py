@@ -44,14 +44,14 @@ def lleno(g):
     return g
 
 
-def leer_sedes(pais, ruta_indes, utm):
-    """La lista de sedes con su punto. Las del INDES toman las coordenadas de datos/indes/; las que no tienen ubicación se omiten."""
+def leer_sedes(pais, utm):
+    """La lista de sedes con su punto. Las de la lista nacional toman de ella las coordenadas; las que no tienen ubicación se omiten."""
     ruta = PAISES / f"{pais.lower()}_sedes.csv"
     if not ruta.exists():
         return gpd.GeoDataFrame({k: [] for k in ("nivel", "por", "nombre", "indes", "radio_m", "motivo", "fuente")}, geometry=[], crs=utm)
     t = pd.read_csv(ruta)
     propias = gpd.GeoSeries(gpd.points_from_xy(t["lng"], t["lat"]), crs=4326).to_crs(utm)
-    lista = instalaciones(ruta_indes, utm).set_index("numero").geometry
+    lista = instalaciones(pais, utm).set_index("numero").geometry
     assert set(t["indes"].dropna()) <= set(lista.index), f"instalaciones del INDES sin ubicar o inexistentes: {set(t['indes'].dropna()) - set(lista.index)}"
     t["geometry"] = [lista[i] if isinstance(i, str) else p for i, p in zip(t["indes"], propias)]
     t["indes"] = t["indes"].astype(object).where(t["indes"].notna(), None)

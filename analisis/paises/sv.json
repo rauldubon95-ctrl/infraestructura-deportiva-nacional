@@ -68,6 +68,14 @@
       "|Meanguera del Golfo": "sv.la-union.la-union-sur.meanguera-del-golfo"
     }
   },
+  "publicado": true,
+  "migracion": "0004_territorio.sql",
+  "insumos": { "indes": "datos/indes", "universidades": "datos/universidades", "vmt": "datos/vmt" },
+  "area_metropolitana": {
+    "fuente": "OPAMSS",
+    "San Salvador": ["San Salvador", "Mejicanos", "Ayutuxtepeque", "Cuscatancingo", "Ciudad Delgado", "Apopa", "Nejapa", "Soyapango", "Ilopango", "San Martín", "Tonacatepeque", "San Marcos"],
+    "La Libertad": ["Santa Tecla", "Antiguo Cuscatlán"]
+  },
   "territorio": {
     "Ahuachapán": {
       "Ahuachapán Centro": ["Ahuachapán", "Apaneca", "Concepción de Ataco", "Tacuba"],

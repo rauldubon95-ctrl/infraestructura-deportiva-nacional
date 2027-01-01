@@ -19,7 +19,7 @@ import pandas as pd
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 
-from comun import AMSS, centros_distritales, cuantil, departamentos, escribir, leer_censo, poblacion
+from comun import centros_distritales, cuantil, departamentos, escribir, leer_censo, metropolitana, poblacion
 from red import cargar
 
 LEJOS_M = 2000  # más lejos que esto de una calle conectada (una isla) no hay viaje en carro que medir
@@ -60,7 +60,7 @@ def main():
     f = f.sort_values(["personas", "origen", "destino"], ascending=[False, True, True])
 
     ll = gpd.GeoSeries(gpd.points_from_xy(centros.x, centros.y), crs=utm).to_crs(4326)
-    metro = {(d, x) for d, l in AMSS.items() for x in l}
+    metro = {(d, x) for d, l in metropolitana(pais).items() for x in l}
     limpio = lambda v: round(v, 1) if np.isfinite(v) else None  # una isla no tiene ruta en carro: sin dato, no cero
     escribir(a.salida / pais / "viajes.json", {
         "distritos": {str(int(r.codigo)): [r.distrito, r.departamento, round(p.y, 4), round(p.x, 4), r.ocupados, r.trabaja_en_otro_distrito, int((r.departamento, r.distrito) in metro)]

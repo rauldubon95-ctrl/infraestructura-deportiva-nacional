@@ -204,6 +204,10 @@ create policy institucion_lee on espacio_deportes for select to authenticated
   using (exists (select 1 from espacios e where e.id = espacio_deportes.espacio));
 create policy institucion_lee on levantamientos for select to authenticated
   using (exists (select 1 from espacios e where e.id = levantamientos.espacio));
+-- Quién midió y sus notas se ven solo desde QGIS, con el rol del equipo: son datos de personas y las fichas las leen instituciones.
+revoke select on levantamientos from authenticated;
+grant select (id, espacio, fecha, es_control, instrumento, largo_m, ancho_m, area_medida_m2, superficie, estado_superficie, iluminacion, cerramiento, techado,
+  graderia_plazas, acceso_silla_ruedas, sanitarios, agua_potable, horas_uso_semana, usuarias_semana, usuarios_semana, uso_fuente, created_at) on levantamientos to authenticated;
 
 grant select, insert on aportes to authenticated;
 grant update (estado, nota_revision, instalacion, revisado_por, revisado_en) on aportes to authenticated;

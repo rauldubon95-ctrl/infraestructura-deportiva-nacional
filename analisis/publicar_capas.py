@@ -26,7 +26,7 @@ import pandas as pd
 from pyproj import Geod
 from scipy.spatial import cKDTree
 
-from comun import cuantil, instalaciones, leer_censo, marcar, poblacion, sedes_por_nivel
+from comun import cuantil, departamentos, instalaciones, insumo, leer_censo, marcar, poblacion, sedes_por_nivel
 from nivel import casos_a_mano, clasificar, leer_campus, leer_sedes
 
 GEOD = Geod(ellps="WGS84")
@@ -55,7 +55,6 @@ def main():
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
-    ap.add_argument("--indes", type=Path, default=Path("datos/indes/instalaciones.csv"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     casos_a_mano()
@@ -65,8 +64,7 @@ def main():
 
     limites = gpd.read_file(gpkg, layer="limites")
     utm = limites.estimate_utm_crs()
-    deptos = limites[limites["subtype"] == "region"][["nombre", "geometry"]].reset_index(drop=True)
-    deptos["nombre"] = deptos["nombre"].str.replace("Departamento de ", "", regex=False)
+    deptos, _ = departamentos(a.datos, pais)
     territorio = limites[limites["subtype"] == "country"].union_all()
 
     esp = gpd.read_file(gpkg, layer="deportivos").reset_index(drop=True)
@@ -81,7 +79,7 @@ def main():
     esp = esp.rename(columns={"class": "clase"})
     esp[["fuera", "estadio", "nombre"]] = marcar(esp.to_crs(utm))
     contados = esp["fuera"].isna()
-    niveles, sedes = clasificar(esp.to_crs(utm), leer_sedes(pais, a.indes, utm), leer_campus(gpkg))
+    niveles, sedes = clasificar(esp.to_crs(utm), leer_sedes(pais, utm), leer_campus(gpkg))
     esp[list(niveles)] = niveles
     nacional = sedes[sedes["nivel"] == 3]
 
@@ -126,14 +124,16 @@ def main():
     pm = gpd.GeoSeries(mayores["punto"], crs=utm)
     for k, n in (("municipal", 2), ("nacional", 3)):
         arboles[k] = cKDTree(np.c_[pm.x, pm.y][mayores["nivel"] >= n])
-    sede = instalaciones(a.indes, utm)
+    sede = instalaciones(pais, utm)
     arboles["indes"] = cKDTree(np.c_[sede.geometry.x, sede.geometry.y])
-    lista = pd.read_csv(a.indes).astype(object)
+    arboles = {k: t for k, t in arboles.items() if t.n}  # un país sin lista de sedes ni de instalaciones no lleva esas distancias
+    propia = insumo(pais, "indes", "instalaciones.csv")
+    lista = pd.read_csv(propia).astype(object) if propia else pd.DataFrame({"departamento": [], "tiene": []}, dtype=object)
     lista = lista.where(lista.notna(), None)
     lista["tiene"] = lista["tiene"].str.split("; ")
     escribir(destino / "indes.json", lista.to_dict("records"))
 
-    # Población del censo 2024 repartida en celdas de 100 m; los jóvenes se ajustan con su propio total
+    # Población oficial repartida en celdas de 100 m; los jóvenes se ajustan con su propio total
     censo = leer_censo(a.censo / f"{pais}_distritos.csv")
     pts, _ = poblacion(a.datos, pais, deptos, utm, censo)
     jov, _ = poblacion(a.datos, pais, deptos, utm, censo, "youth_15_24", "edad_15_24")
@@ -172,10 +172,10 @@ def main():
                 "en_centro_educativo": {k: int((u["entorno"] == k).sum()) for k in ("escuela", "universidad")}, "area_m2": int(u["area_m2"].fillna(0).sum()),
                 "distancia_mediana_m": int(cuantil(d, h, .5)), "distancia_p90_m": int(cuantil(d, h, .9)),
                 "pct_mas_2km": round(100 * float(h[d > 2000].sum() / h.sum()), 1),
-                **{f"mediana_a_{k}_m": int(cuantil(p[k].to_numpy(), h, .5)) for k in ("municipal", "nacional")},
+                **{f"mediana_a_{k}_m": int(cuantil(p[k].to_numpy(), h, .5)) if k in p else None for k in ("municipal", "nacional")},
                 "por_deporte": {k: int(v) for k, v in u.explode("deportes")["deportes"].fillna("sin_dato").value_counts().items()}}
 
-    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / "FUENTES.json").read_text()), "total": medir(pts, esp),
+    resumen = {"pais": a.pais, "fuentes": json.loads((a.datos / f"{pais}_fuentes.json").read_text()), "total": medir(pts, esp),
                "dibujados": len(esp), "no_se_cuentan": {k: int(v) for k, v in esp["fuera"].value_counts().items()}, "sin_departamento": int(esp["departamento"].isna().sum()),
                "sedes": {"municipales": int((mayores["nivel"] == 2).sum()), "nacionales": len(nacional), "por": {k: int(v) for k, v in nacional["por"].value_counts().items()}, "sin_dibujar": int((~nacional["dibujada"]).sum())},
                "indes": {"lista": len(lista), "ubicadas": len(sede), "por_departamento": {d: int((lista["departamento"] == d).sum()) for d in sorted(deptos["nombre"])}},

@@ -9,6 +9,10 @@ export const PAIS: L.LatLngBoundsLiteral = [[13.15, -90.13], [14.45, -87.69]];
 const { _redraw } = L.Canvas.prototype as unknown as { _redraw: () => void };
 L.Canvas.include({ _redraw(this: { _ctx?: unknown }) { if (this._ctx) _redraw.call(this); } });
 
+// Los nombres vienen de OpenStreetMap, que cualquiera edita, y Leaflet los leería como HTML: aquí un letrero siempre es texto
+const { setContent } = L.DivOverlay.prototype;
+L.DivOverlay.include({ setContent(this: L.DivOverlay, c: unknown) { return setContent.call(this, typeof c === "string" ? document.createTextNode(c) as unknown as HTMLElement : c as HTMLElement); } });
+
 /** Mapa base común. Devuelve también cómo desmontarlo. */
 export function crearMapa(caja: HTMLElement, atribucion: string) {
   const m = L.map(caja, { zoomControl: false, preferCanvas: true, minZoom: 7, zoomSnap: 0.25, maxBounds: [[11.5, -92], [16, -86]] });

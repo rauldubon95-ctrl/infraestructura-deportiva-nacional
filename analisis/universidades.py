@@ -24,7 +24,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from comun import CERRADOS, GRUPOS, RADIOS, capacidad, departamentos, escribir, leer_censo, poblacion, _espacios
+from comun import CERRADOS, GRUPOS, RADIOS, capacidad, departamentos, escribir, insumo, leer_censo, poblacion, _espacios
 from red import cargar
 
 JUNTO_M = 30  # supuesto: hasta aquí, una cancha de afuera puede ser del campus aunque el contorno no la abarque
@@ -53,13 +53,12 @@ def main():
     ap.add_argument("datos", type=Path)
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
-    ap.add_argument("--lista", type=Path, default=Path("datos/universidades"))
     ap.add_argument("--salida", type=Path, default=Path("public/datos"))
     a = ap.parse_args()
     pais = a.pais.lower()
 
-    sedes = pd.read_csv(a.lista / "sedes.csv")
-    pistas = pd.read_csv(a.lista / "por_verificar.csv")
+    sedes = pd.read_csv(insumo(pais, "universidades", "sedes.csv"))
+    pistas = pd.read_csv(insumo(pais, "universidades", "por_verificar.csv"))
     assert sedes["id"].is_unique and set(pistas["sede"]) <= set(sedes["id"])
     dep, utm = departamentos(a.datos, pais)
     campus = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="educacion").set_index("id").to_crs(utm).geometry

@@ -21,10 +21,9 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, distritos, escribir, escribir_celdas, instalaciones, leer_censo, oferta, otra_clasificacion, poblacion, sedes_por_nivel
+from comun import GRUPOS, RADIOS, capacidad, cerrados, cuadricula, cuantil, departamentos, escribir, escribir_celdas, instalaciones, leer_censo, oferta, otra_clasificacion, poblacion, sedes_por_nivel
 from red import A_PIE_KMH, cargar
 
 ZONAS, ZONAS_DEP, CANDIDATAS, CANDIDATAS_DEP = 15, 8, 500, 20
@@ -57,7 +56,6 @@ def main():
     ap.add_argument("--pais", default="SV")
     ap.add_argument("--capas", type=Path, default=Path("public/datos"))
     ap.add_argument("--censo", type=Path, default=Path("datos/censo"))
-    ap.add_argument("--indes", type=Path, default=Path("datos/indes/instalaciones.csv"))
     ap.add_argument("--salida", type=Path, default=Path("datos/analisis"))
     a = ap.parse_args()
     caso_a_mano()
@@ -71,11 +69,12 @@ def main():
     nombres = sorted(censo["departamento"].unique())
     claves, base, ll = cuadricula(c, utm, nombres)
     red = cargar(a.datos, pais)
-    e, mayores, indes = oferta(a.capas, pais, utm)[0], sedes_por_nivel(a.capas, pais, utm), instalaciones(a.indes, utm)
+    e, mayores, indes = oferta(a.capas, pais, utm)[0], sedes_por_nivel(a.capas, pais, utm), instalaciones(pais, utm)
     dibujos = dict(zip(mayores["id"], mayores.geometry))
     indes["punto"], indes["geometry"] = indes.geometry, [dibujos.get(n, p) for n, p in zip(indes["numero"], indes.geometry)]  # se entra por la orilla del predio, si está dibujado
     # «Municipal» incluye las de nivel mayor: a quien le queda más cerca una sede nacional no le falta una municipal
     lejos = {"municipal": mayores, "nacional": mayores[mayores["nivel"] == 3], "indes": indes}
+    nacionales, lejos = lejos["nacional"]["id"], {k: x for k, x in lejos.items() if len(x)}  # sin lista nacional no hay esa distancia
 
     # ── Distancias por celda de 100 m ───────────────────────────────────────
     casa, casa_c = red.enganchar(xy, "pie"), red.enganchar(xy, "carro")
@@ -95,7 +94,7 @@ def main():
         recta[f"{k}-m"] = cKDTree(np.c_[centro.x, centro.y]).query(xy)[0]
     v = {k: np.where(np.isfinite(x), x, np.nan) for k, x in v.items()}  # islas sin espacio propio: no hay ruta, no es cero
 
-    veh = censo.groupby("muni")[["hogares_responden_vehiculo", "hogares_sin_auto_ni_moto"]].sum()
+    veh = censo.groupby("muni")[["hogares_responden_vehiculo", "hogares_sin_auto_ni_moto"]].sum(min_count=1)
     sin_veh = 100 * veh.iloc[:, 1] / veh.iloc[:, 0]
 
     def por_celda(x):
@@ -117,7 +116,7 @@ def main():
     nodo = nodo[nodo.h >= 0.05]
     escribir(destino / "gente.json", {"nodos": np.diff(nodo.index.to_numpy(), prepend=0).tolist(), "decimas": np.round(nodo.h * 10).astype(int).tolist(), "metros": np.round(nodo.m / nodo.h).astype(int).tolist()})
     # Para qué destinos sirve cada lugar, sumados: 1 municipal o mayor, 2 nacional o departamental, 4 instalación del INDES
-    tipo = {k: sum(b for b, l in ((1, mayores["id"]), (2, lejos["nacional"]["id"]), (4, indes["numero"])) if k in set(l)) for k in {*mayores["id"], *indes["numero"]}}
+    tipo = {k: sum(b for b, l in ((1, mayores["id"]), (2, nacionales), (4, indes["numero"])) if k in set(l)) for k in {*mayores["id"], *indes["numero"]}}
     escribir(destino / "accesos.json", {k: [p, q, tipo.get(k, 0)] for k, p, q in zip(todos, accesos("pie"), accesos("carro"))})
     par = gpd.read_file(a.datos / f"{pais}_overture.gpkg", layer="paradas_bus")
     p = par.representative_point()
@@ -129,25 +128,31 @@ def main():
         for k, x in v.items():
             ok = sel & np.isfinite(x)
             d = 1 if k.endswith("-min") else None
+            if not ok.any():  # una isla entera sin ninguno: no hay distancia que promediar
+                m[k] = {"media": None, "mediana": None, "p90": None, "sin_ruta": m["habitantes"]}
+                continue
             m[k] = {"media": round(float(np.average(x[ok], weights=hab[ok])), d), "mediana": round(cuantil(x[ok], hab[ok], .5), d),
                     "p90": round(cuantil(x[ok], hab[ok], .9), d), "sin_ruta": int(round(hab[sel & ~np.isfinite(x)].sum()))}
             if k in recta:
                 m[k]["recta_media"] = round(float(np.average(recta[k][ok], weights=hab[ok])))
                 for km in (1, 2, 5) if k.startswith("pie") else (5, 10, 20):
                     m[k][f"pct_mas_{km}km"] = round(100 * float(hab[ok & (x > km * 1000)].sum() / hab[ok].sum()), 1)
-        f = filas.sum(numeric_only=True)
-        return m | {"pct_hogares_sin_vehiculo": round(100 * f.hogares_sin_auto_ni_moto / f.hogares_responden_vehiculo, 1), "pct_rural": round(100 * f.rural / f.habitantes, 1),
-                    "camina_con_mucha_dificultad": int(f.camina_con_mucha_dificultad), "edad_5_24": int(f.edad_5_14 + f.edad_15_24), "ocupados": int(f.ocupados),
-                    "pct_trabaja_en_otro_distrito": round(100 * f.trabaja_en_otro_distrito / f.ocupados, 1)}
+        f = filas.sum(numeric_only=True, min_count=1)
+        hay = lambda x, d=None: None if pd.isna(x) else round(float(x), d)  # lo que la fuente del país no trae es «sin dato»
+        return m | {"pct_hogares_sin_vehiculo": hay(100 * f.hogares_sin_auto_ni_moto / f.hogares_responden_vehiculo, 1), "pct_rural": hay(100 * f.rural / f.habitantes, 1),
+                    "camina_con_mucha_dificultad": hay(f.camina_con_mucha_dificultad), "edad_5_24": int(f.edad_5_14 + f.edad_15_24), "ocupados": hay(f.ocupados),
+                    "pct_trabaja_en_otro_distrito": hay(100 * f.trabaja_en_otro_distrito / f.ocupados, 1)}
     d_, m_ = c.dep.to_numpy(), c.muni.to_numpy()
     ficha = censo.groupby("muni").agg(nombre=("municipio", "first"), departamento=("departamento", "first"))
-    salida = {"municipales": int((mayores["nivel"] == 2).sum()), "nacionales": len(lejos["nacional"]), "indes": len(indes), "vias_km": round(float(red.largo.sum()) / 1000), "total": medir(np.ones(len(hab), bool), censo),
+    salida = {"municipales": int((mayores["nivel"] == 2).sum()), "nacionales": len(nacionales), "indes": len(indes), "vias_km": round(float(red.largo.sum()) / 1000), "total": medir(np.ones(len(hab), bool), censo),
               "departamentos": {n: medir(d_ == n, censo[censo["departamento"] == n]) for n in nombres},
               "municipios": {k: {**f.to_dict(), **medir(m_ == k, censo[censo["muni"] == k])} for k, f in ficha.iterrows()}}
 
     # ── ¿Cuánto depende la distancia de cómo se clasificó? ──────────────────
     salida["variantes"] = {}
     for k, lugares in otra_clasificacion(mayores, e).items():
+        if k not in lejos:
+            continue
         x = dict(zip(("m", "min"), en_carro(lugares)))
         salida["variantes"][k] = {"lugares": len(lugares), "regla_m": salida["total"][f"{k}-m"]["media"], **{u: {"media": round(float(np.average(q[ok], weights=hab[ok])), 1 if u == "min" else None), "mediana": round(cuantil(q[ok], hab[ok], .5), 1 if u == "min" else None)}
                                                               for u, q in x.items() for ok in [np.isfinite(q)]}}
@@ -171,7 +176,6 @@ def main():
     todas = np.unique(np.concatenate([k for _, k in propuesta.values()]))
     lugar = {k: n for n, k in enumerate(todas)}
     i, j, m = red.pares(casa, (np.arange(len(todas)), *red.enganchar(cxy[todas], "pie")), max(RADIOS) * 1000)
-    di = distritos(a.datos, pais, dep, censo)
     grados = pd.DataFrame(cxy[todas], columns=["x", "y"])
     g_ll = gpd.GeoSeries(gpd.points_from_xy(grados.x, grados.y), crs=utm).to_crs(4326)
     cercana = arbol.query(cxy[todas])[1]
@@ -181,6 +185,7 @@ def main():
     jovenes = c[["cx", "cy", "muni", "dep"]].merge(joven[["cx", "cy", "muni", "dep", "hab"]], how="left", on=["cx", "cy", "muni", "dep"])["hab"].fillna(0).to_numpy()
     assert jovenes.sum() > 0.99 * censo["edad_15_24"].sum(), "se perdieron jóvenes al cruzar las cuadrículas"
     publicos = {"todos": hab, "jovenes": jovenes, "sin_vehiculo": hab * c.muni.map(sin_veh).to_numpy() / 100}
+    publicos = {k: h for k, h in publicos.items() if not np.isnan(h).any()}
     alcances = {r: csr_matrix((np.ones((m <= r * 1000).sum()), (j[m <= r * 1000], i[m <= r * 1000])), shape=(len(todas), len(hab))) for r in RADIOS}
     por_verificar = json.loads((destino / "candidatos.json").read_text(encoding="utf-8"))
     pv = gpd.GeoSeries(gpd.points_from_xy([x["lng"] for x in por_verificar], [x["lat"] for x in por_verificar]), crs=4326).to_crs(utm)
@@ -224,11 +229,11 @@ def main():
         print(k, t[k])
     print("sin vehículo", t["pct_hogares_sin_vehiculo"], "· municipales", salida["municipales"], "· nacionales", salida["nacionales"])
     print("con la otra forma de clasificar:", salida["variantes"])
-    print("por calle contra línea recta:", {n: {k: round(x[f"{k}-m"]["media"] / x[f"{k}-m"]["recta_media"], 2) for k in lejos} for n, x in [("país", t), *salida["departamentos"].items()]})
-    print("municipios, metros a pie (media):", sorted(((x["pie-todos"]["media"], x["nombre"]) for x in salida["municipios"].values()))[::6])
+    print("por calle contra línea recta:", {n: {k: round(x[f"{k}-m"]["media"] / x[f"{k}-m"]["recta_media"], 2) for k in lejos if x[f"{k}-m"]["media"]} for n, x in [("país", t), *salida["departamentos"].items()]})
+    print("municipios, metros a pie (media):", sorted(((x["pie-todos"]["media"], x["nombre"]) for x in salida["municipios"].values() if x["pie-todos"]["media"]))[::6])
     dudosas = {(z["municipio"], z["lat"], z["lng"]) for x in salida["zonas"].values() for y in x.values() for l in y.values() for z in l if z["gente_dudosa"]}
     print("zonas con muchas personas por edificio:", sorted(dudosas))
-    print("zonas todos 2 km:", [(z["municipio"], z["gana"], z["privados_cerca"], z["por_verificar_cerca"], f"{z['coinciden']} de 9") for z in salida["zonas"]["todos"]["2"]["pais"]])
+    print("zonas todos 2 km:", [(z["municipio"], z["gana"], z["privados_cerca"], z["por_verificar_cerca"], f"{z['coinciden']} de {len(publicos) * len(RADIOS)}") for z in salida["zonas"]["todos"]["2"]["pais"]])
     print("KB:", {x.name: x.stat().st_size // 1024 for x in sorted(destino.iterdir())})
 
 
