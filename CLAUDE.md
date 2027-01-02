@@ -3,7 +3,7 @@
 Inventario y análisis territorial de infraestructura deportiva. País piloto: El Salvador.
 Aplicación única del repositorio desde el 22 de diciembre de 2026.
 
-**Para retomar:** leer [`PLAN.md`](./PLAN.md) (alcance, calendario, reglas y bitácora), [`METODOLOGIA.md`](./METODOLOGIA.md) y [`SEGURIDAD.md`](./SEGURIDAD.md).
+**Para retomar:** leer [`PLAN.md`](./PLAN.md) (alcance, calendario, reglas y bitácora), [`METODOLOGIA.md`](./METODOLOGIA.md) y [`SEGURIDAD.md`](./SEGURIDAD.md). En qué quedó cada cosa y qué falta decidir: [`CIERRE.md`](./CIERRE.md). Cómo publicar y volver atrás: [`PRODUCCION.md`](./PRODUCCION.md).
 El plan manda; al terminar cada sesión se actualiza su bitácora.
 
 ## Reglas que no se negocian
@@ -29,7 +29,7 @@ El plan manda; al terminar cada sesión se actualiza su bitácora.
 | `supabase/heredado/` | cambio ya aplicado en producción sobre las tablas anteriores |
 | `supabase/pruebas/` | pruebas de reglas y permisos en una base local desechable. `aflojar.py` quita cada regla y exige que alguna prueba falle: una regla nueva necesita su prueba |
 | `supabase/respaldo.sh` | sacar, comprobar y restaurar un respaldo. Nunca dentro del repositorio |
-| `pruebas/` | ataques contra una copia local de la página: por la red (`ataques.mjs`) y con código en los nombres (`codigo_en_nombres.mjs`) |
+| `pruebas/` | ataques contra una copia local de la página: por la red (`ataques.mjs`) y con código en los nombres (`codigo_en_nombres.mjs`). `en_vivo.mjs` comprueba un sitio publicado, sin enviar nada: correrlo después de publicar |
 | `gis/` | proyectos de QGIS y QField, e importación de campo |
 
 El mapa, las cifras y el método son estáticos. `/aportar`, `/cuenta`, `/solicitar`, `/institucion`, `/revision`, `/solicitudes`, `/instituciones` y `/analisis` usan el servidor y las variables de `.env.example`; si faltan, la página lo dice y no

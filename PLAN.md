@@ -40,7 +40,7 @@ El método está en [`METODOLOGIA.md`](./METODOLOGIA.md).
 | 30 dic ✅ | Flujo institucional 2: la vista simulada pasa a cuentas reales, limitada a su territorio | una institución de prueba ve solo lo suyo |
 | 31 dic ✅ | Seguridad: revisión de permisos, cabeceras, límites de uso, dependencias, respaldo (hecho el 1 de enero) | lista de ataques y su resultado en [`SEGURIDAD.md`](./SEGURIDAD.md); permisos heredados de la base en producción revisados, sin cambiarlos |
 | 1 ene ✅ | Integración y prueba completa; segundo país de demostración: Honduras | mismo comando, otro país; El Salvador da exactamente lo mismo que antes |
-| 2 ene | Cierre: informe, guía de puesta en producción, decisiones para publicar | — |
+| 2 ene ✅ | Cierre: informe, guía de puesta en producción, decisiones para publicar | [`CIERRE.md`](./CIERRE.md) y [`PRODUCCION.md`](./PRODUCCION.md); el orden de la guía se ensayó en una copia local |
 
 Si un día se atrasa, se recorta alcance del siguiente y se anota; no se salta la verificación.
 
@@ -81,9 +81,10 @@ Ningún sitio puede garantizar que jamás será vulnerado. Lo que sí se puede e
 | Google Maps | solo un enlace para mirar un lugar, sin clave | sus términos restringen guardar y reutilizar su contenido, y no permiten calcar sus imágenes. Para añadir canchas se usa el editor de OpenStreetMap |
 
 ## Decisiones pendientes del responsable
+En orden y con una recomendación para cada una: [`CIERRE.md`](./CIERRE.md#decisiones-para-publicar). Aquí está el detalle.
 Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el responsable; las sesiones no los tocan.
 
-1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo.
+1. ¿Hacer privado el repositorio? Hoy es público y sin licencia: cualquiera lo lee, aunque sin licencia nadie recibe permiso de reutilizarlo. Antes, ver en `CIERRE.md` la condición de Vercel sobre quién firma los cambios.
 2. Licencia del código, una vez decidido lo anterior.
 3. ✅ 22 dic: Supabase reactivado y `academias` respaldada. Falta decidir cuándo se aplica el esquema nuevo.
 4. **Revisar con alguien de derecho los dos avisos de datos**, el de `/solicitar` (nombre y correo) y el de `/cuenta` (perfil sin nombre). Mientras tanto, la cuenta es solo para mayores de 18: es un supuesto prudente, no lo que dice la ley, porque el texto
@@ -275,3 +276,8 @@ Los cambios manuales (repositorio, licencia, CNR, planes de pago) los hace el re
   En la base, los dos catálogos conviven (316 territorios de Honduras y 320 de El Salvador) y una institución suscrita a uno no ve fichas del otro.
   Honduras es demostración: sus resultados no se versionan ni se publican, y la página sigue mostrando solo El Salvador. Llevar otro país a la página es trabajo aparte. Pendiente del responsable: decisiones 4, 16 a 22.
   Verificado al cierre: pruebas de la base, ida y vuelta con QGIS, nota metodológica, tipos, lint, construcción, `npm audit` y navegador a 390 px y en escritorio, también contra una base igual a la de producción (sin `0009` ni `0010`): el sitio funciona como hoy.
+- **2 ene (cierre).** En la rama; en Supabase y en el sitio publicado solo se leyó. No se tocó `main`.
+  Entregado: [`CIERRE.md`](./CIERRE.md), con lo que se pidió, en qué quedó, lo que no se probó y las decisiones en orden; y [`PRODUCCION.md`](./PRODUCCION.md), para publicar, volver atrás y mantener el sitio.
+  La guía se ensayó en una copia local, paso por paso: tablas nuevas, versión nueva, primera institución, tablas anteriores y marcha atrás. La versión que hoy está publicada funciona con las tablas nuevas ya creadas, así que volver atrás no toca la base. También funciona la nueva sin ellas.
+  Nuevo `pruebas/en_vivo.mjs`: comprueba un sitio ya publicado sin enviar nada. Contra el de hoy falla en tres puntos, como debe: todavía no trae las cuentas de instituciones.
+  No se cambió código de la página. Pruebas de la base, ida y vuelta con QGIS, nota metodológica, tipos, lint y dependencias, en verde. Con esto termina el calendario y se desactiva la tarea diaria. Pendiente del responsable: las decisiones de `CIERRE.md`.
